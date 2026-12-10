@@ -103,16 +103,19 @@
     const preset = timeRange;
     void refresh;
     let active = true;
-    void getDeploymentMarkersQuery({
-      time: { kind: "preset", preset },
-    })
-      .run()
-      .then((res) => {
-        if (active && res.success) {
-          deploymentMarkers = res.data.markers;
-        }
+    queueMicrotask(() => {
+      if (!active) return;
+      void getDeploymentMarkersQuery({
+        time: { kind: "preset", preset },
       })
-      .catch(() => {});
+        .run()
+        .then((res) => {
+          if (active && res.success) {
+            deploymentMarkers = res.data.markers;
+          }
+        })
+        .catch(() => {});
+    });
     return () => {
       active = false;
     };
