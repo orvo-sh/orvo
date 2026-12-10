@@ -1,0 +1,122 @@
+@import "tailwindcss";
+@import "@repo/components/styles.css";
+
+@source "./**/*.{svelte,ts,js}";
+@source "../node_modules/@repo/components";
+@source "../node_modules/layerchart/**/*.{svelte,js}";
+@source "../node_modules/svelte-streamdown/dist/**/*.{svelte,js}";
+
+@layer components {
+  .chat-markdown {
+    @apply min-w-0 space-y-3 text-sm leading-6 text-foreground;
+  }
+
+  .chat-markdown :where(h1, h2, h3, h4) {
+    @apply mt-5 mb-2 font-semibold tracking-tight text-foreground first:mt-0;
+  }
+
+  .chat-markdown :where(h1) {
+    @apply text-base;
+  }
+
+  .chat-markdown :where(h2, h3, h4) {
+    @apply text-sm;
+  }
+
+  .chat-markdown :where(p) {
+    @apply my-2 first:mt-0 last:mb-0;
+  }
+
+  .chat-markdown :where(ul, ol) {
+    @apply my-2 space-y-1 pl-5;
+  }
+
+  .chat-markdown :where(blockquote) {
+    @apply my-3 border-l-2 border-border pl-3 text-muted-foreground;
+  }
+
+  .chat-markdown :where(table) {
+    @apply w-full min-w-md border-collapse text-sm;
+  }
+
+  .chat-markdown :where(th) {
+    @apply border-b bg-muted/60 px-2.5 py-2 text-left font-medium;
+  }
+
+  .chat-markdown :where(td) {
+    @apply border-b px-2.5 py-2 align-top;
+  }
+
+  .chat-markdown :where(code:not(pre code)) {
+    @apply rounded-md bg-muted px-1 py-0.5 font-mono text-[0.9em];
+  }
+
+  .chat-markdown :where(pre) {
+    @apply overflow-auto;
+  }
+
+  .chat-message-contained {
+    contain: layout style;
+  }
+
+  .chat-scroll {
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .chat-scroll:hover {
+    scrollbar-color: color-mix(
+        in oklab,
+        var(--muted-foreground) 25%,
+        transparent
+      )
+      transparent;
+  }
+
+  .chat-scroll::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .chat-scroll::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+    background-color: transparent;
+  }
+
+  .chat-scroll:hover::-webkit-scrollbar-thumb {
+    background-color: color-mix(
+      in oklab,
+      var(--muted-foreground) 25%,
+      transparent
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-markdown * {
+    animation-duration: 0ms !important;
+  }
+}
+
+/* Categorical dashboard series; semantic severity/status colors stay separate. */
+:root {
+  --dashboard-series-teal: oklch(0.6 0.12 185);
+  --dashboard-series-amber: oklch(0.66 0.16 65);
+  --dashboard-series-violet: oklch(0.55 0.21 295);
+  --dashboard-series-rose: oklch(0.6 0.2 10);
+  --dashboard-series-cyan: oklch(0.6 0.12 220);
+  --dashboard-series-lime: oklch(0.58 0.15 135);
+  --dashboard-series-orange: oklch(0.65 0.19 40);
+}
+
+.dark {
+  --dashboard-series-teal: oklch(0.76 0.13 185);
+  --dashboard-series-amber: oklch(0.8 0.16 80);
+  --dashboard-series-violet: oklch(0.75 0.16 295);
+  --dashboard-series-rose: oklch(0.73 0.17 10);
+  --dashboard-series-cyan: oklch(0.78 0.12 220);
+  --dashboard-series-lime: oklch(0.78 0.16 135);
+  --dashboard-series-orange: oklch(0.77 0.16 45);
+}

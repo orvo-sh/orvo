@@ -1,0 +1,112 @@
+const navigationPages = [
+  { path: "overview", label: "Overview", aliases: ["home", "app overview"] },
+  { path: "dashboards", label: "Dashboards", aliases: ["dashboard"] },
+  { path: "logs", label: "Logs", aliases: ["log explorer"] },
+  { path: "traces", label: "Traces", aliases: ["trace explorer", "spans"] },
+  { path: "metrics", label: "Metrics", aliases: ["metric explorer"] },
+  { path: "hosts", label: "Hosts", aliases: ["servers", "agents"] },
+  { path: "alerts", label: "Alert rules", aliases: ["alerts", "monitors"] },
+  { path: "alerts/new", label: "New alert", aliases: ["new alert rule"] },
+  {
+    path: "heartbeats",
+    label: "Heartbeats",
+    aliases: ["heartbeat monitors", "uptime monitors"],
+  },
+  { path: "incidents", label: "Incidents", aliases: [] },
+  { path: "chat", label: "Scout", aliases: ["chat", "scout chats"] },
+  {
+    path: "settings",
+    label: "App settings",
+    aliases: ["settings", "general settings", "app general"],
+  },
+  {
+    path: "settings/ingest-keys",
+    label: "Ingestion keys",
+    aliases: [
+      "ingest keys",
+      "ingestion key",
+      "otlp keys",
+      "api keys",
+      "telemetry keys",
+    ],
+  },
+  {
+    path: "settings/alerts/webhooks",
+    label: "Alert webhooks",
+    aliases: ["alert webhook settings"],
+  },
+  {
+    path: "settings/notification-destinations",
+    label: "Notification destinations",
+    aliases: ["webhooks", "notification channels", "alert destinations"],
+  },
+  {
+    path: "settings/organization/general",
+    label: "Organization settings",
+    aliases: ["organization general", "org settings"],
+  },
+  {
+    path: "settings/organization/members",
+    label: "Members",
+    aliases: ["team", "organization members", "invitations", "invite"],
+  },
+  {
+    path: "settings/billing",
+    label: "Billing & usage",
+    aliases: ["billing", "usage", "scout credits", "plan", "subscription"],
+  },
+  {
+    path: "settings/integrations/mcp",
+    label: "MCP",
+    aliases: ["mcp tokens", "mcp integration"],
+  },
+  {
+    path: "settings/integrations/slack",
+    label: "Scout for Slack",
+    aliases: ["slack", "slack integration"],
+  },
+  {
+    path: "settings/account/profile",
+    label: "Profile",
+    aliases: ["account", "my profile", "account settings"],
+  },
+] as const;
+
+const scoutSuggestions = [
+  "Logs from last week",
+  "Production errors since yesterday",
+  "Checkout logs from the last hour",
+  "Logs containing ‘connection refused’ today",
+  "Show checkout traces from the last 30 minutes",
+  "Show the slowest traces from this morning",
+  "Open the latest trace",
+  "Open the Checkout dashboard",
+  "Take me to notification destinations",
+  "Where do I manage ingestion keys?",
+] as const;
+
+const rankNavigationMatch = (term: string, labels: readonly string[]) => {
+  const query = term.toLowerCase().trim();
+  const words = query.split(/\s+/);
+
+  return Math.max(
+    0,
+    ...labels.map((label, index) => {
+      const text = label.toLowerCase();
+      if (text === query) return index === 0 ? 100 : 95;
+      if (text.startsWith(query)) return 80;
+      if (text.includes(query)) return 70;
+      if (words.every((word) => text.includes(word))) return 60;
+      if (!query.includes(" ") && query.length >= 3) {
+        let matched = 0;
+        for (const character of text) {
+          if (character === query[matched]) matched++;
+        }
+        if (matched === query.length) return 35;
+      }
+      return 0;
+    }),
+  );
+};
+
+export { navigationPages, rankNavigationMatch, scoutSuggestions };

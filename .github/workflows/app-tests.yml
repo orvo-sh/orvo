@@ -1,0 +1,89 @@
+name: App Tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  app-tests:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Set up Go for the browser ingest journey
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/ingest/go.mod
+          cache-dependency-path: apps/ingest/go.sum
+
+      - name: Install Playwright browsers
+        run: pnpm --filter app exec playwright install --with-deps chromium
+
+      - name: Run analytics privacy tests
+        run: pnpm --filter @repo/analytics test
+
+      - name: Check workspace components and build the site
+        run: |
+          pnpm --filter @repo/components check-types
+          pnpm --filter site build
+
+      - name: Run app unit, integration, and browser tests
+        run: pnpm --filter app test
+
+      - name: Keep browser failure traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-browser-failures
+          path: apps/app/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  ingest-tests:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/ingest/go.mod
+          cache-dependency-path: apps/ingest/go.sum
+
+      - name: Run ingest tests
+        working-directory: apps/ingest
+        run: go test ./...
+
+  publish-images:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: [app-tests, ingest-tests]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-images.yml

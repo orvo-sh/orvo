@@ -1,0 +1,58 @@
+name: Publish Orvo images
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: publish-images-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Publish ${{ matrix.service }} linux/arm64 image
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: app
+            context: .
+            file: apps/app/Dockerfile
+            image: orvo-app
+          - service: ingest
+            context: apps/ingest
+            file: apps/ingest/Dockerfile
+            image: orvo-ingest
+    runs-on: blacksmith-4vcpu-ubuntu-2404-arm
+    steps:
+      - name: Check out the release commit
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Docker builder
+        uses: useblacksmith/setup-docker-builder@v1
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build and publish ${{ matrix.service }}
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          platforms: linux/arm64
+          push: true
+          tags: ghcr.io/orvo-sh/${{ matrix.image }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            service=${{ matrix.image }}

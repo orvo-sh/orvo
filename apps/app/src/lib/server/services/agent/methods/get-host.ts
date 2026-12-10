@@ -1,0 +1,376 @@
+import { recordError } from "$lib/instrumentation";
+import type { ClickHouse } from "@repo/clickhouse";
+import type { DB } from "@repo/db";
+import { agentInstallation } from "@repo/db/schema";
+import type { Logger } from "@repo/logger";
+import { err, ok } from "@repo/utils";
+import { and, eq, isNull } from "drizzle-orm";
+import { z } from "zod";
+
+import { normalizeDateTime, quote } from "../../shared/query-builders";
+import { getHostInputSchema } from "../schema";
+import { agentVersion, compareAgentVersions } from "../version";
+
+const toNumber = (value: number | string | null | undefined) => {
+  if (value == null) return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+};
+
+const toCpuPercent = (value: number | string | null | undefined) => {
+  const idle = toNumber(value);
+  return idle === null ? null : Math.max(0, Math.min(1, 1 - idle)) * 100;
+};
+
+const toMemoryPercent = (value: number | string | null | undefined) => {
+  const memory = toNumber(value);
+  return memory === null ? null : memory * 100;
+};
+
+const loadHostMetrics = async ({
+  clickhouse,
+  logger,
+  appId,
+  hostId,
+  time,
+}: {
+  clickhouse: ClickHouse;
+  logger: Logger;
+  appId: string;
+  hostId: string;
+  time: z.output<typeof getHostInputSchema>["time"];
+}) => {
+  try {
+    const range = {
+      "1h": { interval: "1 HOUR", bucket: "1 MINUTE" },
+      "4h": { interval: "4 HOUR", bucket: "5 MINUTE" },
+      "24h": { interval: "24 HOUR", bucket: "30 MINUTE" },
+      "7d": { interval: "7 DAY", bucket: "2 HOUR" },
+    }[time];
+
+    const [latestResult, seriesResult, diskSeriesResult, filesystemsResult] =
+      await Promise.all([
+        clickhouse.query({
+          format: "JSONEachRow",
+          query: `
+        SELECT
+          latest.host_name AS host_name,
+          latest.host_arch AS host_arch,
+          latest.os_type AS os_type,
+          latest.reported_environment AS reported_environment,
+          latest.agent_version AS agent_version,
+          latest.last_seen AS last_seen,
+          current.cpu_idle AS cpu_idle,
+          current.memory_utilization AS memory_utilization,
+          current.load_1m AS load_1m
+        FROM (
+          SELECT
+            argMaxMerge(host_name) AS host_name,
+            argMaxMerge(host_arch) AS host_arch,
+            argMaxMerge(os_type) AS os_type,
+            argMaxMerge(deployment_environment) AS reported_environment,
+            argMaxMerge(agent_version) AS agent_version,
+            max(last_seen) AS last_seen
+          FROM host_metrics_latest
+          WHERE app_id = ${quote(appId)}
+            AND host_id = ${quote(hostId)}
+          HAVING count() > 0
+        ) AS latest
+        LEFT JOIN (
+          SELECT
+            avgOrNullIf(
+              coalesce(value_double, toFloat64(value_int)),
+              metric_name = 'system.cpu.utilization'
+                AND attributes['state'] = 'idle'
+            ) AS cpu_idle,
+            maxOrNullIf(
+              coalesce(value_double, toFloat64(value_int)),
+              metric_name = 'system.memory.utilization'
+                AND (attributes['state'] = '' OR attributes['state'] = 'used')
+            ) AS memory_utilization,
+            avgOrNullIf(
+              coalesce(value_double, toFloat64(value_int)),
+              metric_name = 'system.cpu.load_average.1m'
+            ) AS load_1m
+          FROM metrics_raw
+          WHERE app_id = ${quote(appId)}
+            AND host_id = ${quote(hostId)}
+            AND entity_kind = 'host'
+            AND metric_name IN (
+              'system.cpu.utilization',
+              'system.memory.utilization',
+              'system.cpu.load_average.1m'
+            )
+            AND time >= now() - INTERVAL 90 SECOND
+        ) AS current ON 1
+      `,
+        }),
+        clickhouse.query({
+          format: "JSONEachRow",
+          query: `
+        SELECT
+          toStartOfInterval(time, INTERVAL ${range.bucket}) AS bucket,
+          avgOrNullIf(
+            coalesce(value_double, toFloat64(value_int)),
+            metric_name = 'system.cpu.utilization'
+              AND attributes['state'] = 'idle'
+          ) AS cpu_idle,
+          maxOrNullIf(
+            coalesce(value_double, toFloat64(value_int)),
+            metric_name = 'system.memory.utilization'
+              AND (attributes['state'] = '' OR attributes['state'] = 'used')
+          ) AS memory_utilization,
+          avgOrNullIf(
+            coalesce(value_double, toFloat64(value_int)),
+            metric_name = 'system.cpu.load_average.1m'
+          ) AS load_1m
+        FROM metrics_raw
+        WHERE app_id = ${quote(appId)}
+          AND host_id = ${quote(hostId)}
+          AND entity_kind = 'host'
+          AND metric_name IN (
+            'system.cpu.utilization',
+            'system.memory.utilization',
+            'system.cpu.load_average.1m'
+          )
+          AND time >= now() - INTERVAL ${range.interval}
+        GROUP BY bucket
+        ORDER BY bucket ASC
+      `,
+        }),
+        clickhouse.query({
+          format: "JSONEachRow",
+          query: `
+        SELECT
+          bucket,
+          sum(used_bytes) AS disk_used_bytes
+        FROM (
+          SELECT
+            toStartOfInterval(time, INTERVAL ${range.bucket}) AS bucket,
+            attributes['device'] AS device,
+            argMax(
+              coalesce(value_double, toFloat64(value_int)),
+              time
+            ) AS used_bytes
+          FROM metrics_raw
+          WHERE app_id = ${quote(appId)}
+            AND host_id = ${quote(hostId)}
+            AND entity_kind = 'host'
+            AND metric_name = 'system.filesystem.usage'
+            AND attributes['mode'] = 'rw'
+            AND attributes['state'] = 'used'
+            AND attributes['device'] != ''
+            AND time >= now() - INTERVAL ${range.interval}
+          GROUP BY bucket, device
+        )
+        GROUP BY bucket
+        ORDER BY bucket ASC
+      `,
+        }),
+        clickhouse.query({
+          format: "JSONEachRow",
+          query: `
+        SELECT
+          attributes['device'] AS device,
+          argMin(attributes['mountpoint'], length(attributes['mountpoint'])) AS mountpoint,
+          argMax(attributes['type'], time) AS type,
+          argMaxIf(
+            coalesce(value_double, toFloat64(value_int)),
+            time,
+            attributes['state'] = 'used'
+          ) AS used_bytes,
+          argMaxIf(
+            coalesce(value_double, toFloat64(value_int)),
+            time,
+            attributes['state'] = 'free'
+          ) AS free_bytes,
+          argMaxIf(
+            coalesce(value_double, toFloat64(value_int)),
+            time,
+            attributes['state'] = 'reserved'
+          ) AS reserved_bytes
+        FROM metrics_raw
+        WHERE app_id = ${quote(appId)}
+          AND host_id = ${quote(hostId)}
+          AND entity_kind = 'host'
+          AND metric_name = 'system.filesystem.usage'
+          AND attributes['mode'] = 'rw'
+          AND attributes['device'] != ''
+          AND time >= now() - INTERVAL 90 SECOND
+        GROUP BY device
+        ORDER BY mountpoint ASC
+      `,
+        }),
+      ]);
+
+    const [[latest], series, diskSeries, filesystems] = await Promise.all([
+      latestResult.json<{
+        host_name: string;
+        host_arch: string;
+        os_type: string;
+        reported_environment: string;
+        agent_version: string;
+        last_seen: string;
+        cpu_idle: number | string | null;
+        memory_utilization: number | string | null;
+        load_1m: number | string | null;
+      }>(),
+      seriesResult.json<{
+        bucket: string;
+        cpu_idle: number | string | null;
+        memory_utilization: number | string | null;
+        load_1m: number | string | null;
+      }>(),
+      diskSeriesResult.json<{
+        bucket: string;
+        disk_used_bytes: number | string;
+      }>(),
+      filesystemsResult.json<{
+        device: string;
+        mountpoint: string;
+        type: string;
+        used_bytes: number | string;
+        free_bytes: number | string;
+        reserved_bytes: number | string;
+      }>(),
+    ]);
+    const lastSeen = latest ? normalizeDateTime(latest.last_seen) : null;
+    const reporting =
+      lastSeen !== null && Date.now() - new Date(lastSeen).getTime() <= 120_000;
+    const current = reporting ? latest : undefined;
+    const reportedAgentVersion = latest?.agent_version || null;
+    const currentFilesystems = reporting
+      ? filesystems.map((filesystem) => {
+          const usedBytes = Number(filesystem.used_bytes);
+          const freeBytes = Number(filesystem.free_bytes);
+          const reservedBytes = Number(filesystem.reserved_bytes);
+          const totalBytes = usedBytes + freeBytes + reservedBytes;
+          return {
+            device: filesystem.device,
+            mountpoint: filesystem.mountpoint,
+            type: filesystem.type,
+            usedBytes,
+            totalBytes,
+            utilization: totalBytes > 0 ? (usedBytes / totalBytes) * 100 : null,
+          };
+        })
+      : [];
+    const hasFilesystems = currentFilesystems.length > 0;
+    const seriesByBucket = new Map(
+      series.map((point) => [point.bucket, point]),
+    );
+    const diskByBucket = new Map(
+      diskSeries.map((point) => [point.bucket, point]),
+    );
+    const buckets = [
+      ...new Set([...seriesByBucket.keys(), ...diskByBucket.keys()]),
+    ].sort();
+
+    return ok({
+      hostName: latest?.host_name || null,
+      operatingSystem: latest?.os_type || null,
+      architecture: latest?.host_arch || null,
+      reportedEnvironment: latest?.reported_environment || null,
+      agentVersion: reportedAgentVersion,
+      updateAvailable:
+        reportedAgentVersion !== null &&
+        compareAgentVersions(reportedAgentVersion, agentVersion) < 0,
+      lastSeen,
+      reporting,
+      cpuUtilization: toCpuPercent(current?.cpu_idle),
+      memoryUtilization: toMemoryPercent(current?.memory_utilization),
+      diskUsedBytes: hasFilesystems
+        ? currentFilesystems.reduce(
+            (total, filesystem) => total + filesystem.usedBytes,
+            0,
+          )
+        : null,
+      diskTotalBytes: hasFilesystems
+        ? currentFilesystems.reduce(
+            (total, filesystem) => total + filesystem.totalBytes,
+            0,
+          )
+        : null,
+      load1m: toNumber(current?.load_1m),
+      series: buckets.map((bucket) => {
+        const point = seriesByBucket.get(bucket);
+        const disk = diskByBucket.get(bucket);
+        return {
+          timestamp: normalizeDateTime(bucket),
+          cpuUtilization: toCpuPercent(point?.cpu_idle),
+          memoryUtilization: toMemoryPercent(point?.memory_utilization),
+          diskUsedBytes: toNumber(disk?.disk_used_bytes),
+          load1m: toNumber(point?.load_1m),
+        };
+      }),
+      filesystems: currentFilesystems,
+    });
+  } catch (error) {
+    recordError(error);
+    logger.error("loadHostMetrics: failed to get host metrics", error as Error);
+    return err("Host metrics could not be loaded.");
+  }
+};
+
+const createGetHost =
+  ({
+    db,
+    clickhouse,
+    logger,
+  }: {
+    db: DB;
+    clickhouse: ClickHouse;
+    logger: Logger;
+  }) =>
+  async (
+    input: z.input<typeof getHostInputSchema>,
+    context: { appId: string },
+  ) => {
+    const validated = getHostInputSchema.safeParse(input);
+    if (!validated.success) return err(validated.error.message);
+
+    try {
+      const [installation] = await db
+        .select()
+        .from(agentInstallation)
+        .where(
+          and(
+            eq(agentInstallation.id, validated.data.id),
+            eq(agentInstallation.appId, context.appId),
+            isNull(agentInstallation.revokedAt),
+          ),
+        )
+        .limit(1);
+
+      if (!installation) return err("Host not found.");
+
+      return ok({
+        host: {
+          id: installation.id,
+          displayName: installation.displayName || installation.hostName,
+          environment: installation.environment,
+          hostId: installation.hostId,
+          hostName: installation.hostName,
+          operatingSystem: installation.operatingSystem,
+          architecture: installation.architecture,
+          agentVersion: installation.agentVersion,
+          latestAgentVersion: agentVersion,
+          installedAt: installation.createdAt,
+        },
+        time: validated.data.time,
+        metrics: loadHostMetrics({
+          clickhouse,
+          logger,
+          appId: context.appId,
+          hostId: installation.hostId,
+          time: validated.data.time,
+        }),
+      });
+    } catch (error) {
+      recordError(error);
+      logger.error("getHost: failed to get host", error as Error);
+      return err("Failed to get host.");
+    }
+  };
+
+export { createGetHost };

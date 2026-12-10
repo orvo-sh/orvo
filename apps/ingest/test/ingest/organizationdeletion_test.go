@@ -1,0 +1,75 @@
+package ingest_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	chdriver "github.com/ClickHouse/clickhouse-go/v2/lib/driver"
+	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/models"
+	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/services/billingservice"
+	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/services/ingestservice"
+	chclient "github.com/orvo-sh/orvo/apps/ingest/internal/infra/clickhouse"
+	pgclient "github.com/orvo-sh/orvo/apps/ingest/internal/infra/postgres"
+	"github.com/orvo-sh/orvo/apps/ingest/test"
+)
+
+func TestDeletionDropsBufferedTelemetry(t *testing.T) {
+ for _, scope := range []string{"app", "organization"} {
+  t.Run(scope, func(t *testing.T) {
+	t.Setenv("TESTCONTAINERS_RYUK_DISABLED", "true")
+	test.WithClickhouseDB(t, func(clickhouseDB *chclient.Client, raw chdriver.Conn) {
+		test.WithPostgresDB(t, func(postgresDB *pgclient.Client) {
+			ctx := context.Background()
+			logger := test.NewLogger(t)
+			// Keep accepted requests in all four buffers until Close drains them.
+			batch := ingestservice.IngestBatcherConfig{FlushInterval: time.Hour, BatchSize: 100, MaxQueueSize: 100}
+			svc := ingestservice.New(postgresDB, clickhouseDB, logger, billingservice.New(postgresDB, logger), ingestservice.Config{
+				Logs: batch, Traces: batch, Metrics: batch, HeartbeatCheckIns: batch,
+			})
+			defer svc.Close()
+			apps := make([]*test.SeededApp, 0, 2)
+			for _, suffix := range []string{"deleted-buffer", "retained-buffer"} {
+				app, err := test.SeedApp(ctx, postgresDB, test.SeedAppInput{Suffix: suffix, Plan: "pro", Status: "active", LimitBytes: 1 << 20})
+				if err != nil {
+					t.Fatal(err)
+				}
+				apps = append(apps, app)
+				key := models.ResolvedIngestionKey{OrganizationID: app.OrganizationID, AppID: app.AppID, IngestionKeyID: app.IngestionKeyID}
+				if err := svc.IngestLogs(ctx, ingestservice.IngestLogsInput{ResolvedIngestionKey: key, AcceptedBytes: 1, ResourceLogs: buildLogsRequest().ResourceLogs}); err != nil {
+					t.Fatal(err)
+				}
+				if err := svc.IngestTraces(ctx, ingestservice.IngestTracesInput{ResolvedIngestionKey: key, AcceptedBytes: 1, ResourceSpans: buildTracesRequest().ResourceSpans}); err != nil {
+					t.Fatal(err)
+				}
+				if err := svc.IngestMetrics(ctx, ingestservice.IngestMetricsInput{ResolvedIngestionKey: key, AcceptedBytes: 1, ResourceMetrics: buildMetricsRequest().ResourceMetrics}); err != nil {
+					t.Fatal(err)
+				}
+				heartbeat, err := test.SeedHeartbeat(ctx, postgresDB, test.SeedHeartbeatInput{Suffix: suffix, AppID: app.AppID, Status: "healthy"})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := svc.IngestHeartbeatCheckIn(ctx, heartbeat.Token); err != nil {
+					t.Fatal(err)
+				}
+			}
+			deletedID := apps[0].OrganizationID
+            if scope == "app" { deletedID = apps[0].AppID }
+            if _, err := postgresDB.Pool().Exec(ctx, "DELETE FROM "+scope+" WHERE id = $1", deletedID); err != nil {
+				t.Fatal(err)
+			}
+			svc.Close()
+			for _, table := range []string{"logs_raw", "traces_raw", "metrics_raw", "heartbeat_checkins"} {
+				var removed, kept uint64
+				if err := raw.QueryRow(ctx, "SELECT countIf(app_id = ?), countIf(app_id = ?) FROM "+table, apps[0].AppID, apps[1].AppID).Scan(&removed, &kept); err != nil {
+					t.Fatal(err)
+				}
+				if removed != 0 || kept == 0 {
+					t.Fatalf("%s: deleted app rows=%d, retained app rows=%d", table, removed, kept)
+				}
+			}
+		})
+	})
+  })
+ }
+}

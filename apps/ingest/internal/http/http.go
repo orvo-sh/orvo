@@ -1,0 +1,188 @@
+package ingesthttp
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"time"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+
+	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/services/authservice"
+	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/services/ingestservice"
+	"github.com/orvo-sh/orvo/apps/ingest/internal/http/handlers"
+	httpmiddleware "github.com/orvo-sh/orvo/apps/ingest/internal/http/middleware"
+	appotel "github.com/orvo-sh/orvo/apps/ingest/internal/otel"
+	"github.com/orvo-sh/orvo/apps/ingest/pkg/util"
+)
+
+type requestIDContextKey struct{}
+
+type Config struct {
+	Host string
+	Port string
+}
+
+type Server struct {
+	logger     *slog.Logger
+	httpServer *http.Server
+	listener   net.Listener
+}
+
+func New(
+	authService authservice.Service,
+	ingestService ingestservice.Service,
+	logger *slog.Logger,
+	config Config,
+) (*Server, error) {
+	mux := http.NewServeMux()
+	resolveIngestionKey := httpmiddleware.NewIngestionKeyResolver(authService)
+	mux.Handle("/v1/logs", otelhttp.WithRouteTag("/v1/logs", resolveIngestionKey(handlers.NewLogsHandler(ingestService))))
+	mux.Handle("/v1/traces", otelhttp.WithRouteTag("/v1/traces", resolveIngestionKey(handlers.NewTracesHandler(ingestService))))
+	mux.Handle("/v1/metrics", otelhttp.WithRouteTag("/v1/metrics", resolveIngestionKey(handlers.NewMetricsHandler(ingestService))))
+	mux.Handle("/v1/heartbeats/{token}", otelhttp.WithRouteTag("/v1/heartbeats/{token}", http.HandlerFunc(handlers.NewHeartbeatHandler(ingestService))))
+	mux.Handle("/health", otelhttp.WithRouteTag("/health", http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		writer.Header().Set("Content-Type", "application/json")
+		writer.WriteHeader(http.StatusOK)
+		_, _ = writer.Write([]byte(`{"ok":true}`))
+	})))
+	mux.Handle("/ready", otelhttp.WithRouteTag("/ready", http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		writer.Header().Set("Content-Type", "application/json")
+		writer.WriteHeader(http.StatusOK)
+		_, _ = writer.Write([]byte(`{"ok":true}`))
+	})))
+
+	serverLogger := logger.With("component", "http")
+	handler := chain(
+		otelhttp.NewHandler(mux, "ingest.http", otelhttp.WithFilter(func(request *http.Request) bool {
+			return request.Header.Get("X-Orvo-Self-Telemetry") != "true"
+		})),
+		func(next http.Handler) http.Handler {
+			return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+				if request.Header.Get("X-Orvo-Self-Telemetry") == "true" {
+					request = request.WithContext(appotel.WithSelfTelemetry(request.Context()))
+				}
+				next.ServeHTTP(writer, request)
+			})
+		},
+		func(next http.Handler) http.Handler {
+			return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+				requestID := request.Header.Get("X-Request-Id")
+				if requestID == "" {
+					requestID = util.GenerateID("req")
+				}
+
+				writer.Header().Set("X-Request-Id", requestID)
+				ctx := context.WithValue(request.Context(), requestIDContextKey{}, requestID)
+				next.ServeHTTP(writer, request.WithContext(ctx))
+			})
+		},
+		func(next http.Handler) http.Handler {
+			return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+				startedAt := time.Now()
+				recorder := &responseRecorder{ResponseWriter: writer}
+				next.ServeHTTP(recorder, request)
+				if recorder.status == 0 {
+					recorder.status = http.StatusOK
+				}
+
+				if recorder.status >= http.StatusBadRequest {
+					serverLogger.WarnContext(request.Context(), "Request: request failed",
+						slog.String("method", request.Method),
+						slog.String("path", request.URL.Path),
+						slog.Int("status", recorder.status),
+						slog.Int("response_bytes", recorder.bytes),
+						slog.Duration("duration", time.Since(startedAt)),
+						slog.String("request_id", requestIDFromContext(request.Context())),
+					)
+				}
+			})
+		},
+		func(next http.Handler) http.Handler {
+			return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+				writer.Header().Set("Access-Control-Allow-Origin", "*")
+				writer.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Content-Encoding, Traceparent, Tracestate, Baggage, "+"X-Orvo-Self-Telemetry")
+				writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS")
+				writer.Header().Set("Access-Control-Max-Age", "86400")
+				if request.Method == http.MethodOptions {
+					writer.WriteHeader(http.StatusNoContent)
+					return
+				}
+				next.ServeHTTP(writer, request)
+			})
+		},
+	)
+
+	addr := net.JoinHostPort(config.Host, config.Port)
+	listener, err := net.Listen("tcp", addr)
+	if err != nil {
+		return nil, fmt.Errorf("listen ingest http on %s: %w", addr, err)
+	}
+
+	return &Server{
+		logger: serverLogger,
+		httpServer: &http.Server{
+			Addr:         addr,
+			Handler:      handler,
+			ReadTimeout:  15 * time.Second,
+			WriteTimeout: 15 * time.Second,
+			IdleTimeout:  60 * time.Second,
+		},
+		listener: listener,
+	}, nil
+}
+
+type responseRecorder struct {
+	http.ResponseWriter
+	status int
+	bytes  int
+}
+
+func (recorder *responseRecorder) WriteHeader(status int) {
+	if recorder.status != 0 {
+		return
+	}
+	recorder.status = status
+	recorder.ResponseWriter.WriteHeader(status)
+}
+
+func (recorder *responseRecorder) Write(bytes []byte) (int, error) {
+	if recorder.status == 0 {
+		recorder.WriteHeader(http.StatusOK)
+	}
+	count, err := recorder.ResponseWriter.Write(bytes)
+	recorder.bytes += count
+	return count, err
+}
+
+func requestIDFromContext(ctx context.Context) string {
+	requestID, _ := ctx.Value(requestIDContextKey{}).(string)
+	return requestID
+}
+
+func (server *Server) Start() {
+	go func() {
+		server.logger.Info("Start: serving http", slog.String("addr", server.listener.Addr().String()))
+		if err := server.httpServer.Serve(server.listener); err != nil && err != http.ErrServerClosed {
+			server.logger.Error("Start: http server stopped unexpectedly", slog.Any("error", err))
+		}
+	}()
+}
+
+func (server *Server) Shutdown(ctx context.Context) error {
+	if err := server.httpServer.Shutdown(ctx); err != nil {
+		return fmt.Errorf("shutdown ingest http server: %w", err)
+	}
+
+	return nil
+}
+
+func chain(next http.Handler, middlewares ...func(http.Handler) http.Handler) http.Handler {
+	for index := len(middlewares) - 1; index >= 0; index-- {
+		next = middlewares[index](next)
+	}
+
+	return next
+}
