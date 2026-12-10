@@ -406,7 +406,7 @@
           Filesystems
         </h2>
         {#if metrics?.filesystems.length}
-          <Card.Root class="gap-0 overflow-hidden p-0">
+          <Card.Root class="gap-0 overflow-hidden p-0 shadow-xs">
             <Table.Root>
               <Table.Header>
                 <Table.Row class="hover:bg-transparent">

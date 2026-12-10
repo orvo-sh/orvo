@@ -214,7 +214,7 @@
         data-grid-h={panel.h}
         role="region"
         aria-label={panel.title}
-        class={`dashboard-panel relative m-[6px] min-h-0 min-w-0 gap-0 py-0 focus-within:z-10 hover:z-10 ${editing && (selectedId === panel.id || interaction?.id === panel.id) ? "ring-2 ring-primary" : editing ? "cursor-pointer hover:ring-foreground/20" : ""}`}
+        class={`dashboard-panel relative m-[6px] min-h-0 min-w-0 gap-0 overflow-visible py-0 focus-within:z-10 hover:z-10 ${editing && (selectedId === panel.id || interaction?.id === panel.id) ? "ring-2 ring-primary" : editing ? "cursor-pointer hover:ring-foreground/20" : ""}`}
         onclick={(event) => {
           if (
             editing &&

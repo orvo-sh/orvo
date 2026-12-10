@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useDeploymentMarkers } from "$lib/preferences/deployment-markers";
   import { goto } from "$app/navigation";
   import { navigating, page } from "$app/state";
   import { Button } from "@repo/components/ui/button";
@@ -19,9 +20,9 @@
   );
   const result = $derived(data.metricsResult);
   const selectedMetric = $derived(data.selectedMetric);
-  let showDeploys = $state(true);
+  const showDeploys = useDeploymentMarkers();
   const visibleMarkers = $derived(
-    showDeploys ? (data.deploymentMarkers ?? []) : [],
+    $showDeploys ? (data.deploymentMarkers ?? []) : [],
   );
 
   const formatDateTime = (value: string | null) => {
@@ -74,11 +75,11 @@
       <div class="flex items-center gap-2">
         {#if (data.deploymentMarkers?.length ?? 0) > 0}
           <Button
-            variant={showDeploys ? "secondary" : "outline"}
+            variant={$showDeploys ? "secondary" : "outline"}
             size="sm"
-            aria-pressed={showDeploys}
+            aria-pressed={$showDeploys}
             onclick={() => {
-              showDeploys = !showDeploys;
+              $showDeploys = !$showDeploys;
             }}
           >
             <IconRocket data-slot="button-icon" />

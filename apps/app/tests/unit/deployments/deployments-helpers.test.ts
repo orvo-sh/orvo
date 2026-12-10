@@ -28,9 +28,9 @@ describe("deployment helpers", () => {
       buildCommitUrl("https://git.internal.acme.com/team/repo", "9f82c1a4"),
     ).toBe("https://git.internal.acme.com/team/repo");
 
-    expect(
-      buildCommitUrl("https://github.com/acme/checkout", null),
-    ).toBe("https://github.com/acme/checkout");
+    expect(buildCommitUrl("https://github.com/acme/checkout", null)).toBe(
+      "https://github.com/acme/checkout",
+    );
 
     expect(buildCommitUrl("javascript:alert(1)", "abc")).toBeNull();
   });
@@ -89,10 +89,53 @@ describe("deployment helpers", () => {
     );
 
     expect(clusters).toHaveLength(2);
-    expect(clusters[0].deployments.map((d) => d.id)).toEqual(["dep_1", "dep_2"]);
+    expect(clusters[0].deployments.map((d) => d.id)).toEqual([
+      "dep_1",
+      "dep_2",
+    ]);
     expect(clusters[0].primaryStatus).toBe("failed");
     expect(clusters[1].deployments.map((d) => d.id)).toEqual(["dep_3"]);
     expect(clusters[1].primaryStatus).toBe("in_progress");
+  });
+
+  test("caps dense chart markers while retaining every deployment and failure status", () => {
+    const markers: DeploymentMarker[] = Array.from(
+      { length: 60 },
+      (_, index) => ({
+        id: `dep_${index}`,
+        service: "checkout-api",
+        environment: "production",
+        version: `v${index}`,
+        commitSha: null,
+        commitMessage: null,
+        repositoryUrl: null,
+        author: null,
+        authorAvatarUrl: null,
+        commitUrl: null,
+        status: index === 30 ? "failed" : "success",
+        deployedAt: new Date(index * 1000),
+      }),
+    );
+    for (const width of [160, 1200]) {
+      const clusters = clusterDeploymentMarkers(
+        markers,
+        (date) => (date.getTime() / 59_000) * width,
+        width,
+      );
+      expect(clusters.length).toBeLessThanOrEqual(
+        Math.min(12, Math.floor(width / 32)),
+      );
+      expect(
+        clusters.flatMap((cluster) =>
+          cluster.deployments.map((marker) => marker.id),
+        ),
+      ).toEqual(markers.map((marker) => marker.id));
+      expect(
+        clusters.find((cluster) =>
+          cluster.deployments.some((marker) => marker.id === "dep_30"),
+        )?.primaryStatus,
+      ).toBe("failed");
+    }
   });
 
   test("builds filtered deployment URLs for natural-language Find navigation", () => {

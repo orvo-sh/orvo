@@ -53,9 +53,14 @@ const clusterDeploymentMarkers = (
   markers: DeploymentMarker[],
   xScale: ((value: Date) => number | undefined) | undefined,
   chartWidth: number,
-  minGapPx = 12,
+  minGapPx = 20,
 ): DeploymentMarkerCluster[] => {
-  if (!xScale || !markers.length || !Number.isFinite(chartWidth) || chartWidth <= 0) {
+  if (
+    !xScale ||
+    !markers.length ||
+    !Number.isFinite(chartWidth) ||
+    chartWidth <= 0
+  ) {
     return [];
   }
 
@@ -86,6 +91,27 @@ const clusterDeploymentMarkers = (
     } else {
       clusters.push({ x: item.x, deployments: [item.marker] });
     }
+  }
+
+  const maxMarkers = Math.max(1, Math.min(12, Math.floor(chartWidth / 32)));
+  while (clusters.length > maxMarkers) {
+    let closestIndex = 0;
+    for (let index = 1; index < clusters.length - 1; index++) {
+      if (
+        clusters[index + 1].x - clusters[index].x <
+        clusters[closestIndex + 1].x - clusters[closestIndex].x
+      ) {
+        closestIndex = index;
+      }
+    }
+
+    const left = clusters[closestIndex];
+    const right = clusters[closestIndex + 1];
+    left.x =
+      (left.x * left.deployments.length + right.x * right.deployments.length) /
+      (left.deployments.length + right.deployments.length);
+    left.deployments.push(...right.deployments);
+    clusters.splice(closestIndex + 1, 1);
   }
 
   return clusters.map((cluster) => ({

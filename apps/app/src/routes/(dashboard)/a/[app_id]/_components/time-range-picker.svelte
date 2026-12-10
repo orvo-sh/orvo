@@ -24,9 +24,11 @@
 
   let {
     time = $bindable(),
+    emptyLabel,
     onApply,
   }: {
     time?: TimeFilter;
+    emptyLabel?: string;
     onApply?: (time: TimeFilter) => void;
   } = $props();
 
@@ -111,11 +113,13 @@
 </script>
 
 <Popover.Root bind:open>
-  <Popover.Trigger class={buttonVariants({ variant: "outline" })}>
+  <Popover.Trigger
+    class={buttonVariants({ variant: "outline", class: "min-w-0" })}
+  >
     <IconCalendarWeek class="not-md:hidden" />
     {@const t = (() => {
       if (time?.kind === "preset")
-        return { type: "preset" as "preset", ...timePresetLabels[time.preset] };
+        return { type: "preset" as const, ...timePresetLabels[time.preset] };
 
       const fmt = (d: Date) =>
         d.toLocaleString("en-US", {
@@ -131,18 +135,20 @@
       if (!start || !end || !isValidDate(start) || !isValidDate(end)) {
         return { type: "preset", ...timePresetLabels["last_hour"] };
       }
-      return { type: "range" as "range", start: fmt(start), end: fmt(end) };
+      return { type: "range" as const, start: fmt(start), end: fmt(end) };
     })()}
-    <span class="flex items-center gap-1.5 text-foreground">
-      {#if t.type === "preset"}
+    <span class="flex min-w-0 items-center gap-1.5 text-foreground">
+      {#if !time && emptyLabel}
+        {emptyLabel}
+      {:else if t.type === "preset"}
         <span class="md:hidden">{t.short}</span>
         <span class="not-md:hidden">
           {t.full}
         </span>
       {:else}
-        {t.start}
+        <span class="truncate" title={t.start}>{t.start}</span>
         <IconChevronRight class="size-3 text-muted-foreground" />
-        {t.end}
+        <span class="truncate" title={t.end}>{t.end}</span>
       {/if}
     </span>
     <CaretDownIcon class="ml-0.5 size-3 text-muted-foreground not-sm:hidden" />
@@ -156,7 +162,7 @@
   >
     <div class="flex">
       <div class="flex min-w-36 flex-col gap-0.5 border-r p-1 md:p-2">
-        {#each Object.entries(timePresetLabels) as [key, value]}
+        {#each Object.entries(timePresetLabels) as [key, value] (key)}
           <Button
             variant="ghost"
             onclick={() => {
@@ -174,6 +180,13 @@
             {value.full}
           </Button>
         {/each}
+        <Button
+          class="mt-1 md:hidden"
+          disabled={internalTime?.kind !== "preset"}
+          onclick={apply}
+        >
+          Apply
+        </Button>
       </div>
 
       <div class="flex flex-col not-md:hidden">

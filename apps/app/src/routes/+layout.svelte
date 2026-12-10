@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from "svelte";
+  import { provideDeploymentMarkers } from "$lib/preferences/deployment-markers";
   import { browser } from "$app/environment";
   import { initAppAnalytics } from "$lib/app-analytics";
   import { Toaster } from "@repo/components/ui/sonner";
@@ -15,6 +17,8 @@
     children: import("svelte").Snippet;
     data: LayoutData;
   } = $props();
+
+  provideDeploymentMarkers(untrack(() => data.showDeploymentMarkers));
 
   if (browser) initAppAnalytics();
 </script>

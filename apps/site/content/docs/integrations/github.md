@@ -32,6 +32,8 @@ Store an app ingestion key from **Settings → Ingestion keys** as a repository 
     status: ${{ job.status == 'success' && 'success' || 'failed' }}
 ```
 
+> **Tip:** If you don't have a release version readily available, use the commit subject as `version` so you can recognize the change while debugging. After checking out the code being deployed, capture it with `git log -1 --pretty=%s | cut -c 1-128` in a step output and pass that output to the action's `version` input. Keep sending the commit SHA to identify the exact commit.
+
 By default, the action detects and sends:
 
 - **Commit SHA & message:** From `GITHUB_SHA` and `git log -1`

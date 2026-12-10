@@ -16,6 +16,8 @@ Deployment tracking records when your services ship so you can see every release
 
 You can send deployment events from any CI/CD pipeline using either the official [Orvo Deploy Action](/docs/integrations/github) for GitHub Actions or a standard `POST /v1/deployments` HTTP request with `curl`.
 
+> **Tip:** If you don't have a release version or build identifier readily available, use the commit subject (the first line of the commit message) as `version`. A descriptive subject makes releases easier to recognize while debugging. Keep it within 128 characters and send `commitSha` alongside it to identify the exact commit.
+
 ### GitHub Actions
 
 Add `orvo-sh/deploy-action@v1` to your workflow using an app ingestion key (`ORVO_INGESTION_KEY`):

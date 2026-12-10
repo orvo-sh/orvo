@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { cn } from "@repo/components";
   import * as Card from "@repo/components/ui/card";
   import { ChartContainer, ChartTooltip } from "@repo/components/ui/chart";
@@ -18,6 +19,9 @@
     summaryFormatter = valueFormatter,
     yDomain,
     yFormat,
+    xFormat,
+    details,
+    summaryLabel,
     loading,
     summaryValue,
     trend,
@@ -32,6 +36,9 @@
     summaryFormatter?: (value: number) => string;
     yDomain?: [number | null, number | null];
     yFormat?: (value: number) => string;
+    xFormat?: (value: Date) => string;
+    details?: Snippet;
+    summaryLabel?: string;
     loading: boolean;
 
     summaryValue: number | null;
@@ -43,7 +50,10 @@
 </script>
 
 <Card.Root
-  class={cn("relative overflow-hidden", loading && "pointer-events-none")}
+  class={cn(
+    "relative overflow-visible focus-within:z-30 hover:z-30",
+    loading && "pointer-events-none",
+  )}
 >
   <div
     class="absolute top-0 h-full w-full bg-secondary opacity-0 transition-opacity"
@@ -54,6 +64,9 @@
     <Card.Title>{title}</Card.Title>
 
     <Card.Action class="flex flex-col gap-1 pt-1.5">
+      {#if summaryLabel}<span class="text-right text-xs text-muted-foreground"
+          >{summaryLabel}</span
+        >{/if}
       <p
         class="text-right text-base leading-none font-semibold tracking-normal tabular-nums"
       >
@@ -83,6 +96,7 @@
       {/if}
     </Card.Action>
   </Card.Header>
+  {#if details}<div class="px-3 pb-3">{@render details()}</div>{/if}
   <Card.Content class="p-0 pt-0">
     <div class="h-[190px] w-full px-4 pb-4">
       <ChartContainer
@@ -125,23 +139,26 @@
             xAxis: {
               tickLength: 8,
               tickSpacing: 60,
-              format: (() => {
-                const rangeHours =
-                  data.length > 1
-                    ? (data[data.length - 1].timestamp.getTime() -
-                        data[0].timestamp.getTime()) /
-                      (1000 * 60 * 60)
-                    : 0;
+              format:
+                xFormat ??
+                (() => {
+                  const rangeHours =
+                    data.length > 1
+                      ? (data[data.length - 1].timestamp.getTime() -
+                          data[0].timestamp.getTime()) /
+                        (1000 * 60 * 60)
+                      : 0;
 
-                if (rangeHours <= 4)
-                  return (d: Date) =>
-                    d.getMinutes().toString().padStart(2, "0");
+                  if (rangeHours <= 4)
+                    return (d: Date) =>
+                      d.getMinutes().toString().padStart(2, "0");
 
-                if (rangeHours <= 48)
-                  return (d: Date) => d.getHours().toString().padStart(2, "0");
+                  if (rangeHours <= 48)
+                    return (d: Date) =>
+                      d.getHours().toString().padStart(2, "0");
 
-                return (d: Date) => d.getDate().toString().padStart(2, "0");
-              })(),
+                  return (d: Date) => d.getDate().toString().padStart(2, "0");
+                })(),
               tickLabelProps: {
                 style:
                   "font-weight: 600; font-family: var(--font-sans); font-variant-numeric: tabular-nums slashed-zero;",

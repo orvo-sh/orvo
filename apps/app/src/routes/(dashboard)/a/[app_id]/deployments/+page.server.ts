@@ -1,4 +1,3 @@
-import { env } from "$env/dynamic/private";
 import { timeFilterPresetEnum, type TimeFilter } from "$lib/core/time-filter";
 import { deploymentStatusSchema } from "$lib/server/services/deployments";
 import { error } from "@sveltejs/kit";
@@ -44,7 +43,7 @@ export const load = (async ({ depends, locals, params, url }) => {
   const result = await locals.container.deploymentsService.listDeployments(
     {
       page,
-      pageSize: 25,
+      pageSize: 15,
       service,
       environment,
       status,
@@ -65,6 +64,5 @@ export const load = (async ({ depends, locals, params, url }) => {
       status: status ?? "all",
       time,
     },
-    ingestBaseUrl: env.INGEST_BASE_URL ?? "",
   };
 }) satisfies PageServerLoad;

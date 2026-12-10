@@ -35,6 +35,7 @@
     IconTrash,
   } from "@tabler/icons-svelte";
 
+  import PaginatedList from "../_components/paginated-list.svelte";
   import PageContainer from "../_components/page-container/page-container.svelte";
 
   let { data } = $props();
@@ -286,121 +287,140 @@
       </Tabs.List>
 
       {#each ["all", "incident", "healthy", "disabled"] as const as tab (tab)}
-        <Tabs.Content value={tab} class="min-h-0 flex-1 p-3">
-          <Card.Root
-            data-empty={visibleRules.length === 0 ? "true" : undefined}
-            class="mb-3 max-h-full min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0 data-empty:bg-transparent data-empty:shadow-none data-empty:ring-0"
+        <Tabs.Content
+          value={tab}
+          class="flex min-h-0 flex-1 flex-col overflow-hidden p-3"
+        >
+          <PaginatedList
+            items={visibleRules}
+            scope={`${page.params.app_id}:${activeTab}`}
           >
-            {#each visibleRules as rule (rule.id)}
-              <div
-                class="flex items-center gap-2 px-2 py-2 transition-colors hover:bg-muted/50"
+            {#snippet children(pagedItems)}
+              <Card.Root
+                data-empty={visibleRules.length === 0 ? "true" : undefined}
+                class="shadow-xs min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0 data-empty:bg-transparent data-empty:shadow-none data-empty:ring-0"
               >
-                <a
-                  href={resolve(`/a/${page.params.app_id}/alerts/${rule.id}`)}
-                  class="flex min-w-0 flex-1 flex-col gap-1 rounded-lg px-2 py-0.5 pt-0.75"
-                >
+                {#each pagedItems as rule (rule.id)}
                   <div
-                    class="flex flex-wrap items-center gap-2 text-sm font-medium"
+                    class="flex shrink-0 items-center gap-2 px-2 py-2 transition-colors hover:bg-muted/50"
                   >
-                    {rule.name || "Untitled rule"}
-                    {#if rule.openIncidentCount > 0}
-                      <Badge
-                        variant="outline"
-                        class="gap-0.5 border-red-600/20 bg-red-600/7 pr-1.5 pl-0.75 text-red-800"
+                    <a
+                      href={resolve(
+                        `/a/${page.params.app_id}/alerts/${rule.id}`,
+                      )}
+                      class="flex min-w-0 flex-1 flex-col gap-1 rounded-lg px-2 py-0.5 pt-0.75"
+                    >
+                      <div
+                        class="flex flex-wrap items-center gap-2 text-sm font-medium"
                       >
-                        <IconCircleFilled class="size-2.5" />
-                        {rule.openIncidentCount === 1
-                          ? "Open incident"
-                          : `${rule.openIncidentCount} open incidents`}
-                      </Badge>
-                    {:else if rule.isEnabled && rule.lastEvaluationStatus !== "ok"}
-                      <Badge variant="outline" class="text-muted-foreground">
-                        {rule.lastEvaluationStatus === "no_data"
-                          ? "No data"
-                          : "Awaiting evaluation"}
-                      </Badge>
-                    {:else if rule.isEnabled}
-                      <Badge
-                        variant="outline"
-                        class="gap-0.5 border-green-600/20 bg-green-600/7 pr-1.5 pl-0.75 text-green-700"
+                        {rule.name || "Untitled rule"}
+                        {#if rule.openIncidentCount > 0}
+                          <Badge
+                            variant="outline"
+                            class="gap-0.5 border-red-600/20 bg-red-600/7 pr-1.5 pl-0.75 text-red-800"
+                          >
+                            <IconCircleFilled class="size-2.5" />
+                            {rule.openIncidentCount === 1
+                              ? "Open incident"
+                              : `${rule.openIncidentCount} open incidents`}
+                          </Badge>
+                        {:else if rule.isEnabled && rule.lastEvaluationStatus !== "ok"}
+                          <Badge
+                            variant="outline"
+                            class="text-muted-foreground"
+                          >
+                            {rule.lastEvaluationStatus === "no_data"
+                              ? "No data"
+                              : "Awaiting evaluation"}
+                          </Badge>
+                        {:else if rule.isEnabled}
+                          <Badge
+                            variant="outline"
+                            class="gap-0.5 border-green-600/20 bg-green-600/7 pr-1.5 pl-0.75 text-green-700"
+                          >
+                            <IconCircleFilled class="size-2.5" />
+                            Healthy
+                          </Badge>
+                        {:else}
+                          <Badge
+                            variant="outline"
+                            class="gap-0.5 border-muted-foreground/20 bg-muted-foreground/7 pr-1.5 pl-0.75 text-muted-foreground"
+                          >
+                            <IconCircle class="size-2.5" />
+                            {rule.isDraft ? "Draft" : "Disabled"}
+                          </Badge>
+                        {/if}
+                      </div>
+                      <div
+                        class="flex flex-wrap gap-0.75 gap-y-1 text-[0.8rem] text-muted-foreground"
                       >
-                        <IconCircleFilled class="size-2.5" />
-                        Healthy
-                      </Badge>
-                    {:else}
-                      <Badge
-                        variant="outline"
-                        class="gap-0.5 border-muted-foreground/20 bg-muted-foreground/7 pr-1.5 pl-0.75 text-muted-foreground"
-                      >
-                        <IconCircle class="size-2.5" />
-                        {rule.isDraft ? "Draft" : "Disabled"}
-                      </Badge>
-                    {/if}
+                        {formatCondition(rule)}
+                        <span>·</span>
+                        <span>
+                          Last triggered
+                          <span class="font-medium text-secondary-foreground">
+                            {rule.lastTriggeredAt
+                              ? new Date(rule.lastTriggeredAt).toLocaleString()
+                              : "Never"}
+                          </span>
+                        </span>
+                      </div>
+                    </a>
+                    <DropdownMenu.Root>
+                      <DropdownMenu.Trigger>
+                        {#snippet child({ props })}
+                          <Button
+                            {...props}
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Actions for ${rule.name || "Untitled rule"}`}
+                          >
+                            <IconDots />
+                          </Button>
+                        {/snippet}
+                      </DropdownMenu.Trigger>
+                      <DropdownMenu.Content align="end" class="w-40">
+                        <DropdownMenu.Item
+                          onSelect={() =>
+                            void goto(
+                              resolve(
+                                `/a/${page.params.app_id}/alerts/${rule.id}`,
+                              ),
+                            )}
+                        >
+                          <IconPencil />
+                          Edit rule
+                        </DropdownMenu.Item>
+                        <DropdownMenu.Item
+                          disabled={togglingRuleId === rule.id || rule.isDraft}
+                          onSelect={() => void toggleRule(rule)}
+                        >
+                          <IconActivity />
+                          {rule.isEnabled ? "Disable rule" : "Enable rule"}
+                        </DropdownMenu.Item>
+                        <DropdownMenu.Separator />
+                        <DropdownMenu.Item
+                          variant="destructive"
+                          onSelect={() => (deleteRuleId = rule.id)}
+                        >
+                          <IconTrash />
+                          Delete rule
+                        </DropdownMenu.Item>
+                      </DropdownMenu.Content>
+                    </DropdownMenu.Root>
                   </div>
+                {:else}
                   <div
-                    class="flex flex-wrap gap-0.75 gap-y-1 text-[0.8rem] text-muted-foreground"
+                    class="flex flex-col items-center pt-[5%] text-muted-foreground"
                   >
-                    {formatCondition(rule)}
-                    <span>·</span>
-                    <span>
-                      Last triggered
-                      <span class="font-medium text-secondary-foreground">
-                        {rule.lastTriggeredAt
-                          ? new Date(rule.lastTriggeredAt).toLocaleString()
-                          : "Never"}
-                      </span>
-                    </span>
+                    {rules.length === 0
+                      ? "No alerts yet."
+                      : "No matching alerts."}
                   </div>
-                </a>
-                <DropdownMenu.Root>
-                  <DropdownMenu.Trigger>
-                    {#snippet child({ props })}
-                      <Button
-                        {...props}
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Actions for ${rule.name || "Untitled rule"}`}
-                      >
-                        <IconDots />
-                      </Button>
-                    {/snippet}
-                  </DropdownMenu.Trigger>
-                  <DropdownMenu.Content align="end" class="w-40">
-                    <DropdownMenu.Item
-                      onSelect={() =>
-                        void goto(
-                          resolve(`/a/${page.params.app_id}/alerts/${rule.id}`),
-                        )}
-                    >
-                      <IconPencil />
-                      Edit rule
-                    </DropdownMenu.Item>
-                    <DropdownMenu.Item
-                      disabled={togglingRuleId === rule.id || rule.isDraft}
-                      onSelect={() => void toggleRule(rule)}
-                    >
-                      <IconActivity />
-                      {rule.isEnabled ? "Disable rule" : "Enable rule"}
-                    </DropdownMenu.Item>
-                    <DropdownMenu.Separator />
-                    <DropdownMenu.Item
-                      variant="destructive"
-                      onSelect={() => (deleteRuleId = rule.id)}
-                    >
-                      <IconTrash />
-                      Delete rule
-                    </DropdownMenu.Item>
-                  </DropdownMenu.Content>
-                </DropdownMenu.Root>
-              </div>
-            {:else}
-              <div
-                class="flex flex-col items-center pt-[5%] text-muted-foreground"
-              >
-                {rules.length === 0 ? "No alerts yet." : "No matching alerts."}
-              </div>
-            {/each}
-          </Card.Root>
+                {/each}
+              </Card.Root>
+            {/snippet}
+          </PaginatedList>
         </Tabs.Content>
       {/each}
     </Tabs.Root>

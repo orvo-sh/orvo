@@ -16,6 +16,7 @@
   } from "@tabler/icons-svelte";
   import { onMount } from "svelte";
 
+  import PaginatedList from "../_components/paginated-list.svelte";
   import PageContainer from "../_components/page-container/page-container.svelte";
   import type { PageData } from "./$types";
   import AddHostDialog from "./_components/add-host-dialog.svelte";
@@ -194,131 +195,139 @@
     </div>
   {/if}
 
-  <Card.Root
-    data-empty={visibleHosts.length === 0 ? "true" : undefined}
-    class="max-h-full min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0 data-empty:bg-transparent data-empty:shadow-none data-empty:ring-0"
-  >
-    {#each visibleHosts as host (host.id)}
-      <div
-        class="flex items-center gap-2 px-2 py-2 transition-colors hover:bg-muted/50"
-        data-testid="host-row"
+  <PaginatedList items={visibleHosts} scope={`${data.appId}:${selectedStatus}`}>
+    {#snippet children(pagedItems)}
+      <Card.Root
+        data-empty={visibleHosts.length === 0 ? "true" : undefined}
+        class="shadow-xs min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0 data-empty:bg-transparent data-empty:shadow-none data-empty:ring-0"
       >
-        <a
-          class="flex min-w-0 flex-1 flex-col gap-1 rounded-lg px-2 py-0.5 pt-0.75"
-          href={resolve(`/a/${data.appId}/hosts/${host.id}`)}
-        >
-          <div class="flex flex-wrap items-center gap-2 text-sm font-medium">
-            <span class="max-w-full truncate" title={host.displayName}
-              >{host.displayName}</span
-            >
-            <Badge
-              variant="outline"
-              class={cn(
-                "gap-0.5 pr-1.5 pl-0.75",
-                statusBadgeClasses[telemetry ? host.status : "waiting"],
-              )}
-            >
-              <IconCircleFilled class="size-2.5" />
-              {telemetry
-                ? host.status === "reporting"
-                  ? "Reporting"
-                  : host.status === "offline"
-                    ? "Not reporting"
-                    : checkedAt - host.createdAt.getTime() < 15 * 60_000
-                      ? "Awaiting first data"
-                      : "No recent data"
-                : "Unavailable"}
-            </Badge>
-            {#if host.metrics?.updateAvailable}
-              <Badge
-                variant="outline"
-                class={statusBadgeClasses.offline}
-                title={`Agent ${host.metrics.agentVersion} · ${host.metrics.latestAgentVersion} available`}
-                >Agent update available</Badge
-              >
-            {/if}
-          </div>
-
+        {#each pagedItems as host (host.id)}
           <div
-            class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[0.8rem] text-muted-foreground"
+            class="flex shrink-0 items-center gap-2 px-2 py-2 transition-colors hover:bg-muted/50"
+            data-testid="host-row"
           >
-            <div class="flex min-w-0 flex-wrap gap-0.75 gap-y-1">
-              {#if host.hostName !== host.displayName}
-                <span class="max-w-full truncate" title={host.hostName}
-                  >{host.hostName}</span
-                >
-                <span aria-hidden="true">·</span>
-              {/if}
-              <span
-                class="max-w-full truncate font-medium text-secondary-foreground"
-                title={host.environment}>{host.environment}</span
+            <a
+              class="flex min-w-0 flex-1 flex-col gap-1 rounded-lg px-2 py-0.5 pt-0.75"
+              href={resolve(`/a/${data.appId}/hosts/${host.id}`)}
+            >
+              <div
+                class="flex flex-wrap items-center gap-2 text-sm font-medium"
               >
-              <span aria-hidden="true">·</span>
-              <span>{host.operatingSystem}/{host.architecture}</span>
-              {#if host.lastSeen}
-                {@const exact = exactTime.format(new Date(host.lastSeen))}
-                <span aria-hidden="true">·</span>
-                <span
-                  >Last reported <time
-                    datetime={host.lastSeen}
-                    title={exact}
-                    aria-label={exact}
-                    class="font-medium text-secondary-foreground"
-                    >{formatLastReport(host.lastSeen)}</time
-                  ></span
+                <span class="max-w-full truncate" title={host.displayName}
+                  >{host.displayName}</span
                 >
-              {/if}
-            </div>
-
-            {#if host.metrics?.reporting}
-              {@const metrics = host.metrics}
-              <div class="flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
-                {#if metrics.cpuUtilization != null}
-                  <span
-                    >CPU <span class="font-medium text-secondary-foreground"
-                      >{Math.round(metrics.cpuUtilization)}%</span
-                    ></span
-                  >
-                {/if}
-                {#if metrics.memoryUtilization != null}
-                  <span
-                    >Memory <span class="font-medium text-secondary-foreground"
-                      >{Math.round(metrics.memoryUtilization)}%</span
-                    ></span
-                  >
-                {/if}
-                {#if metrics.diskUsedBytes != null && metrics.diskTotalBytes != null && metrics.diskTotalBytes > 0}
-                  <span
-                    title={`${formatStorage(metrics.diskUsedBytes)} / ${formatStorage(metrics.diskTotalBytes)}`}
-                    >Disk
-                    <span class="font-medium text-secondary-foreground"
-                      >{Math.round(
-                        (100 * metrics.diskUsedBytes) / metrics.diskTotalBytes,
-                      )}%</span
-                    >
-                  </span>
-                {/if}
-                {#if metrics.load1m != null}
-                  <span
-                    >Load (1m) <span
-                      class="font-medium text-secondary-foreground"
-                      >{metrics.load1m.toFixed(2)}</span
-                    ></span
+                <Badge
+                  variant="outline"
+                  class={cn(
+                    "gap-0.5 pr-1.5 pl-0.75",
+                    statusBadgeClasses[telemetry ? host.status : "waiting"],
+                  )}
+                >
+                  <IconCircleFilled class="size-2.5" />
+                  {telemetry
+                    ? host.status === "reporting"
+                      ? "Reporting"
+                      : host.status === "offline"
+                        ? "Not reporting"
+                        : checkedAt - host.createdAt.getTime() < 15 * 60_000
+                          ? "Awaiting first data"
+                          : "No recent data"
+                    : "Unavailable"}
+                </Badge>
+                {#if host.metrics?.updateAvailable}
+                  <Badge
+                    variant="outline"
+                    class={statusBadgeClasses.offline}
+                    title={`Agent ${host.metrics.agentVersion} · ${host.metrics.latestAgentVersion} available`}
+                    >Agent update available</Badge
                   >
                 {/if}
               </div>
-            {/if}
+
+              <div
+                class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[0.8rem] text-muted-foreground"
+              >
+                <div class="flex min-w-0 flex-wrap gap-0.75 gap-y-1">
+                  {#if host.hostName !== host.displayName}
+                    <span class="max-w-full truncate" title={host.hostName}
+                      >{host.hostName}</span
+                    >
+                    <span aria-hidden="true">·</span>
+                  {/if}
+                  <span
+                    class="max-w-full truncate font-medium text-secondary-foreground"
+                    title={host.environment}>{host.environment}</span
+                  >
+                  <span aria-hidden="true">·</span>
+                  <span>{host.operatingSystem}/{host.architecture}</span>
+                  {#if host.lastSeen}
+                    {@const exact = exactTime.format(new Date(host.lastSeen))}
+                    <span aria-hidden="true">·</span>
+                    <span
+                      >Last reported <time
+                        datetime={host.lastSeen}
+                        title={exact}
+                        aria-label={exact}
+                        class="font-medium text-secondary-foreground"
+                        >{formatLastReport(host.lastSeen)}</time
+                      ></span
+                    >
+                  {/if}
+                </div>
+
+                {#if host.metrics?.reporting}
+                  {@const metrics = host.metrics}
+                  <div class="flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
+                    {#if metrics.cpuUtilization != null}
+                      <span
+                        >CPU <span class="font-medium text-secondary-foreground"
+                          >{Math.round(metrics.cpuUtilization)}%</span
+                        ></span
+                      >
+                    {/if}
+                    {#if metrics.memoryUtilization != null}
+                      <span
+                        >Memory <span
+                          class="font-medium text-secondary-foreground"
+                          >{Math.round(metrics.memoryUtilization)}%</span
+                        ></span
+                      >
+                    {/if}
+                    {#if metrics.diskUsedBytes != null && metrics.diskTotalBytes != null && metrics.diskTotalBytes > 0}
+                      <span
+                        title={`${formatStorage(metrics.diskUsedBytes)} / ${formatStorage(metrics.diskTotalBytes)}`}
+                        >Disk
+                        <span class="font-medium text-secondary-foreground"
+                          >{Math.round(
+                            (100 * metrics.diskUsedBytes) /
+                              metrics.diskTotalBytes,
+                          )}%</span
+                        >
+                      </span>
+                    {/if}
+                    {#if metrics.load1m != null}
+                      <span
+                        >Load (1m) <span
+                          class="font-medium text-secondary-foreground"
+                          >{metrics.load1m.toFixed(2)}</span
+                        ></span
+                      >
+                    {/if}
+                  </div>
+                {/if}
+              </div>
+            </a>
           </div>
-        </a>
-      </div>
-    {:else}
-      <div
-        class="flex flex-col items-center pt-[5%] text-sm text-muted-foreground"
-      >
-        No hosts with this status.
-      </div>
-    {/each}
-  </Card.Root>
+        {:else}
+          <div
+            class="flex flex-col items-center pt-[5%] text-sm text-muted-foreground"
+          >
+            No hosts with this status.
+          </div>
+        {/each}
+      </Card.Root>
+    {/snippet}
+  </PaginatedList>
 {/snippet}
 
 {#key data.appId}
@@ -328,7 +337,10 @@
     {/snippet}
 
     {#if !hasHosts}
-      <div class="min-h-0 flex-1 p-3" data-testid="hosts-empty">
+      <div
+        class="flex min-h-0 flex-1 flex-col overflow-hidden p-3"
+        data-testid="hosts-empty"
+      >
         <div
           class="flex flex-col items-center pt-[5%] text-sm text-muted-foreground"
         >
@@ -367,7 +379,7 @@
         {#each statuses as status (status.id)}
           <Tabs.Content
             value={status.id}
-            class="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3"
+            class="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3"
           >
             {#if selectedStatus === status.id}
               {@render hostList()}

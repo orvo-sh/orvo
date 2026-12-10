@@ -49,13 +49,13 @@
   const statusColorClass = (status: DeploymentMarkerStatus) => {
     switch (status) {
       case "failed":
-        return "bg-destructive border-destructive text-destructive-foreground";
+        return "bg-white border-destructive text-destructive group-hover:border-destructive/60";
       case "in_progress":
-        return "bg-amber-500 border-amber-600 text-white";
+        return "bg-white border-amber-600 text-amber-700 group-hover:border-amber-600/60";
       case "rolled_back":
-        return "bg-muted-foreground border-muted-foreground text-background";
+        return "bg-white border-muted-foreground text-muted-foreground group-hover:border-muted-foreground/60";
       default:
-        return "bg-primary border-primary text-primary-foreground";
+        return "bg-white border-primary text-primary group-hover:border-primary/60";
     }
   };
 
@@ -89,7 +89,7 @@
         cluster.deployments.some((d) => d.id === highlightDeploymentId)}
       {@const alignRight = cluster.x > width * 0.62}
       <div
-        class="pointer-events-auto absolute top-0 h-full -translate-x-1/2"
+        class={`pointer-events-auto absolute top-0 h-full -translate-x-1/2 ${isHovered ? "z-40" : "z-0"}`}
         style:left={`${cluster.x}px`}
         onmouseenter={() => openCluster(key)}
         onmouseleave={scheduleClose}
@@ -101,53 +101,56 @@
           class="group flex h-full w-3 flex-col items-center focus:outline-none"
           onfocus={() => openCluster(key)}
           onblur={scheduleClose}
-          aria-label={`Inspect deployment ${cluster.deployments[0].version}`}
+          aria-label={cluster.deployments.length > 1
+            ? `Inspect ${cluster.deployments.length} deployments`
+            : `Inspect deployment ${cluster.deployments[0].version}`}
         >
-          {#if cluster.deployments.length > 1}
+          <span class="relative -mt-1.5 size-3 shrink-0">
+            {#if cluster.deployments.length > 1}
+              <span
+                class={`absolute -top-0.5 left-0.5 size-3 rounded-full border-2 transition-colors duration-150 ${statusColorClass(cluster.primaryStatus)}`}
+              ></span>
+            {/if}
             <span
-              class={`-mt-2 flex h-4 min-w-4 items-center justify-center rounded-full border px-1 text-[10px] leading-none font-semibold shadow-xs ${statusColorClass(cluster.primaryStatus)}`}
-            >
-              {cluster.deployments.length}
-            </span>
-          {:else}
-            <span
-              class={`-mt-1.5 size-2.5 rotate-45 rounded-[2px] border shadow-xs transition-transform group-hover:scale-125 ${statusColorClass(cluster.primaryStatus)} ${isHighlighted ? "scale-125 ring-2 ring-primary/30" : ""}`}
+              class={`absolute inset-0 size-3 rounded-full border-2 transition-colors ${statusColorClass(cluster.primaryStatus)} ${isHighlighted ? "ring-2 ring-primary/30" : ""}`}
             ></span>
-          {/if}
+          </span>
         </a>
 
         {#if isHovered}
           <div
-            class={`absolute top-3 z-40 w-68 rounded-lg border bg-popover p-2.5 text-xs text-popover-foreground shadow-md ring-1 ring-foreground/10 ${alignRight ? "right-1" : "left-1"}`}
+            class={`absolute top-3 z-40 max-h-[min(24rem,60dvh)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-lg border border-foreground/20 bg-background px-2.5 py-1.5 text-xs text-foreground shadow-xl ${alignRight ? "right-1" : "left-1"}`}
             onmouseenter={() => openCluster(key)}
             onmouseleave={scheduleClose}
             role="region"
             aria-label="Deployment details"
           >
             <div class="divide-y">
-              {#each cluster.deployments.slice(0, 4) as dep (dep.id)}
+              {#each cluster.deployments as dep (dep.id)}
                 <a
                   href={resolve(`/a/${appId}/deployments/${dep.id}`)}
-                  class="block space-y-1 py-2 first:pt-0 last:pb-0 hover:text-primary"
+                  class="block space-y-1.5 py-2 first:pt-0 last:pb-0 hover:text-primary"
                 >
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="truncate font-semibold">{dep.version}</span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="min-w-0 flex-1 font-medium break-words"
+                      >{dep.version}</span
+                    >
                     <DeploymentStatusBadge status={dep.status} />
                   </div>
                   <div
-                    class="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground"
+                    class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
                   >
                     <span>{dep.service}</span>
                     <span>·</span>
                     <span>{dep.environment}</span>
                   </div>
-                  {#if dep.commitMessage}
-                    <p class="line-clamp-2 text-[11px] text-muted-foreground">
+                  {#if dep.commitMessage && dep.commitMessage !== dep.version}
+                    <p class="line-clamp-2 text-xs text-muted-foreground">
                       {dep.commitMessage}
                     </p>
                   {/if}
                   <div
-                    class="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-muted-foreground"
+                    class="flex items-center justify-between gap-2 pt-0.5 text-xs text-muted-foreground"
                   >
                     {#if dep.author || dep.authorAvatarUrl}
                       <DeploymentAuthor
@@ -165,14 +168,6 @@
                 </a>
               {/each}
             </div>
-            {#if cluster.deployments.length > 4}
-              <a
-                href={resolve(`/a/${appId}/deployments`)}
-                class="mt-2 block border-t pt-1.5 text-center text-[11px] font-medium text-primary hover:underline"
-              >
-                +{cluster.deployments.length - 4} more deployments
-              </a>
-            {/if}
           </div>
         {/if}
       </div>

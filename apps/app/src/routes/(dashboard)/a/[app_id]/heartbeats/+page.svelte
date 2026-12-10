@@ -28,6 +28,7 @@
   import { Badge } from "@repo/components/ui/badge";
   import { formatDuration } from "@repo/utils";
 
+  import PaginatedList from "../_components/paginated-list.svelte";
   import PageContainer from "../_components/page-container/page-container.svelte";
   import CreateEditHeartbeatMonitor from "./_components/create-edit-heartbeat-monitor.svelte";
   import DeleteHeartbeatMonitorDialog from "./_components/delete-heartbeat-monitor-dialog.svelte";
@@ -122,7 +123,10 @@
     </Tabs.List>
 
     {#each ["all", "healthy", "missed", "paused"] as const as tab}
-      <Tabs.Content value={tab} class="min-h-0 flex-1  p-3">
+      <Tabs.Content
+        value={tab}
+        class="flex min-h-0 flex-1 flex-col overflow-hidden p-3"
+      >
         {@render heartbeatMonitorList({ tab })}
       </Tabs.Content>
     {/each}
@@ -145,139 +149,150 @@
       return data.monitors.filter((monitor) => monitor.isPaused);
     return data.monitors;
   })()}
-  <Card.Root
-    data-empty={filteredMonitors.length === 0 ? "true" : undefined}
-    class="max-h-full min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0 data-empty:bg-transparent data-empty:shadow-none data-empty:ring-0"
+  <PaginatedList
+    items={filteredMonitors}
+    scope={`${page.params.app_id}:${tab}`}
   >
-    {#each filteredMonitors as monitor (monitor.id)}
-      <div
-        class="flex items-center gap-2 px-2 py-2 transition-colors hover:bg-muted/50"
+    {#snippet children(pagedItems)}
+      <Card.Root
+        data-empty={filteredMonitors.length === 0 ? "true" : undefined}
+        class="shadow-xs min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0 data-empty:bg-transparent data-empty:shadow-none data-empty:ring-0"
       >
-        <a
-          class="flex min-w-0 flex-1 flex-col gap-1 rounded-lg px-2 py-0.5 pt-0.75"
-          href={`/a/${page.params.app_id}/heartbeats/${monitor.id}`}
-        >
-          <div class="flex flex-wrap items-center gap-2 text-sm font-medium">
-            {monitor.name}
-            <Badge
-              variant="outline"
-              class={cn(
-                "gap-0.5 pr-1.5 pl-0.75",
-                {
-                  healthy: "border-green-600/20 bg-green-600/7 text-green-700 ",
-                  grace: "border-amber-600/20 bg-amber-600/7 text-amber-800",
-                  missed: "border-red-600/20 bg-red-600/7 text-red-800",
-                  never_received:
-                    "border-muted-foreground/20 bg-muted-foreground/7 text-muted-foreground",
-                }[monitor.status],
-                monitor.isPaused &&
-                  "border-muted-foreground/20 bg-muted-foreground/7 text-muted-foreground",
-              )}
-            >
-              {#if monitor.isPaused}
-                <IconCircle class="size-2.5" />
-              {:else}
-                <IconCircleFilled class="size-2.5" />
-              {/if}
-              {monitor.isPaused
-                ? "Paused"
-                : monitor.status.toLocaleUpperCase()[0] +
-                  monitor.status.slice(1).replaceAll("_", " ")}
-            </Badge>
-          </div>
+        {#each pagedItems as monitor (monitor.id)}
           <div
-            class="flex flex-wrap gap-0.75 gap-y-1 text-[0.8rem] text-muted-foreground"
+            class="flex shrink-0 items-center gap-2 px-2 py-2 transition-colors hover:bg-muted/50"
           >
-            Runs every <span class="font-medium text-secondary-foreground"
-              >{formatDuration(monitor.expectedEverySeconds)}</span
+            <a
+              class="flex min-w-0 flex-1 flex-col gap-1 rounded-lg px-2 py-0.5 pt-0.75"
+              href={`/a/${page.params.app_id}/heartbeats/${monitor.id}`}
             >
-            with a grace period of
-            <span class="font-medium text-secondary-foreground">
-              {formatDuration(monitor.graceSeconds)}.
-            </span>
-            {#if monitor.lastCheckInAt}
-              Last check-in was
-              <span class="font-medium text-secondary-foreground"
-                >{formatDuration(
-                  monitor.lastCheckInAt
-                    ? Math.floor(
-                        ($nowStore -
-                          new Date(monitor.lastCheckInAt).getTime()) /
-                          1000,
-                      )
-                    : Infinity,
-                )}</span
-              >ago.
-            {/if}
-          </div>
-        </a>
+              <div
+                class="flex flex-wrap items-center gap-2 text-sm font-medium"
+              >
+                {monitor.name}
+                <Badge
+                  variant="outline"
+                  class={cn(
+                    "gap-0.5 pr-1.5 pl-0.75",
+                    {
+                      healthy:
+                        "border-green-600/20 bg-green-600/7 text-green-700 ",
+                      grace:
+                        "border-amber-600/20 bg-amber-600/7 text-amber-800",
+                      missed: "border-red-600/20 bg-red-600/7 text-red-800",
+                      never_received:
+                        "border-muted-foreground/20 bg-muted-foreground/7 text-muted-foreground",
+                    }[monitor.status],
+                    monitor.isPaused &&
+                      "border-muted-foreground/20 bg-muted-foreground/7 text-muted-foreground",
+                  )}
+                >
+                  {#if monitor.isPaused}
+                    <IconCircle class="size-2.5" />
+                  {:else}
+                    <IconCircleFilled class="size-2.5" />
+                  {/if}
+                  {monitor.isPaused
+                    ? "Paused"
+                    : monitor.status.toLocaleUpperCase()[0] +
+                      monitor.status.slice(1).replaceAll("_", " ")}
+                </Badge>
+              </div>
+              <div
+                class="flex flex-wrap gap-0.75 gap-y-1 text-[0.8rem] text-muted-foreground"
+              >
+                Runs every <span class="font-medium text-secondary-foreground"
+                  >{formatDuration(monitor.expectedEverySeconds)}</span
+                >
+                with a grace period of
+                <span class="font-medium text-secondary-foreground">
+                  {formatDuration(monitor.graceSeconds)}.
+                </span>
+                {#if monitor.lastCheckInAt}
+                  Last check-in was
+                  <span class="font-medium text-secondary-foreground"
+                    >{formatDuration(
+                      monitor.lastCheckInAt
+                        ? Math.floor(
+                            ($nowStore -
+                              new Date(monitor.lastCheckInAt).getTime()) /
+                              1000,
+                          )
+                        : Infinity,
+                    )}</span
+                  >ago.
+                {/if}
+              </div>
+            </a>
 
-        <DropdownMenu.Root>
-          <DropdownMenu.Trigger
-            class={buttonVariants({
-              variant: "ghost",
-              size: "icon-sm",
-            })}
-            aria-label={`Open actions for ${monitor.name}`}
-          >
-            <IconDotsVertical />
-          </DropdownMenu.Trigger>
-          <DropdownMenu.Content align="end" class="w-40">
-            <DropdownMenu.Item
-              onSelect={async () => {
-                try {
-                  await navigator.clipboard.writeText(monitor.url);
-                  toast.success("Heartbeat URL copied.");
-                } catch {
-                  toast.error("Failed to copy heartbeat URL.");
-                }
-              }}
-            >
-              <IconCopy class="size-3" />
-              Copy URL
-            </DropdownMenu.Item>
-            <DropdownMenu.Item
-              onSelect={() => {
-                selectedHeartbeatMonitor = monitor;
-                queueMicrotask(() => (isPauseDialogOpen = true));
-              }}
-            >
-              {#if monitor.isPaused}
-                <IconPlayerPlay />
-                Resume
-              {:else}
-                <IconPlayerPause class="size-3" />
-                Pause
-              {/if}
-            </DropdownMenu.Item>
-            <DropdownMenu.Item
-              onSelect={() => {
-                selectedHeartbeatMonitor = monitor;
-                queueMicrotask(() => (isEditModalOpen = true));
-              }}
-            >
-              <IconPencilMinus class="size-3" />
-              Edit
-            </DropdownMenu.Item>
-            <DropdownMenu.Item
-              variant="destructive"
-              onSelect={() => {
-                selectedHeartbeatMonitor = monitor;
-                queueMicrotask(() => (isDeleteDialogOpen = true));
-              }}
-            >
-              <IconTrash class="size-3" />
-              Delete
-            </DropdownMenu.Item>
-          </DropdownMenu.Content>
-        </DropdownMenu.Root>
-      </div>
-    {:else}
-      <div class="flex flex-col items-center text-muted-foreground pt-[5%]">
-        No heartbeat monitors found.
-      </div>
-    {/each}
-  </Card.Root>
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger
+                class={buttonVariants({
+                  variant: "ghost",
+                  size: "icon-sm",
+                })}
+                aria-label={`Open actions for ${monitor.name}`}
+              >
+                <IconDotsVertical />
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Content align="end" class="w-40">
+                <DropdownMenu.Item
+                  onSelect={async () => {
+                    try {
+                      await navigator.clipboard.writeText(monitor.url);
+                      toast.success("Heartbeat URL copied.");
+                    } catch {
+                      toast.error("Failed to copy heartbeat URL.");
+                    }
+                  }}
+                >
+                  <IconCopy class="size-3" />
+                  Copy URL
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  onSelect={() => {
+                    selectedHeartbeatMonitor = monitor;
+                    queueMicrotask(() => (isPauseDialogOpen = true));
+                  }}
+                >
+                  {#if monitor.isPaused}
+                    <IconPlayerPlay />
+                    Resume
+                  {:else}
+                    <IconPlayerPause class="size-3" />
+                    Pause
+                  {/if}
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  onSelect={() => {
+                    selectedHeartbeatMonitor = monitor;
+                    queueMicrotask(() => (isEditModalOpen = true));
+                  }}
+                >
+                  <IconPencilMinus class="size-3" />
+                  Edit
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  variant="destructive"
+                  onSelect={() => {
+                    selectedHeartbeatMonitor = monitor;
+                    queueMicrotask(() => (isDeleteDialogOpen = true));
+                  }}
+                >
+                  <IconTrash class="size-3" />
+                  Delete
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Root>
+          </div>
+        {:else}
+          <div class="flex flex-col items-center text-muted-foreground pt-[5%]">
+            No heartbeat monitors found.
+          </div>
+        {/each}
+      </Card.Root>
+    {/snippet}
+  </PaginatedList>
 {/snippet}
 
 {#if selectedHeartbeatMonitor}

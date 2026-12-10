@@ -372,7 +372,7 @@
       No notification destinations yet.
     </div>
   {:else}
-    <Card.Root class="gap-0 divide-y rounded-xl p-0">
+    <Card.Root class="shadow-xs gap-0 divide-y rounded-xl p-0">
       {#each destinations as destination (destination.id)}
         <div
           id={destination.id}

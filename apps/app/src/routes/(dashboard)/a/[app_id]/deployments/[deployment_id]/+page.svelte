@@ -5,6 +5,7 @@
   import { getDeploymentComparisonQuery } from "$lib/api/deployments.remote";
   import { useChatState } from "$lib/chat";
   import { getPanelComparison } from "$lib/dashboards/format";
+  import * as Select from "@repo/components/ui/select";
   import { Button } from "@repo/components/ui/button";
   import { toast } from "@repo/components/ui/sonner";
   import { formatDuration } from "@repo/utils";
@@ -12,8 +13,6 @@
     IconArrowUpRight,
     IconCopy,
     IconExternalLink,
-    IconGitCommit,
-    IconSparkle,
     IconTrendingDown,
     IconTrendingUp,
   } from "@tabler/icons-svelte";
@@ -66,15 +65,10 @@
   });
 
   const selectWindow = async (nextWindow: (typeof windowOptions)[number]) => {
-    if (comparisonLoading || activeWindow === nextWindow) return;
-    activeWindow = nextWindow;
+    if (comparisonLoading || (activeWindow === nextWindow && !comparisonError))
+      return;
     comparisonLoading = true;
     comparisonError = null;
-
-    const url = new URL(page.url);
-    url.searchParams.set("window", nextWindow);
-    // eslint-disable-next-line svelte/no-navigation-without-resolve
-    replaceState(url, page.state);
 
     try {
       const res = await getDeploymentComparisonQuery({
@@ -83,6 +77,11 @@
       }).run();
       if (res.success) {
         comparison = res.data;
+        activeWindow = nextWindow;
+        const url = new URL(page.url);
+        url.searchParams.set("window", nextWindow);
+        // eslint-disable-next-line svelte/no-navigation-without-resolve
+        replaceState(url, page.state);
       } else {
         comparisonError = res.error;
         toast.error(res.error);
@@ -131,19 +130,21 @@
   const telemetryWindow = $derived.by(() => {
     const deployedMs = new Date(deployment.deployedAt).getTime();
     return {
-      start: new Date(deployedMs - 15 * 60_000).toISOString(),
-      end: new Date(deployedMs + 60 * 60_000).toISOString(),
+      start: comparison?.afterStartAtUtc ?? new Date(deployedMs).toISOString(),
+      end:
+        comparison?.afterEndAtUtc ??
+        new Date(deployedMs + 60 * 60_000).toISOString(),
     };
   });
 
   const tracesHref = $derived(
-    `/a/${page.params.app_id}/traces?start=${encodeURIComponent(telemetryWindow.start)}&end=${encodeURIComponent(telemetryWindow.end)}&filter=${encodeURIComponent(JSON.stringify({ attribute: "service.name", operator: "eq", value: deployment.service }))}`,
+    `/a/${page.params.app_id}/traces?start=${encodeURIComponent(telemetryWindow.start)}&end=${encodeURIComponent(telemetryWindow.end)}&filter=${encodeURIComponent(JSON.stringify({ attribute: "service.name", operator: "eq", value: deployment.service }))}&filter=${encodeURIComponent(JSON.stringify({ attribute: "deployment.environment", operator: "eq", value: deployment.environment }))}`,
   );
   const errorTracesHref = $derived(
     `${tracesHref}&filter=${encodeURIComponent(JSON.stringify({ attribute: "trace.status", operator: "eq", value: "error" }))}`,
   );
   const logsHref = $derived(
-    `/a/${page.params.app_id}/logs?start=${encodeURIComponent(telemetryWindow.start)}&end=${encodeURIComponent(telemetryWindow.end)}&filter=${encodeURIComponent(JSON.stringify({ attribute: "service", operator: "eq", value: deployment.service }))}`,
+    `/a/${page.params.app_id}/logs?start=${encodeURIComponent(telemetryWindow.start)}&end=${encodeURIComponent(telemetryWindow.end)}&filter=${encodeURIComponent(JSON.stringify({ attribute: "service", operator: "eq", value: deployment.service }))}&filter=${encodeURIComponent(JSON.stringify({ attribute: "environment", operator: "eq", value: deployment.environment }))}`,
   );
 
   const errorDelta = $derived(
@@ -196,9 +197,57 @@
   const formatRate = (value: number | null) =>
     value === null ? "—" : `${value.toFixed(2)}%`;
   const formatLatency = (value: number | null) =>
-    value === null ? "—" : `${Math.round(value)} ms`;
+    value === null
+      ? "—"
+      : value > 0 && value < 1
+        ? `${(value * 1000).toPrecision(3)} µs`
+        : `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value)} ms`;
   const formatThroughput = (value: number | null) =>
     value === null ? "—" : `${value.toFixed(1)}/min`;
+
+  const chartTime = (value: Date) =>
+    value.toLocaleString(undefined, {
+      ...(comparison && comparison.requestedWindowSeconds >= 86400
+        ? { month: "short" as const, day: "numeric" as const }
+        : {}),
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+
+  const metrics = $derived(
+    comparison
+      ? [
+          {
+            title: "Error rate",
+            before: comparison.errorRate.before,
+            after: comparison.errorRate.after,
+            format: formatRate,
+            delta: errorDelta,
+            series: errorChartData,
+            color: "var(--color-destructive)",
+          },
+          {
+            title: "p95 latency",
+            before: comparison.latencyMs.p95Before,
+            after: comparison.latencyMs.p95After,
+            format: formatLatency,
+            delta: latencyDelta,
+            series: latencyChartData,
+            color: "var(--color-primary)",
+          },
+          {
+            title: "Throughput",
+            before: comparison.throughputPerMin.before,
+            after: comparison.throughputPerMin.after,
+            format: formatThroughput,
+            delta: throughputDelta,
+            series: throughputChartData,
+            color: "var(--color-chart-2)",
+          },
+        ]
+      : [],
+  );
 </script>
 
 <PageContainer
@@ -211,264 +260,237 @@
   scout={deploymentChatContext}
 >
   {#snippet actions()}
-    {#if deployment.commitSha}
-      <Button variant="outline" size="sm" onclick={() => void copySha()}>
-        <IconCopy data-slot="button-icon" />
-        Copy SHA
-      </Button>
-    {/if}
-    {#if deployment.commitUrl}
-      <Button
-        href={deployment.commitUrl}
-        target="_blank"
-        rel="noreferrer"
-        variant="outline"
-        size="sm"
+    <Select.Root
+      type="single"
+      value={activeWindow}
+      onValueChange={(value) => {
+        if (value) void selectWindow(value as typeof activeWindow);
+      }}
+    >
+      <Select.Trigger
+        aria-label="Comparison window"
+        disabled={comparisonLoading}
+        class="sm:hidden">{activeWindow}</Select.Trigger
       >
-        View commit
-        <IconExternalLink data-slot="button-icon" />
-      </Button>
-    {/if}
+      <Select.Content>
+        {#each windowOptions as option (option)}<Select.Item
+            value={option}
+            label={option}
+          />{/each}
+      </Select.Content>
+    </Select.Root>
+    <div
+      class="hidden shrink-0 gap-1 rounded-lg border bg-secondary p-0.75 sm:flex"
+      role="group"
+      aria-label="Comparison window"
+    >
+      {#each windowOptions as option (option)}
+        <Button
+          class="h-6"
+          variant={activeWindow === option ? "default" : "ghost"}
+          size="sm"
+          disabled={comparisonLoading}
+          aria-pressed={activeWindow === option}
+          onclick={() => void selectWindow(option)}>{option}</Button
+        >
+      {/each}
+    </div>
   {/snippet}
 
-  <div class="flex w-full max-w-5xl flex-col gap-8">
-    <section class="space-y-3" aria-label="Deployment summary">
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-        <DeploymentStatusBadge status={deployment.status} />
-        <span class="font-medium text-foreground">{deployment.service}</span>
-        <span
-          class="rounded-md border px-1.5 py-0.5 text-xs text-muted-foreground"
-        >
-          {deployment.environment}
-        </span>
-        <span
-          class="text-muted-foreground tabular-nums"
-          title={formatAbsoluteTime(deployment.deployedAt)}
-        >
-          Deployed {formatAbsoluteTime(deployment.deployedAt)} ({formatRelativeTime(
-            deployment.deployedAt,
-          )})
-        </span>
-      </div>
-
-      {#if deployment.commitMessage}
-        <p class="max-w-3xl text-sm leading-relaxed text-foreground">
-          {deployment.commitMessage}
-        </p>
+  <div class="flex w-full max-w-5xl flex-col gap-6">
+    <section class="flex items-start gap-3" aria-label="Deployment summary">
+      {#if deployment.author || deployment.authorAvatarUrl}
+        <DeploymentAuthor
+          author={deployment.author}
+          avatarUrl={deployment.authorAvatarUrl}
+          size="lg"
+          avatarOnly
+        />
       {/if}
-
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-        {#if deployment.author || deployment.authorAvatarUrl}
-          <DeploymentAuthor
-            author={deployment.author}
-            avatarUrl={deployment.authorAvatarUrl}
-            size="sm"
-          />
-        {/if}
+      <div class="min-w-0 flex-1 space-y-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="min-w-0 text-sm font-medium break-words">
+            {deployment.version}
+          </h2>
+          <DeploymentStatusBadge status={deployment.status} />
+        </div>
+        <p class="text-[0.8rem] text-muted-foreground">
+          {#if deployment.author?.trim()}
+            <span class="font-medium text-secondary-foreground"
+              >{deployment.author}</span
+            > deployed
+          {:else}
+            Deployed
+          {/if}
+          <span class="font-medium text-secondary-foreground"
+            >{deployment.service}</span
+          >
+          to
+          <span class="font-medium text-secondary-foreground"
+            >{deployment.environment}</span
+          >
+          <time
+            datetime={new Date(deployment.deployedAt).toISOString()}
+            title={formatAbsoluteTime(deployment.deployedAt)}
+            class="font-medium text-secondary-foreground"
+            >{formatRelativeTime(deployment.deployedAt)}</time
+          >.
+        </p>
         {#if deployment.commitSha}
-          <span class="inline-flex items-center gap-1 font-mono">
-            <IconGitCommit class="size-3.5" />
-            {deployment.commitSha.slice(0, 12)}
-          </span>
+          <div
+            class="flex min-w-0 items-center gap-1 text-xs text-muted-foreground"
+          >
+            <span>Commit</span>
+            {#if deployment.commitUrl}
+              <Button
+                href={deployment.commitUrl}
+                target="_blank"
+                rel="noreferrer"
+                variant="link"
+                class="h-auto gap-1 p-0 text-xs font-normal"
+              >
+                <code>{deployment.commitSha.slice(0, 12)}</code
+                ><IconExternalLink class="size-3" />
+              </Button>
+            {:else}
+              <code class="truncate" title={deployment.commitSha}
+                >{deployment.commitSha.slice(0, 12)}</code
+              >
+            {/if}
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Copy commit SHA"
+              onclick={() => void copySha()}
+            >
+              <IconCopy data-slot="button-icon" />
+            </Button>
+          </div>
         {/if}
       </div>
     </section>
 
-    <section class="space-y-4 border-t pt-6" aria-label="Performance comparison">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="space-y-0.5">
-          <h2 class="text-sm font-medium">Performance comparison</h2>
+    <section
+      class="space-y-4"
+      aria-label="Performance comparison"
+      aria-busy={comparisonLoading}
+    >
+      <div class="space-y-1">
+        <h2 class="text-sm font-medium">Performance comparison</h2>
+        <p class="text-[0.8rem] text-muted-foreground">
           {#if comparison}
-            <p class="text-xs text-muted-foreground">
-              {#if comparison.beforePoints === 0 && comparison.afterPoints === 0}
-                No server trace telemetry recorded for {deployment.service} in this window.
-              {:else}
-                Comparing {formatDuration(comparison.effectiveWindowSeconds)} before vs after deployment
-                {#if comparison.isPartialWindow}
-                  ({activeWindow} window still collecting)
-                {/if}
-                {#if !comparison.matchedEnvironment}
-                  · Showing all environments for {deployment.service}
-                {/if}
-              {/if}
-            </p>
-          {:else if comparisonError}
-            <p class="text-xs text-destructive">{comparisonError}</p>
-          {/if}
-        </div>
-
+            {formatDuration(
+              Math.floor(comparison.effectiveWindowSeconds / 60) * 60,
+            )} before and after deployment.
+            {#if comparison.isPartialWindow}The {activeWindow} window is still collecting.{/if}
+          {:else}Compare server traces before and after this deployment.{/if}
+        </p>
+      </div>
+      {#if comparisonError}
         <div
-          class="flex gap-1 rounded-lg border bg-secondary p-0.75"
-          role="group"
-          aria-label="Comparison window"
+          class="flex flex-wrap items-center justify-between gap-2 text-sm text-destructive"
+          role="status"
         >
-          {#each windowOptions as option (option)}
-            <Button
-              class="h-6"
-              variant={activeWindow === option ? "default" : "ghost"}
-              size="sm"
-              disabled={comparisonLoading}
-              aria-pressed={activeWindow === option}
-              onclick={() => void selectWindow(option)}
+          <span>{comparisonError}</span>
+          <Button
+            variant="outline"
+            disabled={comparisonLoading}
+            onclick={() => {
+              void selectWindow(activeWindow);
+            }}>Retry</Button
+          >
+        </div>
+      {/if}
+      {#if comparison && !comparison.matchedEnvironment}
+        <p
+          class="rounded-lg bg-amber-600/7 px-3 py-2 text-[0.8rem] text-amber-800 dark:text-amber-300"
+          role="status"
+        >
+          No traces matched {deployment.environment}. This comparison includes
+          all environments for {deployment.service}.
+        </p>
+      {/if}
+      {#if comparison && (comparison.beforePoints === 0 || comparison.afterPoints === 0)}
+        <p class="text-sm text-muted-foreground" role="status">
+          {#if comparison.beforePoints === 0 && comparison.afterPoints === 0}
+            No server traces found in this window.
+          {:else if comparison.beforePoints === 0}No server traces found before
+            this deployment.
+          {:else}No server traces found after this deployment yet.{/if}
+        </p>
+      {/if}
+      {#if comparison}
+        <div class="grid gap-3 xl:grid-cols-3">
+          {#each metrics as metric (metric.title)}
+            <ChartCard
+              title={metric.title}
+              data={metric.series}
+              color={metric.color}
+              valueFormatter={metric.format}
+              summaryValue={metric.after}
+              summaryLabel="After"
+              yDomain={[0, null]}
+              yFormat={metric.format}
+              xFormat={chartTime}
+              markers={comparison.markers}
+              appId={page.params.app_id ?? ""}
+              highlightDeploymentId={deployment.id}
+              loading={comparisonLoading}
             >
-              {option}
-            </Button>
+              {#snippet details()}
+                <div
+                  class="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums"
+                >
+                  <span class="text-muted-foreground"
+                    >Before {metric.format(metric.before)}</span
+                  >
+                  {#if metric.delta?.change != null}
+                    <span
+                      class={`inline-flex items-center gap-1 ${metric.delta.tone === "positive" ? "text-green-600" : metric.delta.tone === "negative" ? "text-destructive" : "text-muted-foreground"}`}
+                    >
+                      {#if metric.delta.change > 0}<IconTrendingUp
+                          class="size-3"
+                        />{:else if metric.delta.change < 0}<IconTrendingDown
+                          class="size-3"
+                        />{/if}
+                      {metric.delta.change > 0
+                        ? "+"
+                        : ""}{metric.delta.change.toFixed(1)}% vs before
+                    </span>
+                  {/if}
+                </div>
+              {/snippet}
+            </ChartCard>
           {/each}
         </div>
-      </div>
-
-      {#if comparison}
-        <div class="grid gap-3 sm:grid-cols-3">
-          <div class="rounded-xl border bg-card p-4">
-            <p class="text-xs text-muted-foreground">Error rate</p>
-            <div class="mt-1.5 flex items-baseline justify-between gap-2">
-              <span class="text-xl font-semibold tabular-nums">
-                {formatRate(comparison.errorRate.after)}
-              </span>
-              {#if errorDelta && errorDelta.change !== null}
-                <span
-                  class={`inline-flex items-center gap-0.5 text-xs font-medium tabular-nums ${errorDelta.tone === "positive" ? "text-emerald-600" : errorDelta.tone === "negative" ? "text-destructive" : "text-muted-foreground"}`}
-                >
-                  {#if errorDelta.change > 0}
-                    <IconTrendingUp class="size-3.5" />
-                  {:else if errorDelta.change < 0}
-                    <IconTrendingDown class="size-3.5" />
-                  {/if}
-                  {errorDelta.change > 0 ? "+" : ""}{errorDelta.change.toFixed(1)}%
-                </span>
-              {/if}
-            </div>
-            <p class="mt-1 text-xs text-muted-foreground tabular-nums">
-              Before: {formatRate(comparison.errorRate.before)}
-            </p>
-          </div>
-
-          <div class="rounded-xl border bg-card p-4">
-            <p class="text-xs text-muted-foreground">p95 latency</p>
-            <div class="mt-1.5 flex items-baseline justify-between gap-2">
-              <span class="text-xl font-semibold tabular-nums">
-                {formatLatency(comparison.latencyMs.p95After)}
-              </span>
-              {#if latencyDelta && latencyDelta.change !== null}
-                <span
-                  class={`inline-flex items-center gap-0.5 text-xs font-medium tabular-nums ${latencyDelta.tone === "positive" ? "text-emerald-600" : latencyDelta.tone === "negative" ? "text-destructive" : "text-muted-foreground"}`}
-                >
-                  {#if latencyDelta.change > 0}
-                    <IconTrendingUp class="size-3.5" />
-                  {:else if latencyDelta.change < 0}
-                    <IconTrendingDown class="size-3.5" />
-                  {/if}
-                  {latencyDelta.change > 0 ? "+" : ""}{latencyDelta.change.toFixed(1)}%
-                </span>
-              {/if}
-            </div>
-            <p class="mt-1 text-xs text-muted-foreground tabular-nums">
-              Before: {formatLatency(comparison.latencyMs.p95Before)} · p50: {formatLatency(
-                comparison.latencyMs.p50Before,
-              )} → {formatLatency(comparison.latencyMs.p50After)}
-            </p>
-          </div>
-
-          <div class="rounded-xl border bg-card p-4">
-            <p class="text-xs text-muted-foreground">Throughput</p>
-            <div class="mt-1.5 flex items-baseline justify-between gap-2">
-              <span class="text-xl font-semibold tabular-nums">
-                {formatThroughput(comparison.throughputPerMin.after)}
-              </span>
-              {#if throughputDelta && throughputDelta.change !== null}
-                <span
-                  class="inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground tabular-nums"
-                >
-                  {#if throughputDelta.change > 0}
-                    <IconTrendingUp class="size-3.5" />
-                  {:else if throughputDelta.change < 0}
-                    <IconTrendingDown class="size-3.5" />
-                  {/if}
-                  {throughputDelta.change > 0 ? "+" : ""}{throughputDelta.change.toFixed(
-                    1,
-                  )}%
-                </span>
-              {/if}
-            </div>
-            <p class="mt-1 text-xs text-muted-foreground tabular-nums">
-              Before: {formatThroughput(comparison.throughputPerMin.before)}
-            </p>
-          </div>
-        </div>
-
-        <div class="grid gap-3 lg:grid-cols-3">
-          <ChartCard
-            title="Error rate"
-            data={errorChartData}
-            color="var(--color-destructive)"
-            valueFormatter={(v) => `${v.toFixed(2)}%`}
-            summaryValue={comparison.errorRate.after}
-            yDomain={[0, null]}
-            yFormat={(v) => `${v.toFixed(1)}%`}
-            markers={comparison.markers}
-            appId={page.params.app_id ?? ""}
-            highlightDeploymentId={deployment.id}
-            loading={comparisonLoading}
-          />
-          <ChartCard
-            title="p95 latency"
-            data={latencyChartData}
-            color="var(--color-primary)"
-            valueFormatter={(v) => `${Math.round(v)}ms`}
-            summaryValue={comparison.latencyMs.p95After}
-            yDomain={[0, null]}
-            yFormat={(v) => `${Math.round(v)} ms`}
-            markers={comparison.markers}
-            appId={page.params.app_id ?? ""}
-            highlightDeploymentId={deployment.id}
-            loading={comparisonLoading}
-          />
-          <ChartCard
-            title="Throughput"
-            data={throughputChartData}
-            color="var(--color-chart-2)"
-            valueFormatter={(v) => `${v.toFixed(1)}/min`}
-            summaryValue={comparison.throughputPerMin.after}
-            yDomain={[0, null]}
-            yFormat={(v) => `${Math.round(v)}/m`}
-            markers={comparison.markers}
-            appId={page.params.app_id ?? ""}
-            highlightDeploymentId={deployment.id}
-            loading={comparisonLoading}
-          />
-        </div>
+        <p class="text-xs text-muted-foreground">
+          {comparison.beforePoints.toLocaleString()} traces before · {comparison.afterPoints.toLocaleString()}
+          after. Hover the charts for exact times and values.
+        </p>
       {/if}
     </section>
 
     <div
-      class="grid items-start gap-8 border-t pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-10"
+      class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
     >
       <section class="space-y-3" aria-label="Explore telemetry">
-        <h2 class="text-sm font-medium">Explore telemetry</h2>
+        <h2 class="text-sm font-medium">Explore after deployment</h2>
+        <p class="text-[0.8rem] text-muted-foreground">
+          Open {deployment.service} in {deployment.environment} for the comparison’s
+          after window.
+        </p>
         <div class="flex flex-wrap gap-2">
-          <Button href={tracesHref} variant="outline" size="sm">
+          <Button href={tracesHref} variant="outline">
             Traces
             <IconArrowUpRight data-slot="button-icon" />
           </Button>
-          <Button href={errorTracesHref} variant="outline" size="sm">
+          <Button href={errorTracesHref} variant="outline">
             Error traces
             <IconArrowUpRight data-slot="button-icon" />
           </Button>
-          <Button href={logsHref} variant="outline" size="sm">
+          <Button href={logsHref} variant="outline">
             Logs
             <IconArrowUpRight data-slot="button-icon" />
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onclick={() => {
-              void chat.openContext($state.snapshot(deploymentChatContext), {
-                prefill: `Did ${deployment.service} ${deployment.version} correlate with any errors or latency changes? `,
-              });
-            }}
-          >
-            <IconSparkle data-slot="button-icon" />
-            Ask Scout
           </Button>
         </div>
       </section>
@@ -505,7 +527,9 @@
                       : ""}
                   </p>
                 </div>
-                <span class="shrink-0 text-xs text-muted-foreground tabular-nums">
+                <span
+                  class="shrink-0 text-xs text-muted-foreground tabular-nums"
+                >
                   {formatRelativeTime(inc.openedAt)}
                 </span>
               </a>

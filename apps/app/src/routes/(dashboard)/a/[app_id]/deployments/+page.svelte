@@ -1,38 +1,67 @@
 <script lang="ts">
-  import { goto, invalidateAll } from "$app/navigation";
+  import { goto, invalidate } from "$app/navigation";
   import { resolve } from "$app/paths";
-  import { page } from "$app/state";
+  import { navigating, page } from "$app/state";
+  import { startAutoRefresh } from "$lib/browser/auto-refresh";
   import type { TimeFilter } from "$lib/core/time-filter";
+  import { onMount } from "svelte";
   import { SvelteURLSearchParams } from "svelte/reactivity";
-  import { Button } from "@repo/components/ui/button";
+  import { cn } from "@repo/components";
+  import { Button, buttonVariants } from "@repo/components/ui/button";
   import * as Card from "@repo/components/ui/card";
-  import * as Dialog from "@repo/components/ui/dialog";
+  import * as Popover from "@repo/components/ui/popover";
   import * as Select from "@repo/components/ui/select";
   import * as Tabs from "@repo/components/ui/tabs";
   import {
     IconCheck,
-    IconChevronLeft,
-    IconChevronRight,
     IconCircleDashed,
-    IconCode,
-    IconGitCommit,
+    IconFilter,
     IconHistory,
     IconList,
-    IconRefresh,
-    IconRocket,
     IconX,
   } from "@tabler/icons-svelte";
   import PageContainer from "../_components/page-container/page-container.svelte";
   import TimeRangePicker from "../_components/time-range-picker.svelte";
   import DeploymentAuthor from "./_components/deployment-author.svelte";
-  import DeploymentSetupSnippets from "./_components/deployment-setup-snippets.svelte";
   import DeploymentStatusBadge from "./_components/deployment-status-badge.svelte";
 
   let { data } = $props();
 
-  let setupOpen = $state(false);
-  let refreshing = $state(false);
-  let selectedTime = $derived<TimeFilter | undefined>(data.filters.time);
+  const statuses = [
+    {
+      value: "all",
+      label: "All",
+      icon: IconList,
+      countClass: "border-primary/40 bg-primary/10 text-blue-800",
+    },
+    {
+      value: "success",
+      label: "Success",
+      icon: IconCheck,
+      countClass: "border-green-600/40 bg-green-600/10 text-green-800",
+    },
+    {
+      value: "failed",
+      label: "Failed",
+      icon: IconX,
+      countClass: "border-red-600/40 bg-red-600/10 text-red-800",
+    },
+    {
+      value: "in_progress",
+      label: "In progress",
+      icon: IconCircleDashed,
+      countClass: "border-amber-600/40 bg-amber-600/10 text-amber-800",
+    },
+    {
+      value: "rolled_back",
+      label: "Rolled back",
+      icon: IconHistory,
+      countClass:
+        "border-muted-foreground/30 bg-muted-foreground/7 text-muted-foreground",
+    },
+  ] as const;
+
+  let refreshing = false;
 
   const navigateWithParams = async (updates: {
     page?: number;
@@ -50,8 +79,7 @@
         : data.filters.environment;
     const nextStatus =
       updates.status !== undefined ? updates.status : data.filters.status;
-    const nextTime =
-      "time" in updates ? updates.time : data.filters.time;
+    const nextTime = "time" in updates ? updates.time : data.filters.time;
     const nextPage = updates.page ?? 1;
 
     if (nextService) params.set("service", nextService);
@@ -71,15 +99,8 @@
     await goto(target, { keepFocus: true, noScroll: true });
   };
 
-  const hasActiveFilters = $derived(
-    !!data.filters.service ||
-      !!data.filters.environment ||
-      data.filters.status !== "all" ||
-      !!data.filters.time,
-  );
-
-  const hasAnyDeployments = $derived(
-    data.statusCounts.all > 0 || hasActiveFilters || data.facets.services.length > 0,
+  const hasHeaderFilters = $derived(
+    !!(data.filters.service || data.filters.environment || data.filters.time),
   );
 
   const formatRelativeTime = (value: string | Date) => {
@@ -99,319 +120,229 @@
     new Date(value).toLocaleString();
 
   const refreshList = async () => {
-    if (refreshing) return;
+    if (refreshing || navigating.to) return;
     refreshing = true;
     try {
-      await invalidateAll();
+      await invalidate(`app:deployments:${page.params.app_id}`);
     } finally {
       refreshing = false;
     }
   };
+  onMount(() =>
+    startAutoRefresh({
+      refresh: refreshList,
+      intervalMs: 10_000,
+      refreshOnFocus: false,
+    }),
+  );
 </script>
+
+{#snippet filters()}
+  <Select.Root
+    type="single"
+    value={data.filters.service}
+    onValueChange={(service) => void navigateWithParams({ service })}
+  >
+    <Select.Trigger aria-label="Filter by service" class="w-full min-w-0">
+      <span class="truncate">{data.filters.service || "All services"}</span>
+    </Select.Trigger>
+    <Select.Content>
+      <Select.Item value="" label="All services" />
+      {#each data.facets.services as service (service)}
+        <Select.Item value={service} label={service} />
+      {/each}
+    </Select.Content>
+  </Select.Root>
+
+  <Select.Root
+    type="single"
+    value={data.filters.environment}
+    onValueChange={(environment) => void navigateWithParams({ environment })}
+  >
+    <Select.Trigger aria-label="Filter by environment" class="w-full min-w-0">
+      <span class="truncate"
+        >{data.filters.environment || "All environments"}</span
+      >
+    </Select.Trigger>
+    <Select.Content>
+      <Select.Item value="" label="All environments" />
+      {#each data.facets.environments as environment (environment)}
+        <Select.Item value={environment} label={environment} />
+      {/each}
+    </Select.Content>
+  </Select.Root>
+
+  <TimeRangePicker
+    time={data.filters.time}
+    emptyLabel="All time"
+    onApply={(time) => void navigateWithParams({ time })}
+  />
+
+  {#if hasHeaderFilters}
+    <Button
+      variant="ghost"
+      class="text-muted-foreground"
+      onclick={() =>
+        void navigateWithParams({
+          service: "",
+          environment: "",
+          time: undefined,
+        })}
+    >
+      Clear filters
+    </Button>
+  {/if}
+{/snippet}
 
 <PageContainer
   title="Deployments"
-  contentClass="min-h-0 p-0! gap-0 overflow-hidden"
+  contentClass="min-h-0 p-0! gap-2 overflow-hidden"
 >
   {#snippet actions()}
-    <Button
-      variant="outline"
-      size="sm"
-      onclick={() => {
-        setupOpen = true;
-      }}
+    <div
+      class="hidden items-center gap-2 @min-[64rem]/page-header:flex [&>[data-slot=select-trigger]]:max-w-44"
     >
-      <IconCode data-slot="button-icon" />
-      Setup
-    </Button>
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      aria-label="Refresh deployments"
-      loading={refreshing}
-      onclick={() => void refreshList()}
-    >
-      <IconRefresh data-slot="button-icon" />
-    </Button>
+      {@render filters()}
+    </div>
+
+    <div class="@min-[64rem]/page-header:hidden">
+      <Popover.Root>
+        <Popover.Trigger
+          class={buttonVariants({
+            variant: hasHeaderFilters ? "secondary" : "outline",
+            class:
+              "@max-[24rem]/page-header:size-8 @max-[24rem]/page-header:p-0",
+          })}
+        >
+          <IconFilter />
+          <span class="@max-[24rem]/page-header:sr-only">Filters</span>
+        </Popover.Trigger>
+        <Popover.Content align="end" class="max-w-[calc(100vw-1.5rem)]">
+          {@render filters()}
+        </Popover.Content>
+      </Popover.Root>
+    </div>
   {/snippet}
 
   <Tabs.Root
-    value={data.filters.status}
-    onValueChange={(nextStatus) => {
-      if (nextStatus) {
-        void navigateWithParams({ status: nextStatus, page: 1 });
-      }
-    }}
-    class="flex min-h-0 flex-1 flex-col gap-0"
+    bind:value={
+      () => data.filters.status, (status) => void navigateWithParams({ status })
+    }
+    activationMode="manual"
+    class="@container flex min-h-0 flex-1 flex-col gap-0"
   >
     <Tabs.List
       variant="line"
-      class="flex h-13! w-full justify-start overflow-x-auto border-b px-3"
+      aria-label="Deployment status"
+      class="flex h-13! w-full shrink-0 justify-start border-b px-3 max-sm:h-auto! max-sm:flex-wrap"
     >
-      <Tabs.Trigger value="all" class="px-3">
-        <IconList class="size-3.5 not-sm:hidden" />
-        All
-        <span
-          class="items-center justify-center rounded-sm border border-primary/40 bg-primary/10 px-1 font-mono text-xs text-blue-800 tabular-nums not-sm:hidden dark:text-blue-300"
-          >{data.statusCounts.all}</span
-        >
-      </Tabs.Trigger>
-      <Tabs.Trigger value="success" class="px-3">
-        <IconCheck class="size-3.5 not-sm:hidden" />
-        Success
-        <span
-          class="items-center justify-center rounded-sm border border-emerald-600/40 bg-emerald-600/10 px-1 font-mono text-xs text-emerald-700 tabular-nums not-sm:hidden dark:text-emerald-300"
-          >{data.statusCounts.success}</span
-        >
-      </Tabs.Trigger>
-      <Tabs.Trigger value="failed" class="px-3">
-        <IconX class="size-3.5 not-sm:hidden" />
-        Failed
-        <span
-          class="items-center justify-center rounded-sm border border-destructive/40 bg-destructive/10 px-1 font-mono text-xs text-destructive tabular-nums not-sm:hidden"
-          >{data.statusCounts.failed}</span
-        >
-      </Tabs.Trigger>
-      <Tabs.Trigger value="in_progress" class="px-3">
-        <IconCircleDashed class="size-3.5 not-sm:hidden" />
-        In progress
-        <span
-          class="items-center justify-center rounded-sm border border-amber-500/40 bg-amber-500/10 px-1 font-mono text-xs text-amber-700 tabular-nums not-sm:hidden dark:text-amber-300"
-          >{data.statusCounts.in_progress}</span
-        >
-      </Tabs.Trigger>
-      <Tabs.Trigger value="rolled_back" class="px-3">
-        <IconHistory class="size-3.5 not-sm:hidden" />
-        Rolled back
-        <span
-          class="items-center justify-center rounded-sm border border-muted-foreground/30 bg-muted-foreground/8 px-1 font-mono text-xs text-muted-foreground tabular-nums not-sm:hidden"
-          >{data.statusCounts.rolled_back}</span
-        >
-      </Tabs.Trigger>
+      {#each statuses as { value, label, icon: Icon, countClass } (value)}
+        <Tabs.Trigger {value} class="px-3 max-sm:h-12">
+          <Icon class="size-3.5" aria-hidden="true" />
+          {label}
+          <span
+            class={cn(
+              "items-center justify-center rounded-sm border px-1 font-mono text-xs tabular-nums not-sm:hidden",
+              countClass,
+            )}
+          >
+            {data.statusCounts[value]}
+          </span>
+        </Tabs.Trigger>
+      {/each}
     </Tabs.List>
 
-    <div class="flex flex-wrap items-center gap-2 border-b px-3 py-2.5">
-      <Select.Root
-        type="single"
-        value={data.filters.service || "__all__"}
-        onValueChange={(value) => {
-          void navigateWithParams({
-            service: value === "__all__" ? "" : value,
-            page: 1,
-          });
-        }}
-      >
-        <Select.Trigger size="sm" class="h-8 min-w-36 bg-background text-xs">
-          {data.filters.service
-            ? `Service: ${data.filters.service}`
-            : "All services"}
-        </Select.Trigger>
-        <Select.Content>
-          <Select.Item value="__all__" label="All services" />
-          {#each data.facets.services as svc (svc)}
-            <Select.Item value={svc} label={svc} />
-          {/each}
-        </Select.Content>
-      </Select.Root>
-
-      <Select.Root
-        type="single"
-        value={data.filters.environment || "__all__"}
-        onValueChange={(value) => {
-          void navigateWithParams({
-            environment: value === "__all__" ? "" : value,
-            page: 1,
-          });
-        }}
-      >
-        <Select.Trigger size="sm" class="h-8 min-w-36 bg-background text-xs">
-          {data.filters.environment
-            ? `Env: ${data.filters.environment}`
-            : "All environments"}
-        </Select.Trigger>
-        <Select.Content>
-          <Select.Item value="__all__" label="All environments" />
-          {#each data.facets.environments as envName (envName)}
-            <Select.Item value={envName} label={envName} />
-          {/each}
-        </Select.Content>
-      </Select.Root>
-
-      <TimeRangePicker
-        bind:time={selectedTime}
-        onApply={(nextTime) => {
-          void navigateWithParams({ time: nextTime, page: 1 });
-        }}
-      />
-
-      {#if hasActiveFilters}
-        <Button
-          variant="ghost"
-          size="sm"
-          class="h-8 text-xs text-muted-foreground"
-          onclick={() => {
-            void goto(resolve(`/a/${page.params.app_id}/deployments`), {
-              keepFocus: true,
-              noScroll: true,
-            });
-          }}
-        >
-          Clear filters
-        </Button>
-      {/if}
-    </div>
-
-    <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
-      {#if !hasAnyDeployments}
-        <div
-          class="mx-auto mt-6 w-full max-w-2xl space-y-5 rounded-xl border bg-card p-6"
-        >
-          <div class="flex items-start gap-3">
-            <div
-              class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50"
+    <Tabs.Content
+      value={data.filters.status}
+      class="flex min-h-0 flex-col gap-3 overflow-hidden p-3"
+    >
+      {#if data.deployments.length === 0}
+        <p class="py-10 text-center text-sm text-muted-foreground">
+          No deployments found.
+          {#if data.facets.services.length === 0}
+            <a
+              href="https://orvo.sh/docs/guides/track-a-deployment"
+              target="_blank"
+              rel="noreferrer"
+              class="text-primary underline underline-offset-4"
+              >Learn how to set up deployments</a
             >
-              <IconRocket class="size-4 text-primary" />
-            </div>
-            <div class="space-y-1">
-              <h2 class="text-sm font-semibold">
-                Track deployments in your pipeline
-              </h2>
-              <p class="text-sm text-muted-foreground">
-                Send deployment events from GitHub Actions or any CI/CD tool to see release markers on charts, compare before/after performance, and give Scout change context.
-              </p>
-            </div>
-          </div>
-
-          <DeploymentSetupSnippets ingestBaseUrl={data.ingestBaseUrl} />
-        </div>
-      {:else if data.deployments.length === 0}
-        <div
-          class="flex flex-col items-center justify-center pt-[6%] text-center text-sm text-muted-foreground"
-        >
-          <p>No deployments match these filters.</p>
-          {#if hasActiveFilters}
-            <Button
-              variant="link"
-              size="sm"
-              class="mt-1"
-              onclick={() => {
-                void goto(resolve(`/a/${page.params.app_id}/deployments`));
-              }}
-            >
-              Reset filters
-            </Button>
           {/if}
-        </div>
+        </p>
       {:else}
-        <Card.Root class="gap-0 divide-y overflow-hidden rounded-xl p-0">
+        <Card.Root class="shadow-xs min-h-0 gap-0 divide-y overflow-y-auto p-0 ">
           {#each data.deployments as dep (dep.id)}
             <a
               href={resolve(`/a/${page.params.app_id}/deployments/${dep.id}`)}
-              class="flex flex-col gap-2 px-4 py-3 transition-colors hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+              class="flex shrink-0 items-center gap-3 p-3 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
             >
-              <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="font-semibold text-foreground">
-                    {dep.version}
-                  </span>
-                  {#if dep.commitSha}
-                    <span
-                      class="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground"
-                    >
-                      <IconGitCommit class="size-3" />
-                      {dep.commitSha.slice(0, 7)}
-                    </span>
-                  {/if}
-                  <span class="text-xs font-medium text-secondary-foreground">
-                    {dep.service}
-                  </span>
-                  <span
-                    class="rounded-md border px-1.5 py-0.5 text-[11px] text-muted-foreground"
-                  >
-                    {dep.environment}
-                  </span>
-                </div>
-                {#if dep.commitMessage}
-                  <p class="truncate text-xs text-muted-foreground">
-                    {dep.commitMessage}
-                  </p>
-                {/if}
-              </div>
-
-              <div
-                class="flex shrink-0 flex-wrap items-center gap-3 text-xs text-muted-foreground sm:gap-4"
-              >
-                {#if dep.author || dep.authorAvatarUrl}
-                  <div class="max-w-36">
-                    <DeploymentAuthor
-                      author={dep.author}
-                      avatarUrl={dep.authorAvatarUrl}
-                      size="xs"
-                    />
-                  </div>
-                {/if}
-                <DeploymentStatusBadge status={dep.status} />
-                <span
-                  class="min-w-16 text-right tabular-nums"
-                  title={formatAbsoluteTime(dep.deployedAt)}
+              {#if dep.author || dep.authorAvatarUrl}
+                <DeploymentAuthor
+                  author={dep.author}
+                  avatarUrl={dep.authorAvatarUrl}
+                  size="lg"
+                  avatarOnly
+                />
+              {/if}
+              <div class="flex min-w-0 flex-1 flex-col gap-1">
+                <div
+                  class="flex flex-wrap items-center gap-2 text-sm font-medium"
                 >
-                  {formatRelativeTime(dep.deployedAt)}
-                </span>
+                  <span class="max-w-full truncate" title={dep.version}
+                    >{dep.version}</span
+                  >
+                  <DeploymentStatusBadge status={dep.status} />
+                </div>
+                <div
+                  class="flex flex-wrap items-center gap-x-1 gap-y-1 text-[0.8rem] text-muted-foreground"
+                >
+                  {#if dep.author?.trim()}
+                    <span class="font-medium text-secondary-foreground"
+                      >{dep.author}</span
+                    >
+                    deployed
+                  {:else}
+                    Deployed
+                  {/if}
+                  <span class="font-medium text-secondary-foreground"
+                    >{dep.service}</span
+                  >
+                  to
+                  <span class="font-medium text-secondary-foreground"
+                    >{dep.environment}</span
+                  >
+                  <time
+                    datetime={new Date(dep.deployedAt).toISOString()}
+                    title={formatAbsoluteTime(dep.deployedAt)}
+                    class="font-medium text-secondary-foreground"
+                    >{formatRelativeTime(dep.deployedAt)}</time
+                  >.
+                </div>
               </div>
             </a>
           {/each}
         </Card.Root>
-
-        {#if data.total > 0}
-          {@const startIndex = (data.page - 1) * data.pageSize + 1}
-          {@const endIndex = Math.min(
-            data.page * data.pageSize,
-            data.total,
-          )}
-          <div
-            class="flex flex-wrap items-center justify-between gap-2 px-1 py-1 text-xs text-muted-foreground"
-          >
-            <span class="tabular-nums">
-              Showing {startIndex}–{endIndex} of {data.total}
-            </span>
-            <div class="flex items-center gap-1.5">
-              <Button
-                variant="outline"
-                size="sm"
-                class="h-7 px-2.5 text-xs"
-                disabled={data.page <= 1}
-                onclick={() => {
-                  void navigateWithParams({ page: data.page - 1 });
-                }}
-              >
-                <IconChevronLeft data-slot="button-icon" />
-                Previous
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                class="h-7 px-2.5 text-xs"
-                disabled={data.page >= data.totalPages}
-                onclick={() => {
-                  void navigateWithParams({ page: data.page + 1 });
-                }}
-              >
-                Next
-                <IconChevronRight data-slot="button-icon" />
-              </Button>
-            </div>
-          </div>
-        {/if}
       {/if}
-    </div>
+      <div
+        class="flex shrink-0 flex-wrap items-center justify-between gap-2 px-1 text-[0.8rem] text-muted-foreground"
+      >
+        <div class="ml-auto flex items-center gap-1.5">
+          <Button
+            variant="outline"
+            disabled={data.page <= 1}
+            onclick={() => void navigateWithParams({ page: data.page - 1 })}
+          >
+            Prev
+          </Button>
+          <Button
+            variant="outline"
+            disabled={data.page >= data.totalPages}
+            onclick={() => void navigateWithParams({ page: data.page + 1 })}
+          >
+            Next
+          </Button>
+        </div>
+      </div>
+    </Tabs.Content>
   </Tabs.Root>
 </PageContainer>
-
-<Dialog.Root bind:open={setupOpen}>
-  <Dialog.Content class="sm:max-w-2xl">
-    <Dialog.Header>
-      <Dialog.Title>Record deployments from CI/CD</Dialog.Title>
-    </Dialog.Header>
-    <DeploymentSetupSnippets ingestBaseUrl={data.ingestBaseUrl} />
-  </Dialog.Content>
-</Dialog.Root>

@@ -126,7 +126,10 @@
 </script>
 
 <Card.Root
-  class={cn("relative overflow-hidden", loading && "pointer-events-none")}
+  class={cn(
+    "relative overflow-visible focus-within:z-30 hover:z-30",
+    loading && "pointer-events-none",
+  )}
 >
   <div
     class="pointer-events-none absolute inset-0 z-10 bg-secondary opacity-0 transition-opacity"

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Badge } from "@repo/components/ui/badge";
-  import { IconCircleFilled } from "@tabler/icons-svelte";
+  import { IconCircle, IconCircleFilled } from "@tabler/icons-svelte";
 
   let {
     status,
@@ -11,33 +11,31 @@
   const statusMeta = {
     success: {
       label: "Success",
-      badgeClass:
-        "border-emerald-600/20 bg-emerald-600/7 text-emerald-700 dark:text-emerald-300",
-      dotClass: "text-emerald-500",
+      badgeClass: "border-green-600/20 bg-green-600/7 text-green-700",
     },
     failed: {
       label: "Failed",
-      badgeClass: "border-destructive/30 bg-destructive/10 text-destructive",
-      dotClass: "text-destructive",
+      badgeClass: "border-red-600/20 bg-red-600/7 text-red-800",
     },
     in_progress: {
       label: "In progress",
-      badgeClass:
-        "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-      dotClass: "text-amber-500",
+      badgeClass: "border-amber-600/20 bg-amber-600/7 text-amber-800",
     },
     rolled_back: {
       label: "Rolled back",
       badgeClass:
-        "border-muted-foreground/25 bg-muted-foreground/8 text-muted-foreground",
-      dotClass: "text-muted-foreground",
+        "border-muted-foreground/20 bg-muted-foreground/7 text-muted-foreground",
     },
   } as const;
 
   const meta = $derived(statusMeta[status] ?? statusMeta.success);
 </script>
 
-<Badge variant="outline" class={`gap-1 whitespace-nowrap ${meta.badgeClass}`}>
-  <IconCircleFilled class={`size-2 ${meta.dotClass}`} />
+<Badge variant="outline" class={`gap-0.5 pr-1.5 pl-0.75 ${meta.badgeClass}`}>
+  {#if status === "rolled_back"}
+    <IconCircle class="size-2.5" />
+  {:else}
+    <IconCircleFilled class="size-2.5" />
+  {/if}
   {meta.label}
 </Badge>

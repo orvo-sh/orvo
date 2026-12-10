@@ -215,7 +215,7 @@
       </p>
     {/if}
     <Card.Root
-      class="max-h-full min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0"
+      class="shadow-xs max-h-full min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0"
       role="list"
       aria-label="Dashboards"
     >

@@ -21,6 +21,7 @@
     IconX,
   } from "@tabler/icons-svelte";
 
+  import PaginatedList from "../_components/paginated-list.svelte";
   import PageContainer from "../_components/page-container/page-container.svelte";
 
   let { data } = $props();
@@ -194,7 +195,10 @@
     </Tabs.List>
 
     {#each ["all", "open", "resolved", "dismissed"] as const as tab}
-      <Tabs.Content value={tab} class="min-h-0 flex-1 p-3">
+      <Tabs.Content
+        value={tab}
+        class="flex min-h-0 flex-1 flex-col overflow-hidden p-3"
+      >
         {@render incidentList({ tab })}
       </Tabs.Content>
     {/each}
@@ -210,94 +214,107 @@
     tab === "all"
       ? data.incidents
       : data.incidents.filter((incident) => incident.status === tab)}
-  <Card.Root
-    data-empty={incidents.length === 0 ? "true" : undefined}
-    class="max-h-full min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0 data-empty:ring-0"
-  >
-    {#each incidents as incident (incident.id)}
-      <div
-        class="flex items-center gap-2 px-2 py-2 transition-colors hover:bg-muted/50"
+  <PaginatedList items={incidents} scope={`${page.params.app_id}:${tab}`}>
+    {#snippet children(pagedItems)}
+      <Card.Root
+        data-empty={incidents.length === 0 ? "true" : undefined}
+        class="shadow-xs min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0 data-empty:ring-0"
       >
-        <a
-          class="flex min-w-0 flex-1 flex-col gap-1 rounded-lg px-2 py-0.5 pt-0.75"
-          href={`/a/${page.params.app_id}/incidents/${incident.id}`}
-        >
-          <div class="flex flex-wrap items-center gap-2 text-sm font-medium">
-            {incident.title}
-            <Badge variant="outline" class={severityClasses[incident.severity]}>
-              {incident.severity}
-            </Badge>
-            <Badge variant="outline" class={statusClasses[incident.status]}>
-              {incident.status}
-            </Badge>
-          </div>
-          <div class="flex flex-wrap gap-1 text-[0.8rem] text-muted-foreground">
-            <span class="font-medium text-secondary-foreground">
-              {sourceLabel(incident)}
-            </span>
-            <span>·</span>
-            <span>{sourceLabels[incident.sourceType]}</span>
-            {#if incident.entityName}
-              <span>·</span>
-              <span>{incident.entityName}</span>
-            {/if}
-            {#if incident.serviceName}
-              <span>·</span>
-              <span>{incident.serviceName}</span>
-            {/if}
-            <span>·</span>
-            <span>Opened {formatTimeAgo(incident.openedAt)}</span>
-            {#if incident.status !== "open"}
-              <span>·</span>
-              <span>
-                {incident.status === "resolved" ? "Closed" : "Dismissed"}
-                {formatDateTime(incident.resolvedAt ?? incident.dismissedAt)}
-              </span>
-            {/if}
-          </div>
-        </a>
-
-        <div class="flex shrink-0 items-center gap-1">
-          {#if incident.status === "open"}
-            <Button
-              size="sm"
-              variant="outline"
-              loading={resolvingId === incident.id}
-              onclick={() => {
-                void resolve(incident.id);
-              }}
-            >
-              Resolve
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onclick={() => {
-                selectedIncident = incident;
-                dismissReason = "expected";
-                dismissReasonText = "";
-                dismissDialogOpen = true;
-              }}
-            >
-              Dismiss
-            </Button>
-          {/if}
-          <a
-            class={buttonVariants({ variant: "ghost", size: "icon-sm" })}
-            href={viewSourceHref(incident)}
+        {#each pagedItems as incident (incident.id)}
+          <div
+            class="flex shrink-0 items-center gap-2 px-2 py-2 transition-colors hover:bg-muted/50"
           >
-            <IconArrowUpRight class="size-4" />
-          </a>
-        </div>
-      </div>
-    {:else}
-      <div
-        class="flex flex-col items-center pt-[5%] text-sm text-muted-foreground"
-      >
-        No incidents found.
-      </div>
-    {/each}
-  </Card.Root>
+            <a
+              class="flex min-w-0 flex-1 flex-col gap-1 rounded-lg px-2 py-0.5 pt-0.75"
+              href={`/a/${page.params.app_id}/incidents/${incident.id}`}
+            >
+              <div
+                class="flex flex-wrap items-center gap-2 text-sm font-medium"
+              >
+                {incident.title}
+                <Badge
+                  variant="outline"
+                  class={severityClasses[incident.severity]}
+                >
+                  {incident.severity}
+                </Badge>
+                <Badge variant="outline" class={statusClasses[incident.status]}>
+                  {incident.status}
+                </Badge>
+              </div>
+              <div
+                class="flex flex-wrap gap-1 text-[0.8rem] text-muted-foreground"
+              >
+                <span class="font-medium text-secondary-foreground">
+                  {sourceLabel(incident)}
+                </span>
+                <span>·</span>
+                <span>{sourceLabels[incident.sourceType]}</span>
+                {#if incident.entityName}
+                  <span>·</span>
+                  <span>{incident.entityName}</span>
+                {/if}
+                {#if incident.serviceName}
+                  <span>·</span>
+                  <span>{incident.serviceName}</span>
+                {/if}
+                <span>·</span>
+                <span>Opened {formatTimeAgo(incident.openedAt)}</span>
+                {#if incident.status !== "open"}
+                  <span>·</span>
+                  <span>
+                    {incident.status === "resolved" ? "Closed" : "Dismissed"}
+                    {formatDateTime(
+                      incident.resolvedAt ?? incident.dismissedAt,
+                    )}
+                  </span>
+                {/if}
+              </div>
+            </a>
+
+            <div class="flex shrink-0 items-center gap-1">
+              {#if incident.status === "open"}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  loading={resolvingId === incident.id}
+                  onclick={() => {
+                    void resolve(incident.id);
+                  }}
+                >
+                  Resolve
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onclick={() => {
+                    selectedIncident = incident;
+                    dismissReason = "expected";
+                    dismissReasonText = "";
+                    dismissDialogOpen = true;
+                  }}
+                >
+                  Dismiss
+                </Button>
+              {/if}
+              <a
+                class={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+                href={viewSourceHref(incident)}
+              >
+                <IconArrowUpRight class="size-4" />
+              </a>
+            </div>
+          </div>
+        {:else}
+          <div
+            class="flex flex-col items-center pt-[5%] text-sm text-muted-foreground"
+          >
+            No incidents found.
+          </div>
+        {/each}
+      </Card.Root>
+    {/snippet}
+  </PaginatedList>
 {/snippet}
 
 <Dialog.Root bind:open={dismissDialogOpen}>

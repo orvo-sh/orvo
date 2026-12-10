@@ -1,9 +1,17 @@
 <script lang="ts">
+  import { useDeploymentMarkers } from "$lib/preferences/deployment-markers";
   import { goto } from "$app/navigation";
   import { Button } from "@repo/components/ui/button";
+  import * as DropdownMenu from "@repo/components/ui/dropdown-menu";
   import * as Select from "@repo/components/ui/select";
   import { formatNumber } from "@repo/utils";
-  import { IconChartBar, IconRocket, IconRoute, IconTerminal2 } from "@tabler/icons-svelte";
+  import {
+    IconChartBar,
+    IconDots,
+    IconRocket,
+    IconRoute,
+    IconTerminal2,
+  } from "@tabler/icons-svelte";
 
   import { page } from "$app/state";
   import PageContainer from "../_components/page-container/page-container.svelte";
@@ -18,9 +26,9 @@
 
   let time = $state(data.time);
   let loading = $state(false);
-  let showDeploys = $state(true);
+  const showDeploys = useDeploymentMarkers();
   const visibleMarkers = $derived(
-    showDeploys ? (data.deploymentMarkers ?? []) : [],
+    $showDeploys ? (data.deploymentMarkers ?? []) : [],
   );
 
   const updateTime = async (nextTime: (typeof timeOptions)[number]) => {
@@ -85,20 +93,6 @@
 
 <PageContainer title="Overview" contentClass="p-3">
   {#snippet actions()}
-    {#if (data.deploymentMarkers?.length ?? 0) > 0}
-      <Button
-        variant={showDeploys ? "secondary" : "outline"}
-        size="sm"
-        class="h-8.5 rounded-lg"
-        aria-pressed={showDeploys}
-        onclick={() => {
-          showDeploys = !showDeploys;
-        }}
-      >
-        <IconRocket data-slot="button-icon" />
-        Deploys ({data.deploymentMarkers.length})
-      </Button>
-    {/if}
     <Select.Root
       type="single"
       value={time}
@@ -134,6 +128,29 @@
         </Button>
       {/each}
     </div>
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger>
+        {#snippet child({ props })}
+          <Button
+            {...props}
+            variant="ghost"
+            size="icon"
+            aria-label="More overview actions"
+          >
+            <IconDots data-slot="button-icon" />
+          </Button>
+        {/snippet}
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content
+        align="end"
+        class="w-max min-w-48 whitespace-nowrap"
+      >
+        <DropdownMenu.CheckboxItem bind:checked={$showDeploys}>
+          <IconRocket />
+          Deployment markers
+        </DropdownMenu.CheckboxItem>
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
   {/snippet}
   <div class="flex flex-col">
     {#if !data.hasReceivedFirstSignal}

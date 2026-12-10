@@ -163,7 +163,7 @@
       No ingestion keys yet.
     </div>
   {:else}
-    <Card.Root class="gap-0 divide-y rounded-xl p-0">
+    <Card.Root class="shadow-xs gap-0 divide-y rounded-xl p-0">
       {#each keys as key (key.id)}
         <div class="flex items-center gap-2 px-2 py-2">
           <div

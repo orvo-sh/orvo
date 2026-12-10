@@ -181,7 +181,7 @@
         No members found.
       </div>
     {:else}
-      <Card.Root class="gap-0 divide-y rounded-xl p-0">
+      <Card.Root class="shadow-xs gap-0 divide-y rounded-xl p-0">
         {#each members as member (member.id)}
           <div class="flex items-center gap-2 px-2 py-2">
             <div
@@ -250,7 +250,7 @@
   {#if invitations.length > 0}
     <section class="space-y-2">
       <h2 class="text-sm font-medium">Pending invitations</h2>
-      <Card.Root class="gap-0 divide-y rounded-xl p-0">
+      <Card.Root class="shadow-xs gap-0 divide-y rounded-xl p-0">
         {#each invitations as invitation (invitation.id)}
           <div class="flex items-center gap-2 px-2 py-2">
             <div
