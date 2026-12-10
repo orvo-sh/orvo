@@ -1,51 +1,93 @@
 ---
-title: Deployment context
-description: Add release metadata to telemetry and measure the impact of a deployment.
+title: Deployments
+description: Record releases from CI/CD, annotate service charts, compare before/after performance, and correlate changes with Scout.
 order: 9
 previous: product/incidents
 next: product/scout
 ---
-# Deployment context
 
-Release metadata connects a change in production health to the version that introduced it. Orvo reads deployment context from your telemetry; you do not need to create a deployment record in the app.
+# Deployments
 
-Add these resource attributes to logs, traces, and metrics where possible:
+Deployment tracking records when your services ship so you can see every release directly on Orvo charts, compare performance before and after a rollout, and correlate production incidents with recent changes.
+
+![Orvo Deployments list](/docs/screenshots/product/deployments.png)
+
+## Record a deployment
+
+You can send deployment events from any CI/CD pipeline using either the official [Orvo Deploy Action](/docs/integrations/github) for GitHub Actions or a standard `POST /v1/deployments` HTTP request with `curl`.
+
+### GitHub Actions
+
+Add `orvo-sh/deploy-action@v1` to your workflow using an app ingestion key (`ORVO_INGESTION_KEY`):
+
+```yaml
+- name: Record deployment in Orvo
+  if: always()
+  uses: orvo-sh/deploy-action@v1
+  with:
+    ingestion-key: ${{ secrets.ORVO_INGESTION_KEY }}
+    service: checkout-api
+    environment: production
+    version: ${{ github.ref_name }}-${{ github.sha }}
+    status: ${{ job.status == 'success' && 'success' || 'failed' }}
+```
+
+The action automatically attaches your commit SHA, commit message, repository URL, author name, GitHub avatar image, and a job-scoped `Idempotency-Key`.
+
+### cURL
+
+You can record a deployment from any script, container build, or CI runner:
+
+```bash
+curl -fsS -X POST "https://ingest.orvo.sh/v1/deployments" \
+  -H "Authorization: Bearer YOUR_INGESTION_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: deploy-checkout-api-v2.14.3" \
+  -d '{
+    "service": "checkout-api",
+    "environment": "production",
+    "version": "v2.14.3",
+    "commitSha": "9f82c1a4e7b6d5c3a2f1098e7d6c5b4a3f2e1d0c",
+    "commitMessage": "fix: pool timeout on payment retries",
+    "repositoryUrl": "https://github.com/acme/checkout",
+    "author": "Alex Rivera",
+    "authorAvatarUrl": "https://avatars.githubusercontent.com/u/12345?v=4",
+    "status": "success"
+  }'
+```
+
+To update an existing deployment from `in_progress` to `success` or `failed`, send a second request with the same `Idempotency-Key`.
+
+## Inspect release impact
+
+Open any deployment under **Monitoring → Deployments** to review:
+
+- **Before / after performance comparison:** On-demand error rate, p50 and p95 latency, and throughput comparisons across `15m`, `30m`, `1h`, `6h`, and `24h` windows.
+- **Commit and author metadata:** Direct commit link, SHA, commit message, and deployer attribution.
+- **Related incidents and telemetry:** Incidents opened around the release window plus pre-filtered shortcuts into [Traces](/docs/product/traces) and [Logs](/docs/product/logs).
+
+![Orvo Deployment detail view](/docs/screenshots/product/deployment-detail.png)
+
+## Chart annotations
+
+Recorded deployments automatically appear as vertical release markers on **Overview**, **Metrics**, **Dashboard** time-series panels, and **Deployment** comparison charts. Hover any marker to inspect the version, service, environment, author, and commit message, or click through to the deployment detail view.
+
+## Pair with OpenTelemetry attributes
+
+First-class deployment tracking works alongside OpenTelemetry resource attributes. Where possible, also attach:
 
 - `deployment.environment`
 - `deployment.version`
-- commit or release identifiers you attach as attributes
 
-## When to use it
+Setting `deployment.environment` on your services ensures Orvo's on-demand comparisons and dashboard overlays match the exact environment you deployed to.
 
-Deployment context matters when you need to answer:
+## Alert and Scout correlation
 
-- Did errors start after a release?
-- Which version is failing?
-- Is only production affected?
-- Did latency change after a rollout?
-
-## Investigate a deployment
-
-### Put release data in telemetry
-
-Set the version or release identifier in the instrumentation for every deployed service. Use one consistent value across logs and traces from the same release.
-
-### Compare before and after
-
-Use [Logs](/docs/product/logs) and [Metrics](/docs/product/metrics) around the release window.
-
-### Link incidents to change windows
-
-If an [Incident](/docs/product/incidents) starts after a deployment, filter the related telemetry by version. A problem isolated to the new version is a strong signal to inspect or roll back that release.
-
-## Best practices
-
-- Add version or release IDs to logs and spans.
-- Keep environment naming stable.
-- Include deployment metadata in the services that own customer-critical paths first.
+- **Incidents & alerts:** When a threshold alert opens an incident, Orvo includes recent deployments from the preceding two hours as neutral context in Slack, email, webhook payloads, and the incident detail page.
+- **Scout AI & Find:** Ask [Scout](/docs/product/scout) whether a recent deployment coincided with an error spike, or press `F` and type `"Failed production deployments this week"` to jump straight to filtered releases.
 
 ## Related pages
 
 - [Track a deployment](/docs/guides/track-a-deployment)
-- [Metrics](/docs/product/metrics)
-- [Find the root cause of an error](/docs/guides/find-the-root-cause-of-an-error)
+- [GitHub integration](/docs/integrations/github)
+- [HTTP API reference](/docs/reference/api)

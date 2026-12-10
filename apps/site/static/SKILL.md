@@ -51,6 +51,7 @@ Follow the [OpenTelemetry HTTP span conventions](https://opentelemetry.io/docs/s
 - Use standard metric instruments, units, and resource attributes for metrics the application actually measures. Host CPU, memory, disk, and network panels require a host metrics receiver or Orvo agent; application tracing alone cannot provide them.
 - For AI panels, prefer the provider/framework's OpenTelemetry integration and supported GenAI conventions. Include actual model/provider metadata and reported token usage, including failed calls where available. Never fabricate usage, prices, costs, or availability.
 - Incident and heartbeat panels use Orvo alert rules and monitors. Explain missing configuration; do not emit fake incident/heartbeat metrics or write directly to Orvo's database.
+- To record CI/CD deployments in Orvo, use `orvo-sh/deploy-action@v1` in GitHub Actions or `POST /v1/deployments` on the ingest endpoint (`Authorization: Bearer YOUR_INGESTION_KEY`, JSON `{ service, environment, version, commitSha, commitMessage, repositoryUrl, author, authorAvatarUrl, status }`, optional `Idempotency-Key` header). See [Deployments](https://orvo.sh/docs/product/deployments).
 
 Consult the relevant [Orvo OpenTelemetry guide](https://orvo.sh/docs/opentelemetry/overview) for runtime-specific setup and [Send your first telemetry](https://orvo.sh/docs/getting-started/send-your-first-telemetry) for the end-to-end flow.
 

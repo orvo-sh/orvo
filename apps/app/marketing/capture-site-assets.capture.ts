@@ -187,3 +187,51 @@ test("capture Scout chat investigation for the landing page", async ({
     animations: "disabled",
   });
 });
+
+test("capture Deployments list and detail screenshots for product docs", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await page.goto("/?scene=deployments-docs");
+  await expect(
+    page.getByRole("heading", { name: "Deployments", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("v2.14.3", { exact: true })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(600);
+  expect(errors).toEqual([]);
+  await page.mouse.move(0, 0);
+  await page.screenshot({
+    path: fileURLToPath(
+      new URL(
+        "../../site/static/docs/screenshots/product/deployments.png",
+        import.meta.url,
+      ),
+    ),
+    animations: "disabled",
+  });
+
+  await page.goto("/?scene=deployment-detail-docs");
+  await expect(
+    page.getByRole("heading", { name: "v2.14.3", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Performance comparison", exact: true }),
+  ).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(900);
+  expect(errors).toEqual([]);
+  await page.mouse.move(0, 0);
+  await page.screenshot({
+    path: fileURLToPath(
+      new URL(
+        "../../site/static/docs/screenshots/product/deployment-detail.png",
+        import.meta.url,
+      ),
+    ),
+    animations: "disabled",
+  });
+});

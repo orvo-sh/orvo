@@ -15,5 +15,6 @@ const browser = true;
 const env: Record<string, string | undefined> = {};
 const goto = async (href: string) => window.location.assign(href);
 const invalidate = async () => {};
-export { goto, invalidate };
+const resolve = (path: string) => path;
+export { goto, invalidate, resolve };
 export { Host, useLeftRail, useChatState, authClient, browser, env };

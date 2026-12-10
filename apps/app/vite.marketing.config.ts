@@ -15,6 +15,9 @@ export default defineConfig({
       "$app/navigation": fileURLToPath(
         new URL("./marketing/shell-context.ts", import.meta.url),
       ),
+      "$app/paths": fileURLToPath(
+        new URL("./marketing/shell-context.ts", import.meta.url),
+      ),
       "$app/environment": fileURLToPath(
         new URL("./marketing/shell-context.ts", import.meta.url),
       ),
@@ -32,6 +35,9 @@ export default defineConfig({
       ),
 
       "$lib/api/dashboards.remote": fileURLToPath(
+        new URL("./marketing/remote.ts", import.meta.url),
+      ),
+      "$lib/api/deployments.remote": fileURLToPath(
         new URL("./marketing/remote.ts", import.meta.url),
       ),
       "$lib/api/app-search.remote": fileURLToPath(

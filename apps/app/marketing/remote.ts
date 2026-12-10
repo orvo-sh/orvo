@@ -23,9 +23,23 @@ const resolveScoutNavigation = async () => ({
   error: "Scout navigation is unavailable in this preview.",
 });
 const completeScoutNavigation = async () => ({ success: true as const });
+const getDeploymentMarkersQuery = () => ({
+  run: async () => ({
+    success: true as const,
+    data: { markers: [] as never[] },
+  }),
+});
+const getDeploymentComparisonQuery = () => ({
+  run: async () => ({
+    success: false as const,
+    error: "Comparison preview unavailable.",
+  }),
+});
 export { resolveScoutNavigation, completeScoutNavigation };
 export {
   getDashboardPanelDataQuery,
   getDashboardPanelDataBatchQuery,
+  getDeploymentComparisonQuery,
+  getDeploymentMarkersQuery,
   searchAppQuery,
 };

@@ -2,6 +2,7 @@
   import TraceShowcase from "./trace-showcase.svelte";
   import LogsShowcase from "./logs-showcase.svelte";
   import ScoutShowcase from "./scout-showcase.svelte";
+  import DeploymentsShowcase from "./deployments-showcase.svelte";
   import DashboardGrid from "../src/routes/(dashboard)/a/[app_id]/dashboards/_components/dashboard-grid.svelte";
   import AppSidebar from "../src/routes/(dashboard)/a/[app_id]/_components/app-sidebar/app-sidebar.svelte";
   import PageContainer from "../src/routes/(dashboard)/a/[app_id]/_components/page-container/page-container.svelte";
@@ -13,6 +14,8 @@
   const scene = params.get("scene");
   const logsScene = scene === "logs-docs";
   const scoutChatScene = scene === "scout-chat";
+  const deploymentsScene = scene === "deployments-docs";
+  const deploymentDetailScene = scene === "deployment-detail-docs";
   const traceScene = scene === "trace" || scene === "trace-docs" || scene === "scout-docs";
   const docsScene = scene?.endsWith("-docs") || params.get("docs") === "1";
   const dashboard =
@@ -21,7 +24,7 @@
 
 <svelte:head
   ><title
-    >{logsScene ? "Cartlane logs" : scoutChatScene ? "Scout investigation" : traceScene ? "Cartlane checkout trace" : dashboard.name} · Orvo</title
+    >{logsScene ? "Cartlane logs" : deploymentsScene ? "Deployments" : deploymentDetailScene ? "v2.14.3 · Deployments" : scoutChatScene ? "Scout investigation" : traceScene ? "Cartlane checkout trace" : dashboard.name} · Orvo</title
   ></svelte:head
 >
 <Sidebar.Provider class="h-dvh min-h-0 overflow-hidden">
@@ -54,6 +57,10 @@
   <Sidebar.Inset class="h-dvh min-w-0 overflow-hidden">
     {#if logsScene}
       <LogsShowcase />
+    {:else if deploymentsScene}
+      <DeploymentsShowcase mode="list" />
+    {:else if deploymentDetailScene}
+      <DeploymentsShowcase mode="detail" />
     {:else if scoutChatScene}
       <ScoutShowcase />
     {:else if traceScene}

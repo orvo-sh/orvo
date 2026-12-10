@@ -1,49 +1,72 @@
 ---
 title: Track a deployment
-description: Use deployments to understand what changed in production.
+description: Record a release from CI/CD and measure what changed in production.
 order: 5
 previous: guides/monitor-a-cron-job
 next: guides/create-useful-alerts
 ---
+
 # Track a deployment
 
 Scenario: a new Cartlane release went out and errors increased.
 
 ## When to use this guide
 
-Use it whenever a production shift might be tied to a rollout.
+Use it whenever you ship code and want immediate visibility into whether error rate, latency, or throughput shifted after a rollout.
 
-## Before you start
+## Step 1: record the deployment from CI/CD
 
-Your logs or traces should include release metadata such as `deployment.version`.
+Send a deployment event when your pipeline ships using [Orvo Deploy Action](/docs/integrations/github) or `curl`:
 
-## Step 1: define the release window
+```yaml
+- name: Record deployment in Orvo
+  if: always()
+  uses: orvo-sh/deploy-action@v1
+  with:
+    ingestion-key: ${{ secrets.ORVO_INGESTION_KEY }}
+    service: payments-api
+    environment: production
+    version: ${{ github.ref_name }}-${{ github.sha }}
+    status: ${{ job.status == 'success' && 'success' || 'failed' }}
+```
 
-Pick the time range immediately before and after the deployment.
+Or via `curl` from any CI/CD system:
 
-## Step 2: inspect metrics first
+```bash
+curl -fsS -X POST "https://ingest.orvo.sh/v1/deployments" \
+  -H "Authorization: Bearer YOUR_INGESTION_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: deploy-payments-v2.14.3" \
+  -d '{
+    "service": "payments-api",
+    "environment": "production",
+    "version": "v2.14.3",
+    "commitSha": "9f82c1a4e7b6d5c3a2f1098e7d6c5b4a3f2e1d0c",
+    "commitMessage": "fix: pool timeout on payment retries",
+    "author": "Alex Rivera",
+    "status": "success"
+  }'
+```
 
-Open [Metrics](/docs/product/metrics) and compare error rate, latency, and throughput across that window.
+## Step 2: check chart annotations and before/after metrics
 
-## Step 3: inspect logs for the new version
+1. Open **Overview** or **Metrics** — a vertical release marker appears at the deployment timestamp. Hover the marker to confirm the version, author, and commit message.
+2. Click through to the **Deployment detail** view under **Monitoring → Deployments** to review on-demand **before vs. after** error rate, p50/p95 latency, and throughput across `15m`, `30m`, `1h`, `6h`, or `24h`.
 
-In [Logs](/docs/product/logs), filter to the affected service and search for the deployment version or the error pattern you suspect.
+## Step 3: inspect related incidents, logs, and traces
 
-## Step 4: open failing traces
+From the deployment detail page:
 
-If the problem is on the new release only, open the representative traces and confirm where the regression lives.
+- Check **Related incidents** opened around the release window.
+- Use the pre-filtered **Traces**, **Error traces**, and **Logs** shortcuts scoped to that service and rollout window to inspect failing spans or error messages.
+- If your telemetry also carries `deployment.version`, filter logs and traces directly by version to isolate whether failures belong exclusively to the new release.
 
-## What to check next
+## Step 4: verify correlation with Scout
 
-After the investigation, decide whether the team needs:
-
-- a rollback
-- a smaller rollout slice
-- better release attributes in telemetry
-- stronger alerting around the changed service
+Click **Ask Scout** on the deployment page to check whether the timing aligns with failing spans or log errors. Remember that deployment timing alone is correlation — inspect the failing trace or commit diff before deciding whether to roll back.
 
 ## Related pages
 
 - [Deployments](/docs/product/deployments)
-- [Metrics](/docs/product/metrics)
+- [HTTP API reference](/docs/reference/api)
 - [Find the root cause of an error](/docs/guides/find-the-root-cause-of-an-error)
