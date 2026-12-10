@@ -109,7 +109,7 @@
 </script>
 
 <Card.Root
-  class="border-foreground/10 relative justify-between gap-0 overflow-hidden p-0 shadow-none md:col-span-9"
+  class="border-foreground/20 relative justify-between gap-0 overflow-hidden p-0 shadow-none md:col-span-9 border ring-0"
 >
   <div class="relative p-5 pb-0">
     <h2 class="text-secondary-foreground flex items-center gap-1.5 text-lg font-medium">Traces</h2>

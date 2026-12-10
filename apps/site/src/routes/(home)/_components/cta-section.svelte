@@ -11,10 +11,11 @@
   <h2
     class="max-w-xl text-3xl leading-tight font-medium tracking-tight text-balance sm:text-4xl lg:text-5xl"
   >
-    Understand production.<br />Fix what matters.
+    Ready to take control of production?
   </h2>
   <p class="text-secondary-foreground mt-4 max-w-xl text-lg leading-relaxed text-balance">
-    Try Orvo with your own application, free for {PRO_PLAN.trialDays} days.
+    Start monitoring your applications and infrastructure in minutes. Try with your own application,
+    free for {PRO_PLAN.trialDays} days.
   </p>
   <div
     class="mt-7 flex w-full max-w-xs flex-col items-center justify-center gap-3 sm:w-auto sm:max-w-none sm:flex-row"

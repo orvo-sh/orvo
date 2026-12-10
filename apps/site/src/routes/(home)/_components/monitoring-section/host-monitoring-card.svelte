@@ -59,7 +59,7 @@
 {/snippet}
 
 <Card
-  class="relative flex-1 gap-0 overflow-hidden p-0 shadow-none"
+  class="border-foreground/20 relative flex-1 gap-0 overflow-hidden p-0 shadow-none border ring-0"
   data-testid="host-monitoring-feature"
 >
   <div class="flex flex-1 flex-col gap-2.5 p-5">

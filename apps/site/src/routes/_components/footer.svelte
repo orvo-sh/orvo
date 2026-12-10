@@ -9,25 +9,29 @@
     {
       label: 'Product',
       items: [
-        { label: 'Pricing', href: '/pricing', external: false },
-        { label: 'Roadmap', href: 'https://feedback.orvo.sh/roadmap', external: true }
-      ]
-    },
-    {
-      label: 'Telemetry',
-      items: [
-        { label: 'Logs', href: '/docs/product/logs', external: false },
-        { label: 'Traces', href: '/docs/product/traces', external: false },
-        { label: 'Metrics', href: '/docs/product/metrics', external: false },
-        { label: 'Heartbeats', href: '/docs/product/heartbeats', external: false }
+        { label: 'Distributed tracing', href: '/docs/product/traces', external: false },
+        { label: 'Log management', href: '/docs/product/logs', external: false },
+        { label: 'Metrics monitoring', href: '/docs/product/metrics', external: false },
+        { label: 'Alerting', href: '/docs/product/alerts', external: false },
+        { label: 'Heartbeat monitoring', href: '/docs/product/heartbeats', external: false },
+        { label: 'Deployment tracking', href: '/docs/product/deployments', external: false },
+        { label: 'Scout AI', href: '/', hash: 'scout', external: false },
+        { label: 'MCP', href: '/docs/integrations/mcp', external: false },
+        { label: 'Pricing', href: '/pricing', external: false }
       ]
     },
     {
       label: 'Resources',
       items: [
         { label: 'Documentation', href: '/docs', external: false },
-        { label: 'Sign in', href: 'https://app.orvo.sh/sign-in', external: true },
-        { label: 'Create account', href: 'https://app.orvo.sh/sign-up', external: true }
+        { label: 'Sign in', href: 'https://app.orvo.sh/sign-in', external: false, app: true },
+        {
+          label: 'Create account',
+          href: 'https://app.orvo.sh/sign-up',
+          external: false,
+          app: true
+        },
+        { label: 'Roadmap', href: 'https://feedback.orvo.sh/roadmap', external: true }
       ]
     },
     {
@@ -54,51 +58,44 @@
         <span class="text-lg font-medium tracking-tight">Orvo</span>
       </a>
       <p class="text-muted-foreground mt-4 text-sm leading-relaxed">
-        Logs, metrics, traces, and infrastructure monitoring via OpenTelemetry.
+        © {new Date().getFullYear()} Sopeasy, LLC
       </p>
     </div>
 
     <div class="grid grid-cols-2 gap-8 lg:grid-cols-4">
       {#each links as group (group.label)}
-        <div>
+        <div class:col-span-2={group.label === 'Product'}>
           <p class="text-sm font-medium">{group.label}</p>
-          <ul class="mt-4 space-y-3">
+          <ul
+            class={group.label === 'Product'
+              ? 'mt-4 grid grid-cols-2 gap-x-4 gap-y-3'
+              : 'mt-4 space-y-3'}
+          >
             {#each group.items as item (item.label)}
               <li>
-                {#if item.external}
-                  <a
-                    href={item.href}
-                    data-analytics-signup={item.label === 'Create account' ? 'footer' : undefined}
-                    target="_blank"
-                    rel="noreferrer"
-                    class="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
-                  >
-                    {item.label}
-                    <IconExternalLink class="size-3" />
-                  </a>
-                {:else}
-                  <a
-                    href={'page' in item
+                <a
+                  href={item.external || 'app' in item
+                    ? item.href
+                    : 'page' in item
                       ? resolve('/legal/[page]', { page: item.page })
-                      : resolve(item.href)}
-                    class="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
-                  >
-                    {item.label}
-                  </a>
-                {/if}
+                      : 'hash' in item
+                        ? `${resolve(item.href)}#${item.hash}`
+                        : resolve(item.href)}
+                  data-analytics-signup={item.label === 'Create account' ? 'footer' : undefined}
+                  target={item.external ? '_blank' : undefined}
+                  rel={item.external ? 'noreferrer' : undefined}
+                  class="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
+                >
+                  {item.label}
+                  {#if item.external}
+                    <IconExternalLink class="size-3" />
+                  {/if}
+                </a>
               </li>
             {/each}
           </ul>
         </div>
       {/each}
-    </div>
-  </div>
-
-  <div>
-    <div
-      class="text-muted-foreground mx-auto flex max-w-6xl justify-center px-3 py-5 text-center text-xs sm:px-6"
-    >
-      <p>© {new Date().getFullYear()} Sopeasy, LLC</p>
     </div>
   </div>
 </footer>

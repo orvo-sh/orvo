@@ -23,7 +23,7 @@
 </script>
 
 <Card.Root
-  class="from-card to-background relative aspect-square justify-between gap-0 overflow-hidden bg-linear-to-b p-0 shadow-none md:col-span-6"
+  class="border-foreground/20 from-card to-background relative aspect-square justify-between gap-0 overflow-hidden bg-linear-to-b p-0 shadow-none md:col-span-6 border ring-0"
 >
   <div class="relative p-5 pb-0">
     <h2 class="text-secondary-foreground flex items-center gap-2 text-lg font-medium">Metrics</h2>

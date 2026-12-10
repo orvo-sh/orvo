@@ -29,7 +29,7 @@
           width="2160"
           height="1230"
           loading="lazy"
-          class="border-foreground/15 bg-card h-auto w-full rounded-xl border"
+          class="border-foreground/20 bg-card h-auto w-full rounded-xl border"
         />
       </div>
 
@@ -49,7 +49,7 @@
   <div class="pointer-events-none absolute inset-0">
     <div class="bg-muted absolute inset-x-0 top-0" style={`bottom: ${transitionHeight}px`}></div>
     <PixelBackground
-      colorScale={[0.5, 0.72, 1]}
+      colorScale={[0.72, 0.84, 1]}
       class="text-muted"
       ditherTransition
       varySquareSize
@@ -57,8 +57,9 @@
       {transitionHeight}
       pixelDensity={1.6}
       colorVariance={1.2}
-      darkPixelRatio={0.45}
+      darkPixelRatio={0.2}
       animationSpeed={1.5}
     />
+    <div class="from-muted absolute inset-x-0 top-0 h-56 bg-linear-to-b from-20% to-transparent"></div>
   </div>
 </section>

@@ -75,7 +75,9 @@
   const scrollingLogs = [...logs, ...logs];
 </script>
 
-<Card.Root class="relative aspect-square overflow-hidden p-0 shadow-none md:col-span-6">
+<Card.Root
+  class="border-foreground/20 relative aspect-square overflow-hidden p-0 shadow-none md:col-span-6 border ring-0"
+>
   <div class="relative p-5 pb-0">
     <h2 class="text-secondary-foreground flex items-center gap-1.5 text-lg font-medium">Logs</h2>
     <p class="text-muted-foreground mt-1.5 max-w-[86%] text-base leading-relaxed">
@@ -151,9 +153,7 @@
     <div class="bg-background relative h-[92%] overflow-hidden">
       <div class="logs-stream">
         {#each scrollingLogs as log, index (`${log.time}-${log.service}-${index}`)}
-          <div
-            class="relative flex items-start gap-0 border-b px-3 py-2 font-mono text-[0.8rem]"
-          >
+          <div class="relative flex items-start gap-0 border-b px-3 py-2 font-mono text-[0.8rem]">
             <div class="text-secondary-foreground ml-2.5 w-20 shrink-0 tabular-nums">
               {#each log.time.split(':') as segment, i}
                 <span class={i === 2 ? 'text-muted-foreground/60' : ''}>{segment}</span>{i < 2
@@ -163,9 +163,7 @@
             </div>
 
             <div class="w-22 shrink-0 pr-2">
-              <span
-                class="text-secondary-foreground inline-flex items-center gap-1.5 uppercase"
-              >
+              <span class="text-secondary-foreground inline-flex items-center gap-1.5 uppercase">
                 <IconCircleFilled
                   aria-hidden="true"
                   class={`size-2 shrink-0 ${

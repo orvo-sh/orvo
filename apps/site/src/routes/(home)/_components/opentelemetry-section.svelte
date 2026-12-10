@@ -61,7 +61,7 @@
               class="focus-visible:outline-ring group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4"
             >
               <Card
-                class="group-hover:ring-foreground/25 flex-row items-center gap-2 px-2 py-3.5 text-base font-medium shadow-none motion-safe:transition-shadow sm:gap-3 sm:px-3"
+                class="border-foreground/20 flex-row items-center gap-2 px-2 py-3.5 text-base font-medium shadow-none motion-safe:transition-colors sm:gap-3 sm:px-3 border ring-0 group-hover:border-foreground/25"
               >
                 <span class="flex size-9 shrink-0 items-center justify-center">
                   {#if language.icon}

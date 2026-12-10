@@ -12,7 +12,7 @@
 </script>
 
 <Card
-  class="relative flex-1 justify-between gap-0 overflow-hidden p-0 shadow-none"
+  class="border-foreground/20 relative flex-1 justify-between gap-0 overflow-hidden p-0 shadow-none border ring-0"
   data-testid="heartbeats-feature"
 >
   <div class="relative p-5 pb-0">

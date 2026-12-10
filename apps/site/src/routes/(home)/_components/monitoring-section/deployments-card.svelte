@@ -101,7 +101,7 @@
 </script>
 
 <Card
-  class="relative flex-1 gap-0 overflow-hidden p-0 shadow-none"
+  class="border-foreground/20 relative flex-1 gap-0 overflow-hidden border p-0 shadow-none ring-0"
   data-testid="deployments-feature"
 >
   <div class="flex flex-1 flex-col gap-3 p-5 pb-4">

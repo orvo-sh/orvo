@@ -44,7 +44,7 @@
   );
 </script>
 
-<Card.Root class="relative overflow-hidden shadow-xs select-none">
+<Card.Root class="border-foreground/20 relative overflow-hidden shadow-xs select-none border ring-0">
   <Card.Header class="flex items-start justify-between">
     <Card.Title>{title}</Card.Title>
 

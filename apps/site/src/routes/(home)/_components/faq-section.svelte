@@ -46,7 +46,8 @@
       value: 'scout-open-source',
       question: 'Is Orvo open source?',
       answer:
-        'Yes. The Orvo codebase is open source under the GNU Affero General Public License v3.0 (AGPL-3.0). You can view the source code on GitHub.'
+        'Yes. The Orvo codebase is open source under the GNU Affero General Public License v3.0 (AGPL-3.0). You can view the source code',
+      link: { label: 'on GitHub', href: 'https://github.com/orvo-sh/orvo' }
     },
     {
       value: 'ai-training',
@@ -58,19 +59,19 @@
       value: 'data-location',
       question: 'Where is my data stored?',
       answer:
-        'Orvo’s primary application and database infrastructure, including database backups, runs on AWS in Frankfurt, Germany (EU). Scout sends prompts and relevant telemetry to OpenAI for inference, and provider processing is not guaranteed to remain in Frankfurt.'
+        'Orvo’s primary application and database infrastructure, including database backups, runs on AWS in Frankfurt, Germany (EU).'
     }
   ];
 
   const faqJsonLd = JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: faqItems.map(({ question, answer }) => ({
+    mainEntity: faqItems.map(({ question, answer, link }) => ({
       '@type': 'Question',
       name: question,
       acceptedAnswer: {
         '@type': 'Answer',
-        text: answer
+        text: link ? `${answer} ${link.label}.` : answer
       }
     }))
   }).replace(/</g, '\\u003c');
@@ -83,7 +84,7 @@
 <section aria-labelledby="faq-heading" class="py-14 md:py-20">
   <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
     <h2 id="faq-heading" class="mb-5 text-3xl font-medium tracking-tight lg:text-4xl">
-      Frequently asked questions
+      Facts and questions
     </h2>
 
     <Accordion.Root type="single" class="w-full max-w-5xl">
@@ -95,7 +96,10 @@
           <Accordion.Content
             class="text-muted-foreground max-w-[70ch] pb-4 text-base leading-relaxed"
           >
-            {item.answer}
+            {item.answer}{#if item.link}{' '}
+              <a class="text-foreground underline underline-offset-4" href={item.link.href}
+                >{item.link.label}</a
+              >.{/if}
           </Accordion.Content>
         </Accordion.Item>
       {/each}

@@ -12,7 +12,7 @@
 
 <div class="mx-auto w-full max-w-6xl">
   <div class="grid gap-6 md:grid-cols-2">
-    <Card class="bg-card min-w-0 gap-0 p-0 shadow-none">
+    <Card class="border-foreground/20 bg-card min-w-0 gap-0 p-0 shadow-none border ring-0">
       <div class="scout-detail-preview h-60 overflow-hidden px-5 pt-3">
         <div class="w-full">
           <ScoutContextPreview />
@@ -29,7 +29,7 @@
       </CardContent>
     </Card>
 
-    <Card class="bg-card min-w-0 gap-0 p-0 shadow-none">
+    <Card class="border-foreground/20 bg-card min-w-0 gap-0 p-0 shadow-none border ring-0">
       <div class="scout-detail-preview h-60 overflow-hidden px-5 pt-3">
         <div class="w-full">
           <ScoutFindPreview />
@@ -55,7 +55,7 @@
     </div>
 
     <div class="grid gap-6 md:grid-cols-2">
-      <Card class="bg-card min-w-0 gap-0 p-0 shadow-none">
+      <Card class="border-foreground/20 bg-card min-w-0 gap-0 p-0 shadow-none border ring-0">
       <div class="scout-detail-preview h-80 overflow-hidden px-5 pt-3">
         <div class="w-full">
           <ScoutSlackPreview />
@@ -78,7 +78,7 @@
       </CardContent>
     </Card>
 
-    <Card class="bg-card min-w-0 gap-0 p-0 shadow-none">
+    <Card class="border-foreground/20 bg-card min-w-0 gap-0 p-0 shadow-none border ring-0">
       <div class="scout-detail-preview h-80 overflow-hidden px-5 pt-3">
         <div class="w-full">
           <div class="flex items-center justify-between gap-3 py-4">

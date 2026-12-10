@@ -5,7 +5,7 @@
 </script>
 
 <Card
-  class="relative flex-1 gap-0 overflow-hidden p-0 shadow-none"
+  class="border-foreground/20 relative flex-1 gap-0 overflow-hidden p-0 shadow-none border ring-0"
   data-testid="incidents-feature"
 >
   <figure aria-label="Example open incident" class="relative min-h-76 flex-1 overflow-hidden">
