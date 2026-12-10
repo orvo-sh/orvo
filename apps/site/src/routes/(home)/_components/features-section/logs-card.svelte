@@ -1,5 +1,4 @@
 <script>
-  import { cn } from '@repo/components';
   import { Badge } from '@repo/components/ui/badge';
   import * as Card from '@repo/components/ui/card';
   import { Label } from '@repo/components/ui/label';
@@ -83,8 +82,8 @@
       Search and filter structured logs with service details, attributes, and trace context.
       <a
         href="/docs/product/logs"
-        class="text-foreground bg-highlight/30 hover:bg-highlight/50 inline-flex rounded-md px-2 text-base underline-offset-4 transition-colors"
-        >Explore logs <IconArrowRight class="mt-1 ml-1 size-4" />
+        class="text-foreground inline-flex items-center text-base underline underline-offset-4"
+        >Explore logs <IconArrowRight class="ml-1 size-4" aria-hidden="true" />
       </a>
     </p>
   </div>
@@ -153,11 +152,7 @@
       <div class="logs-stream">
         {#each scrollingLogs as log, index (`${log.time}-${log.service}-${index}`)}
           <div
-            class={cn(
-              'relative flex items-start gap-0 border-b px-3 py-2 font-mono text-[0.8rem] transition-colors',
-              log.severity === 'error' && 'bg-destructive/8',
-              log.severity === 'warn' && 'bg-amber-500/8'
-            )}
+            class="relative flex items-start gap-0 border-b px-3 py-2 font-mono text-[0.8rem]"
           >
             <div class="text-secondary-foreground ml-2.5 w-20 shrink-0 tabular-nums">
               {#each log.time.split(':') as segment, i}
@@ -169,36 +164,24 @@
 
             <div class="w-22 shrink-0 pr-2">
               <span
-                class={`inline-flex items-center gap-1.5 rounded-md uppercase ${
-                  {
-                    error: 'text-destructive bg-destructive/7',
-                    warn: 'bg-amber-600/7 text-amber-600',
-                    info: 'text-primary bg-primary/7',
-                    debug: 'text-muted-foreground bg-muted-foreground/7',
-                    trace: 'text-muted-foreground/65 bg-muted-foreground/5'
-                  }[log.severity] ?? 'text-muted-foreground/80 bg-muted-foreground/5'
-                }`}
+                class="text-secondary-foreground inline-flex items-center gap-1.5 uppercase"
               >
-                <span
-                  class={cn(
-                    'flex items-center gap-0.5 pr-1.5 pl-0.75',
+                <IconCircleFilled
+                  aria-hidden="true"
+                  class={`size-2 shrink-0 ${
                     {
-                      info: 'text-primary',
-                      warn: 'text-amber-600',
                       error: 'text-destructive',
-                      debug: 'text-muted-foreground',
-                      trace: 'text-muted-foreground'
-                    }[log.severity]
-                  )}
-                >
-                  <IconCircleFilled class="size-2.5" />
-                  {log.severity}
-                </span>
+                      warn: 'text-telemetry-warning',
+                      info: 'text-primary'
+                    }[log.severity] ?? 'text-muted-foreground'
+                  }`}
+                />
+                {log.severity}
               </span>
             </div>
 
             <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-              <div class={cn('text-secondary-foreground leading-relaxed break-all')}>
+              <div class="text-secondary-foreground leading-relaxed break-all">
                 {log.message}
               </div>
               <div class="flex flex-wrap gap-1">
@@ -214,7 +197,7 @@
                 {#if log.service === 'payments'}
                   <a
                     href="/docs/product/traces"
-                    class="text-destructive ml-0.5 inline-flex h-6 items-center gap-1 text-[11px] font-medium underline-offset-4 hover:underline"
+                    class="text-primary ml-0.5 inline-flex h-6 items-center gap-1 text-[11px] font-medium underline-offset-4 hover:underline"
                   >
                     View related trace
                     <IconArrowUpRight class="size-3" />

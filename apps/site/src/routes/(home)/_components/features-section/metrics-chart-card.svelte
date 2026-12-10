@@ -12,6 +12,7 @@
     title,
     data,
     color = 'var(--color-primary)',
+    areaOpacity = 0.44,
     valueFormatter = (v: number) => `${v}`,
     yDomain,
     yFormat,
@@ -21,6 +22,7 @@
     title: string;
     data: { timestamp: Date; value: number }[];
     color?: string;
+    areaOpacity?: number;
     valueFormatter?: (value: number) => string;
     yDomain?: [number | null, number | null];
     yFormat?: (value: number) => string;
@@ -58,7 +60,7 @@
               ? 'text-muted-foreground'
               : (trend.reverse ? trend.change < 0 : trend.change > 0)
                 ? 'text-green-600'
-                : 'text-red-600'
+                : 'text-destructive'
           )}
         >
           {#if trend.change > 0}
@@ -145,7 +147,7 @@
           })}
             <LinearGradient id={`feature-chart-card-area-${uid}`} vertical={true}>
               {#snippet stopsContent()}
-                <stop offset="0%" stop-color={color} stop-opacity="0.44" />
+                <stop offset="0%" stop-color={color} stop-opacity={areaOpacity} />
                 <stop offset="100%" stop-color={color} stop-opacity="0" />
               {/snippet}
             </LinearGradient>

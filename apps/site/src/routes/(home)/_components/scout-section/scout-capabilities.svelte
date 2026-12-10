@@ -5,12 +5,57 @@
   import { McpIcon } from '@repo/components/icons/mcp';
   import { Card, CardContent } from '@repo/components/ui/card';
   import { IconArrowRight, IconCheck, IconSearch } from '@tabler/icons-svelte';
+  import ScoutContextPreview from './scout-context-preview.svelte';
+  import ScoutFindPreview from './scout-find-preview.svelte';
   import ScoutSlackPreview from './scout-slack-preview.svelte';
 </script>
 
 <div class="mx-auto w-full max-w-6xl">
   <div class="grid gap-6 md:grid-cols-2">
     <Card class="bg-card min-w-0 gap-0 p-0 shadow-none">
+      <div class="scout-detail-preview h-60 overflow-hidden px-5 pt-3">
+        <div class="w-full">
+          <ScoutContextPreview />
+        </div>
+      </div>
+      <CardContent class="p-5 pt-3">
+        <h3 class="text-secondary-foreground text-lg font-medium">
+          Get answers without losing context
+        </h3>
+        <p class="text-muted-foreground mt-1.5 text-base leading-relaxed">
+          Open Scout from any log, trace, deployment, alert, or incident and ask about what you’re
+          looking at without copying IDs or leaving the page.
+        </p>
+      </CardContent>
+    </Card>
+
+    <Card class="bg-card min-w-0 gap-0 p-0 shadow-none">
+      <div class="scout-detail-preview h-60 overflow-hidden px-5 pt-3">
+        <div class="w-full">
+          <ScoutFindPreview />
+        </div>
+      </div>
+      <CardContent class="p-5 pt-3">
+        <h3 class="text-secondary-foreground text-lg font-medium">Can’t find it? Just ask.</h3>
+        <p class="text-muted-foreground mt-1.5 text-base leading-relaxed">
+          Press <kbd class="bg-muted text-foreground rounded px-1.5 py-0.5 font-mono text-xs">F</kbd>
+          and describe the logs, traces, deployments, metrics, or hosts you need. Scout navigates
+          you straight to the filtered view.
+        </p>
+      </CardContent>
+    </Card>
+  </div>
+
+  <div class="mt-14 space-y-6 md:mt-16">
+    <div class="space-y-1.5">
+      <h3 class="text-foreground text-2xl font-medium tracking-tight">Take Scout beyond Orvo.</h3>
+      <p class="text-muted-foreground text-base leading-relaxed">
+        Bring Scout into your Slack threads or connect your coding agent through MCP.
+      </p>
+    </div>
+
+    <div class="grid gap-6 md:grid-cols-2">
+      <Card class="bg-card min-w-0 gap-0 p-0 shadow-none">
       <div class="scout-detail-preview h-80 overflow-hidden px-5 pt-3">
         <div class="w-full">
           <ScoutSlackPreview />
@@ -25,9 +70,9 @@
           investigation in a Slack thread.
           <a
             href="/docs/integrations/slack"
-            class="text-foreground bg-highlight/30 hover:bg-highlight/50 inline-flex items-center gap-1 rounded-md px-2 text-base underline-offset-4 transition-colors"
+            class="text-foreground inline-flex items-center text-base underline underline-offset-4"
           >
-            Explore Slack <IconArrowRight class="size-4" aria-hidden="true" />
+            Explore Slack <IconArrowRight class="ml-1 size-4" aria-hidden="true" />
           </a>
         </p>
       </CardContent>
@@ -90,13 +135,14 @@
           access to your organisation.
           <a
             href="/docs/integrations/mcp"
-            class="text-foreground bg-highlight/30 hover:bg-highlight/50 inline-flex items-center gap-1 rounded-md px-2 text-base underline-offset-4 transition-colors"
+            class="text-foreground inline-flex items-center text-base underline underline-offset-4"
           >
-            Explore MCP <IconArrowRight class="size-4" aria-hidden="true" />
+            Explore MCP <IconArrowRight class="ml-1 size-4" aria-hidden="true" />
           </a>
         </p>
       </CardContent>
     </Card>
+    </div>
   </div>
 </div>
 

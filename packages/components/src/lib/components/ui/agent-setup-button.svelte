@@ -1,10 +1,10 @@
 <script lang="ts">
+  import { IconCircleCheckFilled, IconExclamationCircle } from '@tabler/icons-svelte';
+  import { onDestroy } from 'svelte';
   import { ClaudeCodeIcon } from '../icons/claude-code/index.js';
   import { CodexIcon } from '../icons/codex/index.js';
   import { CursorIcon } from '../icons/cursor/index.js';
   import { Button } from './button/index.js';
-  import { IconCircleCheckFilled, IconExclamationCircle } from '@tabler/icons-svelte';
-  import { onDestroy } from 'svelte';
 
   import { cn } from '../../utils.js';
 

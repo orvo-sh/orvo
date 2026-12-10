@@ -17,9 +17,7 @@
   <div class="space-y-5 pt-4">
     <div class="flex gap-3">
       <Avatar class="size-8 shrink-0 rounded-lg">
-        <AvatarFallback class="bg-muted text-foreground rounded-lg text-xs font-medium"
-          >DF</AvatarFallback
-        >
+        <AvatarFallback id="user_demo" class="rounded-lg text-xs font-medium">DF</AvatarFallback>
       </Avatar>
       <div class="min-w-0 space-y-1 text-sm leading-relaxed">
         <p class="font-medium">

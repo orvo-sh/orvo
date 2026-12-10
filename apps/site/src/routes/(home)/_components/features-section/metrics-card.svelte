@@ -32,9 +32,9 @@
       changes. <a
         href="/docs/product/metrics"
         target="_blank"
-        class="text-foreground bg-highlight/30 hover:bg-highlight/50 inline-flex rounded-md px-2 text-base underline-offset-4 transition-colors"
+        class="text-foreground inline-flex items-center text-base underline underline-offset-4"
       >
-        Explore metrics <IconArrowRight class="mt-1 ml-1 size-4" />
+        Explore metrics <IconArrowRight class="ml-1 size-4" aria-hidden="true" />
       </a>
     </p>
   </div>
@@ -59,7 +59,8 @@
           data={errorRateData}
           summaryValue={0.82}
           trend={{ change: 18.6 }}
-          color="oklch(70.5% 0.213 47.604)"
+          color="var(--destructive)"
+          areaOpacity={0.12}
           valueFormatter={(value) => `${value.toFixed(2)}%`}
           yDomain={[0, 1]}
           yFormat={(value) => `${value.toFixed(1)}%`}

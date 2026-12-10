@@ -12,7 +12,7 @@
 </script>
 
 <Card
-  class="relative justify-between gap-0 overflow-hidden p-0 shadow-none md:col-span-6"
+  class="relative flex-1 justify-between gap-0 overflow-hidden p-0 shadow-none"
   data-testid="heartbeats-feature"
 >
   <div class="relative p-5 pb-0">
@@ -22,9 +22,9 @@
       miss a check-in.
       <a
         href="/docs/product/heartbeats"
-        class="text-foreground bg-highlight/30 hover:bg-highlight/50 inline-flex rounded-md px-2 text-base underline-offset-4 transition-colors"
+        class="text-foreground inline-flex items-center text-base underline underline-offset-4"
       >
-        Explore heartbeats <IconArrowRight class="mt-1 ml-1 size-4" aria-hidden="true" />
+        Explore heartbeats <IconArrowRight class="ml-1 size-4" aria-hidden="true" />
       </a>
     </p>
   </div>

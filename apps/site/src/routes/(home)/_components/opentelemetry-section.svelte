@@ -34,10 +34,10 @@
         inspect the source code, and send your telemetry through standard OTLP without proprietary
         SDKs.
       </p>
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2.5 pt-1">
         <a
           href="/docs/opentelemetry/overview"
-          class="text-foreground bg-highlight/30 hover:bg-highlight/50 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-base underline-offset-4 transition-colors"
+          class="text-foreground bg-muted hover:bg-muted/80 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-base font-medium transition-colors"
         >
           Explore OpenTelemetry <IconArrowRight class="size-4" aria-hidden="true" />
         </a>
@@ -45,7 +45,7 @@
           href="https://github.com/orvo-sh/orvo"
           target="_blank"
           rel="noreferrer"
-          class="text-foreground bg-highlight/30 hover:bg-highlight/50 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-base underline-offset-4 transition-colors"
+          class="text-foreground bg-muted hover:bg-muted/80 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-base font-medium transition-colors"
         >
           Explore GitHub <IconArrowUpRight class="size-4" aria-hidden="true" />
         </a>
@@ -85,7 +85,7 @@
                 <span
                   class="bg-secondary *:*flex ml-auto flex size-8 items-center justify-center rounded-full"
                 >
-                  <IconArrowUpRight
+                  <IconArrowRight
                     class="text-muted-foreground group-hover:text-foreground size-4 shrink-0"
                     aria-hidden="true"
                   />

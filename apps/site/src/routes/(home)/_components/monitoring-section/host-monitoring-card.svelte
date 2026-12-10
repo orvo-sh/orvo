@@ -1,139 +1,130 @@
 <script lang="ts">
-  import MacCursor from '$lib/assets/mac-cursor.svg';
   import { Card } from '@repo/components/ui/card';
   import { IconArrowRight } from '@tabler/icons-svelte';
 
-  const chartId = $props.id();
-  const cpuHistory = [
-    18, 22, 28, 26, 33, 38, 35, 39, 46, 52, 49, 57, 61, 58, 69, 72, 70, 76, 83, 89, 91, 88, 92, 96
+  const metrics = [
+    {
+      title: 'CPU utilisation',
+      value: '61%',
+      range: [35, 90],
+      history: [54, 59, 52, 62, 55, 66, 57, 77, 60, 53, 58, 65, 56, 62, 69, 61, 83, 64, 57, 62, 70, 59, 54, 62, 57, 68, 56, 64, 58, 66, 61]
+    },
+    {
+      title: 'Memory usage',
+      value: '62%',
+      range: [44, 86],
+      history: [58, 61, 57, 60, 62, 59, 76, 62, 56, 61, 58, 63, 59, 61, 66, 58, 61, 60, 80, 63, 61, 58, 62, 60, 63, 67, 60, 57, 61, 59, 62]
+    },
+    {
+      title: 'System load',
+      value: '1.42',
+      range: [0.5, 2.6],
+      history: [0.95, 1.08, 0.91, 1.04, 1.12, 1.38, 1.24, 1.3, 1.64, 1.39, 1.12, 1.05, 1.24, 1.1, 1.3, 1.51, 1.78, 1.68, 2.05, 1.82, 1.56, 1.41, 1.27, 1.11, 1.22, 1.29, 1.13, 1.48, 1.32, 1.49, 1.42]
+    }
   ];
+
+  const diskHistory = [42, 42, 42, 42, 44, 44, 44, 44, 44, 46, 46, 46, 49, 49, 49, 49, 49, 50, 50, 50, 53, 53, 53, 54, 54, 54];
+
+  function chartPoints(history: number[], [min, max]: number[], height: number, stepped = false) {
+    const heights = history.map((value) => (1 - (value - min) / (max - min)) * height);
+    return heights
+      .flatMap((y, index) => {
+        const x = (index * 120) / (heights.length - 1);
+        return stepped && index > 0 && heights[index - 1] !== y
+          ? [`${x},${heights[index - 1]}`, `${x},${y}`]
+          : [`${x},${y}`];
+      })
+      .join(' ');
+  }
 </script>
 
+{#snippet sparkline(history: number[], range: number[])}
+  {@const points = chartPoints(history, range, 56)}
+  <svg
+    viewBox="0 0 120 56"
+    preserveAspectRatio="none"
+    class="text-primary/45 pointer-events-none absolute inset-x-0 bottom-0 h-3/4 w-full"
+    aria-hidden="true"
+  >
+    <polygon points={`0,56 ${points} 120,56`} fill="currentColor" opacity="0.24" />
+    <polyline
+      {points}
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.25"
+      stroke-linejoin="round"
+      vector-effect="non-scaling-stroke"
+    />
+  </svg>
+{/snippet}
+
 <Card
-  class="relative justify-between gap-0 overflow-hidden p-0 shadow-none md:col-span-6"
+  class="relative flex-1 gap-0 overflow-hidden p-0 shadow-none"
   data-testid="host-monitoring-feature"
 >
-  <div class="relative p-5 pb-0">
+  <div class="flex flex-1 flex-col gap-2.5 p-5">
+    <dl class="grid grid-cols-3 gap-2">
+      {#each metrics as { title, value, history, range } (title)}
+        <div class="border-foreground/10 bg-card from-card to-background relative flex min-h-36 flex-col overflow-hidden rounded-lg border bg-linear-to-b p-2.5 shadow-xs sm:min-h-40 sm:p-3">
+          <dt class="text-secondary-foreground relative z-10 text-xs leading-4 font-medium">
+            {title}
+          </dt>
+          <dd class="text-primary relative z-10 grid flex-1 place-items-center text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
+            {value}
+          </dd>
+          {@render sparkline(history, range)}
+        </div>
+      {/each}
+    </dl>
+
+    <figure class="flex min-h-32 flex-1 flex-col gap-2 px-1 pt-2">
+      <figcaption class="text-secondary-foreground flex items-baseline justify-between text-xs font-medium">
+        Disk usage
+        <span class="text-muted-foreground font-mono font-normal">54%</span>
+      </figcaption>
+      <div class="flex min-h-16 flex-1 gap-2">
+        <div aria-hidden="true" class="text-muted-foreground flex flex-col justify-between font-mono text-xs leading-4">
+          <span>60%</span>
+          <span>50%</span>
+          <span>40%</span>
+        </div>
+        <div class="relative my-2 flex-1">
+          <div aria-hidden="true" class="pointer-events-none absolute inset-0 flex flex-col justify-between">
+            <span class="border-border/80 border-t"></span>
+            <span class="border-border/80 border-t"></span>
+            <span class="border-border/80 border-t"></span>
+          </div>
+          <svg
+            viewBox="0 0 120 40"
+            preserveAspectRatio="none"
+            class="text-primary/55 relative block h-full w-full"
+            role="img"
+            aria-label="Disk usage rose in steps from 42 to 54 percent over the last hour"
+          >
+            <polyline
+              points={chartPoints(diskHistory, [40, 60], 40, true)}
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.35"
+              stroke-linejoin="round"
+              vector-effect="non-scaling-stroke"
+            />
+          </svg>
+        </div>
+      </div>
+    </figure>
+  </div>
+
+  <div class="relative px-5 pt-0 pb-5">
     <h2 class="text-secondary-foreground text-lg font-medium">Host monitoring</h2>
     <p class="text-muted-foreground mt-1.5 max-w-[86%] text-base leading-relaxed">
       Keep track of CPU, memory, disk, and load to see how your hosts are holding up.
       <a
         href="/docs/product/hosts"
-        class="text-foreground bg-highlight/30 hover:bg-highlight/50 inline-flex rounded-md px-2 text-base underline-offset-4 transition-colors"
+        class="text-foreground inline-flex items-center text-base underline underline-offset-4"
       >
-        Explore hosts <IconArrowRight class="mt-1 ml-1 size-4" aria-hidden="true" />
+        Explore hosts <IconArrowRight class="ml-1 size-4" aria-hidden="true" />
       </a>
     </p>
-  </div>
-
-  <div class="relative z-10 mt-8 px-5 pb-5">
-    <div class="relative h-72 pl-10 select-none">
-      <div class="pointer-events-none absolute inset-y-0 -right-5 -left-5" aria-hidden="true">
-        {#each [20, 40, 60, 80, 90, 100] as value (value)}
-          <div
-            class={`absolute inset-x-0 border-t border-dashed ${value === 80 ? 'border-orange-500/60' : value === 90 ? 'border-destructive/50' : 'border-border/50'}`}
-            style={`top: ${((244 - value * 2.28) / 260) * 100}%`}
-          ></div>
-        {/each}
-      </div>
-      {#each [20, 40, 60, 80, 100] as value (value)}
-        <span
-          class="text-muted-foreground bg-card absolute left-0 z-10 -translate-y-1/2 pr-1.5 font-mono text-xs"
-          style={`top: ${((244 - value * 2.28) / 260) * 100}%`}>{value}%</span
-        >
-      {/each}
-      <span
-        class="absolute left-12 rounded-md bg-orange-500/10 px-1.5 py-0.5 text-xs font-medium text-orange-600"
-        style={`top: calc(${((244 - 80 * 2.28) / 260) * 100}% + 6px);`}>Warning · 80%</span
-      >
-      <svg
-        viewBox="0 0 468 260"
-        class="h-full w-full"
-        preserveAspectRatio="none"
-        role="img"
-        aria-label="Host CPU usage crosses the 80 percent threshold, triggering a high CPU alert at 91 percent"
-      >
-        <defs>
-          <linearGradient
-            id={`${chartId}-area`}
-            x1="0"
-            y1="16"
-            x2="0"
-            y2="244"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stop-color="var(--destructive)" stop-opacity="0.2" />
-            <stop offset="14%" stop-color="var(--color-orange-500)" stop-opacity="0.15" />
-            <stop offset="30%" stop-color="var(--primary)" stop-opacity="0.1" />
-            <stop offset="100%" stop-color="var(--primary)" stop-opacity="0" />
-          </linearGradient>
-          <clipPath id={`${chartId}-normal`}
-            ><rect x="0" y="61.6" width="468" height="198.4" /></clipPath
-          >
-          <clipPath id={`${chartId}-warning`}
-            ><rect x="0" y="38.8" width="468" height="22.8" /></clipPath
-          >
-          <clipPath id={`${chartId}-error`}><rect x="0" y="0" width="468" height="38.8" /></clipPath
-          >
-        </defs>
-        <polygon
-          points={`0,244 ${cpuHistory.map((value, index) => `${(index * 467) / 23},${244 - value * 2.28}`).join(' ')} 467,244`}
-          fill={`url(#${chartId}-area)`}
-        />
-        {#each [{ key: 'normal', stroke: 'stroke-primary' }, { key: 'warning', stroke: 'stroke-orange-500' }, { key: 'error', stroke: 'stroke-destructive' }] as band (band.key)}
-          <g clip-path={`url(#${chartId}-${band.key})`}>
-            <polyline
-              points={cpuHistory
-                .map((value, index) => `${(index * 467) / 23},${244 - value * 2.28}`)
-                .join(' ')}
-              fill="none"
-              class={band.stroke}
-              stroke-width="2"
-              stroke-linejoin="round"
-              vector-effect="non-scaling-stroke"
-            />
-          </g>
-        {/each}
-        <line
-          x1={(20 * 467) / 23}
-          x2={(20 * 467) / 23}
-          y1={244 - 91 * 2.28}
-          y2="244"
-          class="stroke-muted-foreground/30"
-          stroke-dasharray="3 3"
-          vector-effect="non-scaling-stroke"
-        />
-        <circle
-          cx={(20 * 467) / 23}
-          cy={244 - 91 * 2.28}
-          r="5"
-          class="fill-destructive stroke-card"
-          stroke-width="3"
-          vector-effect="non-scaling-stroke"
-        />
-      </svg>
-      <div class="pointer-events-none absolute inset-y-0 right-0 left-10">
-        <img
-          src={MacCursor}
-          alt=""
-          width="32"
-          height="32"
-          class="absolute z-10 size-8"
-          style={`left: ${(20 / 23) * 100}%; top: ${((244 - 91 * 2.28) / 260) * 100}%; transform: translate(-9px, -2px);`}
-          aria-hidden="true"
-        />
-        <div
-          class="border-foreground/25 bg-background absolute grid min-w-36 gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs shadow-xl"
-          style={`right: ${(1 - 20 / 23) * 100}%; top: ${((244 - 91 * 2.28) / 260) * 100}%; transform: translate(-10px, 10px);`}
-        >
-          <p class="font-medium">prod-worker-01</p>
-          <div class="flex items-center gap-2">
-            <span class="bg-destructive size-2 rounded-xs"></span><span
-              class="text-muted-foreground">CPU utilisation</span
-            ><span class="ml-auto font-mono text-sm font-medium">91%</span>
-          </div>
-        </div>
-      </div>
-    </div>
   </div>
 </Card>

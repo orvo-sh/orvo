@@ -43,7 +43,7 @@
         {#each languages as language (language.slug)}
           <a
             href={`/docs/opentelemetry/${language.slug}`}
-            class="text-foreground bg-highlight/30 hover:bg-highlight/50 inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-base underline-offset-4 transition-colors"
+            class="text-foreground bg-muted hover:bg-muted/80 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-base font-medium transition-colors"
           >
             {#if language.icon}
               <language.icon class="size-4" alt="" />

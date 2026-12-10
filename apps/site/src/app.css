@@ -5,6 +5,10 @@
 @source './**/*.{svelte,ts,js}';
 @source '../node_modules/@repo/components';
 
+@theme {
+  --color-telemetry-warning: #8a611e;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;

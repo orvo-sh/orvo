@@ -5,7 +5,7 @@
   import { Button, buttonVariants } from '@repo/components/ui/button';
   import * as NavigationMenu from '@repo/components/ui/navigation-menu';
   import * as Sheet from '@repo/components/ui/sheet';
-  import { IconExternalLink, IconMenu, IconX } from '@tabler/icons-svelte';
+  import { IconMenu, IconX } from '@tabler/icons-svelte';
   import type { HTMLAttributes } from 'svelte/elements';
 
   const productFeatures = [
@@ -33,6 +33,11 @@
       href: '/docs/product/heartbeats',
       title: 'Heartbeat monitoring',
       content: 'Know when jobs and processes miss a check-in.'
+    },
+    {
+      href: '/docs/product/deployments',
+      title: 'Deployment tracking',
+      content: 'Record releases from CI/CD, see them on charts, and spot post-deploy regressions.'
     },
     {
       href: '/#scout',
@@ -64,16 +69,18 @@
       <OrvoLogo class="size-10" />
     </a>
 
-    <NavigationMenu.Root class="absolute left-1/2 hidden -translate-x-1/2 lg:flex">
-      <NavigationMenu.List class="gap-1">
+    <NavigationMenu.Root viewport={false} class="ml-auto hidden justify-end lg:flex">
+      <NavigationMenu.List class="gap-2">
         <NavigationMenu.Item>
-          <NavigationMenu.Trigger class={buttonVariants({ variant: 'ghost' })}>
+          <NavigationMenu.Trigger
+            class={buttonVariants({ variant: 'link', class: 'text-foreground bg-transparent!' })}
+          >
             Product
           </NavigationMenu.Trigger>
-          <NavigationMenu.Content class="p-0!">
-            <ul class="grid w-90 p-0">
-              {#each productFeatures as productFeatures, i (i)}
-                {@render ListItem(productFeatures)}
+          <NavigationMenu.Content class="left-0 w-[440px] p-2 md:w-[440px]">
+            <ul class="grid grid-cols-2 gap-1">
+              {#each productFeatures as feature (feature.href)}
+                {@render ListItem(feature)}
               {/each}
             </ul>
           </NavigationMenu.Content>
@@ -82,7 +89,7 @@
         <NavigationMenu.Item>
           <NavigationMenu.Link>
             {#snippet child()}
-              <Button href="/pricing" variant="ghost">Pricing</Button>
+              <Button href="/pricing" variant="link" class="text-foreground">Pricing</Button>
             {/snippet}
           </NavigationMenu.Link>
         </NavigationMenu.Item>
@@ -90,7 +97,7 @@
         <NavigationMenu.Item>
           <NavigationMenu.Link>
             {#snippet child()}
-              <Button href="/docs" variant="ghost">Docs</Button>
+              <Button href="/docs" variant="link" class="text-foreground">Docs</Button>
             {/snippet}
           </NavigationMenu.Link>
         </NavigationMenu.Item>
@@ -98,24 +105,9 @@
         <NavigationMenu.Item>
           <NavigationMenu.Link>
             {#snippet child()}
-              <Button
-                href="https://feedback.orvo.sh/roadmap"
-                target="_blank"
-                rel="noreferrer"
-                variant="ghost">Roadmap <IconExternalLink data-slot="button-icon" /></Button
+              <Button href="https://app.orvo.sh/sign-in" variant="link" class="text-foreground"
+                >Sign in</Button
               >
-            {/snippet}
-          </NavigationMenu.Link>
-        </NavigationMenu.Item>
-      </NavigationMenu.List>
-    </NavigationMenu.Root>
-
-    <NavigationMenu.Root class="ml-auto hidden justify-end lg:flex">
-      <NavigationMenu.List class="gap-2">
-        <NavigationMenu.Item>
-          <NavigationMenu.Link>
-            {#snippet child()}
-              <Button href="https://app.orvo.sh/sign-in" variant="ghost">Sign in</Button>
             {/snippet}
           </NavigationMenu.Link>
         </NavigationMenu.Item>
@@ -131,20 +123,21 @@
         </NavigationMenu.Item>
 
         <NavigationMenu.Item>
-          <a
+          <Button
             href="https://github.com/orvo-sh/orvo"
             target="_blank"
             rel="noreferrer"
             aria-label="Star Orvo on GitHub"
-            class="border-foreground/20 bg-background hover:bg-foreground/5 focus-visible:ring-ring inline-flex h-8 overflow-hidden rounded-lg border transition-colors outline-none focus-visible:ring-2"
+            variant="outline"
+            class="gap-0 overflow-hidden p-0 inset-shadow-none!"
           >
-            <span class="border-foreground/20 flex w-8 items-center justify-center border-r">
+            <span
+              class="border-border bg-muted dark:bg-foreground/7 flex h-full w-8 items-center justify-center border-r"
+            >
               <GitHubIcon alt="" class="size-4 dark:invert" />
             </span>
-            <span class="flex items-center px-3 font-mono text-sm font-medium">
-              Star us
-            </span>
-          </a>
+            <span class="px-3">Star us</span>
+          </Button>
         </NavigationMenu.Item>
       </NavigationMenu.List>
     </NavigationMenu.Root>
@@ -202,23 +195,6 @@
               }}
             >
               Docs
-            </Button>
-
-            <Button
-              href="https://feedback.orvo.sh/roadmap"
-              target="_blank"
-              rel="noreferrer"
-              size="xl"
-              variant="ghost"
-              class="w-full justify-start"
-              onclick={() => {
-                queueMicrotask(() => {
-                  mobileSheetOpen = false;
-                });
-              }}
-            >
-              Roadmap
-              <IconExternalLink data-slot="button-icon" />
             </Button>
 
             <Button
@@ -309,13 +285,13 @@
         <a
           {href}
           class={cn(
-            'hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground block space-y-1 rounded-md p-3 pb-2 leading-none no-underline transition-colors outline-none select-none',
+            'hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground block space-y-1 rounded-lg p-2.5 leading-snug no-underline transition-colors outline-none select-none',
             className
           )}
           {...restProps}
         >
-          <div class="text-sm leading-none font-medium">{title}</div>
-          <p class="text-muted-foreground line-clamp-2 text-sm leading-snug">
+          <div class="text-foreground text-sm font-medium">{title}</div>
+          <p class="text-muted-foreground text-sm leading-snug">
             {content}
           </p>
         </a>

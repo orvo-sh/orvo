@@ -46,7 +46,7 @@
   ] as const;
 </script>
 
-<footer class="bg-muted text-foreground border-border relative border-t">
+<footer class="bg-muted text-foreground border-foreground/20 relative border-t">
   <div class="mx-auto grid max-w-6xl gap-10 px-3 py-12 sm:px-6 md:grid-cols-[1.3fr_2fr] md:py-16">
     <div class="max-w-sm">
       <a href={resolve('/')} aria-label="Orvo home" class="inline-flex items-center gap-3">

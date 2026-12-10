@@ -118,9 +118,9 @@
       fail.
       <a
         href="/docs/product/traces"
-        class="text-foreground bg-highlight/30 hover:bg-highlight/50 inline-flex rounded-md px-2 text-base underline-offset-4 transition-colors"
+        class="text-foreground inline-flex items-center text-base underline underline-offset-4"
       >
-        Explore traces <IconArrowRight class="mt-1 ml-1 size-4" />
+        Explore traces <IconArrowRight class="ml-1 size-4" aria-hidden="true" />
       </a>
     </p>
   </div>
@@ -165,10 +165,8 @@
               <div
                 data-selected={isSelected}
                 class={cn(
-                  'group bg-background flex w-full items-center gap-0 py-0.5 pr-2 pl-2 text-left transition-colors',
-                  isError
-                    ? 'bg-destructive/8 text-destructive hover:bg-destructive/18 data-[selected=true]:bg-destructive/18'
-                    : 'text-primary hover:bg-muted data-[selected=true]:bg-muted'
+                  'group flex w-full items-center gap-0 py-0.5 pr-2 pl-2 text-left transition-colors hover:bg-slate-100',
+                  isSelected && 'bg-slate-100 hover:bg-slate-200/70'
                 )}
               >
                 <div
@@ -202,10 +200,7 @@
                   </span>
 
                   <span
-                    class={cn(
-                      'text-secondary-foreground block min-w-0 truncate text-xs leading-none',
-                      isError && 'text-destructive'
-                    )}
+                    class="text-secondary-foreground block min-w-0 truncate text-xs leading-none"
                     title={span.name}
                   >
                     {span.name}
@@ -229,8 +224,7 @@
                         isError
                           ? 'from-destructive to-destructive/65 bg-linear-to-t'
                           : 'from-primary to-primary/65 bg-linear-to-t',
-                        isSelected ? 'ring-primary/20 opacity-100 ring-2' : 'opacity-90',
-                        isSelected && isError && 'ring-destructive/20'
+                        isSelected && 'ring-destructive/20 ring-2'
                       )}
                       style="left:{span.left}%; width:max({span.width}%, 2px)"
                     ></div>

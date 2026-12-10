@@ -43,14 +43,16 @@
       <p class="text-secondary-foreground mx-auto max-w-150 text-lg leading-relaxed">
         Not every application needs the same dashboard. Start with a template or build your own for
         application performance, infrastructure, or AI workloads.
+      </p>
+      <div class="flex justify-center pt-1">
         <a
           href="/docs/product/dashboards"
-          class="text-foreground bg-highlight/30 hover:bg-highlight/50 inline-flex items-center gap-1 rounded-md px-2 text-base underline-offset-4 transition-colors"
+          class="text-foreground bg-muted hover:bg-muted/80 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-base font-medium transition-colors"
         >
           Explore dashboards
           <IconArrowRight class="size-4" aria-hidden="true" />
         </a>
-      </p>
+      </div>
     </div>
 
     <div class="dashboard-showcase relative">

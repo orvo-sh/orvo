@@ -12,7 +12,7 @@
 </script>
 
 <section
-  class="via-secondary/70 border-foreground/15 to-background relative flex w-full flex-col items-center justify-center overflow-hidden border-b bg-linear-to-t from-gray-100"
+  class="via-secondary/70 border-foreground/15 to-background from-secondary border-foreground/20 relative flex w-full flex-col items-center justify-center overflow-hidden border-b bg-linear-to-t"
 >
   <div class="relative flex w-full max-w-6xl flex-col gap-10 px-3 pt-24 md:gap-16 md:px-6 md:pt-28">
     <div class="relative flex flex-col">

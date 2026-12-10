@@ -38,7 +38,7 @@
       <div class="flex justify-center pt-8 md:pt-10">
         <a
           href="/docs/product/scout"
-          class="text-foreground bg-background before:bg-highlight/30 hover:before:bg-highlight/50 relative isolate inline-flex items-center gap-2 rounded-md px-2 text-base underline-offset-4 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:transition-colors"
+          class="text-foreground bg-muted hover:bg-muted/80 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-base font-medium transition-colors"
         >
           Learn more about Scout AI
           <IconArrowRight class="size-4" aria-hidden="true" />
