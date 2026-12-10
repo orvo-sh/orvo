@@ -31,6 +31,7 @@ let service: DeploymentService;
 let organizationId: string;
 let appId: string;
 let otherAppId: string;
+let deployTime: Date;
 
 beforeAll(async () => {
   [pgContainer, chContainer] = await Promise.all([
@@ -78,7 +79,7 @@ beforeAll(async () => {
     },
   ]);
 
-  const deployTime = new Date(Date.now() - 2 * 60 * 60 * 1000);
+  deployTime = new Date(Date.now() - 2 * 60 * 60 * 1000);
 
   await db.insert(deployment).values([
     {
