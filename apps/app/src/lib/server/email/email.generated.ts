@@ -307,6 +307,7 @@ type RenderThresholdAlertOpenedInput = {
 	entityName: string;
 	metricName: string;
 	observedValue: string;
+	recentDeploymentSection: string;
 	ruleName: string;
 	threshold: string;
 	window: string;
@@ -324,6 +325,7 @@ function renderThresholdAlertOpenedEmail(input: RenderThresholdAlertOpenedInput)
   <p>Observed value: ${input.observedValue}</p>
   <p>Threshold: ${input.threshold}</p>
   <p>Window: ${input.window}</p>
+  ${input.recentDeploymentSection}
   <p>Cheers,<br />The Orvo team</p>
 </body>
 

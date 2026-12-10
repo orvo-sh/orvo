@@ -13,6 +13,14 @@ import { sendWebhook, WebhookDeliveryError } from "./webhook-http";
 
 const deliveryRetryMinutes = [1, 5, 15];
 
+const escapeHtml = (value: string) =>
+  value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+
 const buildEmailContent = (
   payload: Record<string, unknown>,
   eventType: (typeof notificationEventType.enumValues)[number],
@@ -27,44 +35,47 @@ const buildEmailContent = (
     | undefined;
   const app = payload.app as { name?: string } | undefined;
 
-  if (!heartbeat?.name || !app?.name) {
-    if (eventType === "destination.test") {
-      const destination = payload.destination as { name?: string } | undefined;
-      if (!app?.name || (!destination?.name && !heartbeat?.name)) {
-        return null;
-      }
-
-      return {
-        subject: destination?.name
-          ? `Notification destination test: ${destination.name}`
-          : `Heartbeat test alert: ${heartbeat?.name}`,
-        template: "destination-test" as const,
-        props: {
-          appName: app.name,
-          destinationName:
-            destination?.name ?? heartbeat?.name ?? "Heartbeat monitor",
-        },
-      };
+  if (eventType === "destination.test") {
+    const destination = payload.destination as { name?: string } | undefined;
+    if (!app?.name || (!destination?.name && !heartbeat?.name)) {
+      return null;
     }
 
-    return null;
-  }
-
-  if (eventType === "heartbeat.missed") {
     return {
-      subject: `Heartbeat missed: ${heartbeat.name}`,
-      template: "heartbeat-missed" as const,
+      subject: destination?.name
+        ? `Notification destination test: ${destination.name}`
+        : `Heartbeat test alert: ${heartbeat?.name}`,
+      template: "destination-test" as const,
       props: {
         appName: app.name,
-        heartbeatName: heartbeat.name,
-        expectedEvery: formatDuration(heartbeat.expectedEverySeconds ?? 0),
-        grace: formatDuration(heartbeat.graceSeconds ?? 0),
-        lastCheckInAt: heartbeat.lastCheckInAt ?? "Never",
+        destinationName:
+          destination?.name ?? heartbeat?.name ?? "Heartbeat monitor",
       },
     };
   }
 
-  if (eventType === "heartbeat.recovered") {
+  if (
+    eventType === "heartbeat.missed" ||
+    eventType === "heartbeat.recovered"
+  ) {
+    if (!heartbeat?.name || !app?.name) {
+      return null;
+    }
+
+    if (eventType === "heartbeat.missed") {
+      return {
+        subject: `Heartbeat missed: ${heartbeat.name}`,
+        template: "heartbeat-missed" as const,
+        props: {
+          appName: app.name,
+          heartbeatName: heartbeat.name,
+          expectedEvery: formatDuration(heartbeat.expectedEverySeconds ?? 0),
+          grace: formatDuration(heartbeat.graceSeconds ?? 0),
+          lastCheckInAt: heartbeat.lastCheckInAt ?? "Never",
+        },
+      };
+    }
+
     return {
       subject: `Heartbeat recovered: ${heartbeat.name}`,
       template: "heartbeat-recovered" as const,
@@ -123,6 +134,35 @@ const buildEmailContent = (
         : "Unknown";
 
     if (eventType === "alert.opened") {
+      const recentDeployment = payload.recentDeployment as
+        | {
+            service?: string;
+            environment?: string;
+            version?: string;
+            author?: string | null;
+            url?: string;
+          }
+        | undefined;
+      const deploymentLabel = recentDeployment?.version
+        ? [
+            recentDeployment.service ? escapeHtml(recentDeployment.service) : "",
+            escapeHtml(recentDeployment.version),
+            recentDeployment.environment
+              ? `(${escapeHtml(recentDeployment.environment)})`
+              : "",
+            recentDeployment.author
+              ? `by ${escapeHtml(recentDeployment.author)}`
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" ")
+        : "";
+      const recentDeploymentSection = deploymentLabel
+        ? recentDeployment?.url && /^https?:\/\//i.test(recentDeployment.url)
+          ? `<p>Recent deployment: <a href="${escapeHtml(recentDeployment.url)}">${deploymentLabel}</a></p>`
+          : `<p>Recent deployment: ${deploymentLabel}</p>`
+        : "";
+
       return {
         subject: `Alert opened: ${rule.name}`,
         template: "threshold-alert-opened" as const,
@@ -134,6 +174,7 @@ const buildEmailContent = (
           metricName: rule.metricName ?? "Unknown metric",
           threshold,
           window: windowLabel,
+          recentDeploymentSection,
         },
       };
     }
@@ -171,20 +212,6 @@ const buildEmailContent = (
         },
       };
     }
-  }
-
-  if (eventType === "destination.test") {
-    const destination = payload.destination as { name?: string } | undefined;
-    return {
-      subject: destination?.name
-        ? `Notification destination test: ${destination.name}`
-        : `Heartbeat test alert: ${heartbeat.name}`,
-      template: "destination-test" as const,
-      props: {
-        appName: app.name,
-        destinationName: destination?.name ?? heartbeat.name,
-      },
-    };
   }
 
   return null;

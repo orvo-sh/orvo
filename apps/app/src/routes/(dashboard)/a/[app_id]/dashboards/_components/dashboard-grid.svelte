@@ -24,6 +24,7 @@
     GRID_GAP,
     placePanel,
   } from "$lib/dashboards/grid";
+  import type { DeploymentMarker } from "$lib/deployments/cluster-markers";
   import type { DashboardPanel } from "$lib/dashboards/schema";
   import { dashboardTimeRanges } from "$lib/dashboards/schema";
   import PanelContent from "./panel-content.svelte";
@@ -34,6 +35,8 @@
     selectedId,
     timeRange,
     refresh,
+    deploymentMarkers = [],
+    appId = "",
     onselect,
     onclear,
     onchange,
@@ -46,6 +49,8 @@
     selectedId: string | null;
     timeRange: (typeof dashboardTimeRanges)[number];
     refresh: number;
+    deploymentMarkers?: DeploymentMarker[];
+    appId?: string;
     onselect: (id: string) => void;
     onclear: () => void;
     onchange: (panels: DashboardPanel[]) => void;
@@ -295,6 +300,8 @@
             {refresh}
             endAt={queryEndAt}
             {editing}
+            {deploymentMarkers}
+            {appId}
           />
         </div>
         {#if editing && width >= 640}<Button

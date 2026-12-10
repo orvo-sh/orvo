@@ -17,6 +17,7 @@
   import { Label } from "@repo/components/ui/label";
   import { IconArrowUpRight, IconCheck } from "@tabler/icons-svelte";
 
+  import DeploymentAuthor from "../../deployments/_components/deployment-author.svelte";
   import PageContainer from "../../_components/page-container/page-container.svelte";
 
   let { data } = $props();
@@ -83,6 +84,11 @@
   const tracesHref = $derived(
     `/a/${page.params.app_id}/traces?start=${encodeURIComponent(
       incidentWindow.start.toISOString(),
+    )}&end=${encodeURIComponent(incidentWindow.end.toISOString())}`,
+  );
+  const deploymentsHref = $derived(
+    `/a/${page.params.app_id}/deployments?start=${encodeURIComponent(
+      new Date(new Date(incident.openedAt).getTime() - 2 * 60 * 60_000).toISOString(),
     )}&end=${encodeURIComponent(incidentWindow.end.toISOString())}`,
   );
 
@@ -416,8 +422,63 @@
             <Button href={metricsHref} variant="outline" size="sm"
               >Metrics <IconArrowUpRight data-slot="button-icon" /></Button
             >
+            <Button href={deploymentsHref} variant="outline" size="sm"
+              >Deployments <IconArrowUpRight data-slot="button-icon" /></Button
+            >
           </div>
         </section>
+
+        {#if (data.recentDeployments?.length ?? 0) > 0}
+          <section class="border-t pt-5" aria-label="Recent deployments">
+            <div class="mb-3 flex items-baseline justify-between gap-2">
+              <h2 class="text-sm font-medium">Recent deployments</h2>
+              <span class="text-xs text-muted-foreground">Within 2h before</span>
+            </div>
+            <div class="divide-y">
+              {#each data.recentDeployments as dep (dep.id)}
+                {@const minutesBefore = Math.max(
+                  0,
+                  Math.round(
+                    (new Date(incident.openedAt).getTime() -
+                      new Date(dep.deployedAt).getTime()) /
+                      60_000,
+                  ),
+                )}
+                <a
+                  href={resolve(`/a/${page.params.app_id}/deployments/${dep.id}`)}
+                  class="flex items-start justify-between gap-3 py-2.5 text-sm transition-colors hover:text-primary"
+                >
+                  <div class="min-w-0 space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span
+                        class={`size-1.5 shrink-0 rounded-full ${dep.status === "success" ? "bg-emerald-500" : dep.status === "failed" ? "bg-destructive" : dep.status === "in_progress" ? "bg-amber-500" : "bg-muted-foreground/50"}`}
+                      ></span>
+                      <span class="font-medium">{dep.version}</span>
+                      <span class="text-xs text-muted-foreground">
+                        {dep.service} · {dep.environment}
+                      </span>
+                    </div>
+                    {#if dep.author || dep.authorAvatarUrl}
+                      <div class="text-xs text-muted-foreground">
+                        <DeploymentAuthor
+                          author={dep.author}
+                          avatarUrl={dep.authorAvatarUrl}
+                          size="xs"
+                        />
+                      </div>
+                    {/if}
+                  </div>
+                  <span
+                    class="shrink-0 text-xs text-muted-foreground tabular-nums"
+                    title={formatTime(dep.deployedAt)}
+                  >
+                    {minutesBefore < 1 ? "<1m before" : `${minutesBefore}m before`}
+                  </span>
+                </a>
+              {/each}
+            </div>
+          </section>
+        {/if}
       </div>
     </div>
 

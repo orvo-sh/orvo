@@ -27,6 +27,9 @@
   import { Spinner } from "@repo/components/ui/spinner";
   import * as Table from "@repo/components/ui/table";
   import { AreaChart, Points, Spline } from "layerchart";
+  import type { DeploymentMarker } from "$lib/deployments/cluster-markers";
+  import DeploymentMarkersLines from "../../_components/deployment-markers-lines.svelte";
+  import DeploymentMarkersPins from "../../_components/deployment-markers-pins.svelte";
   import PanelRadialChart from "./panel-radial-chart.svelte";
   let {
     panel,
@@ -35,6 +38,8 @@
     refresh = 0,
     endAt,
     editing = false,
+    deploymentMarkers = [],
+    appId = "",
   }: {
     panel: DashboardPanel;
     loadPanelData: (
@@ -45,6 +50,8 @@
     refresh?: number;
     endAt?: string;
     editing?: boolean;
+    deploymentMarkers?: DeploymentMarker[];
+    appId?: string;
   } = $props();
   let result = $state<Awaited<
     ReturnType<typeof getDashboardPanelDataQuery>
@@ -193,6 +200,15 @@
       data?.unit === "%" ? Math.max(100, ...values) : null,
     ] as [number | null, number | null];
   });
+  const panelMarkers = $derived(
+    ["traces", "metrics", "logs", "ai"].includes(panel.source)
+      ? deploymentMarkers.filter(
+          (marker) =>
+            (!panel.service || marker.service === panel.service) &&
+            (!panel.environment || marker.environment === panel.environment),
+        )
+      : [],
+  );
 </script>
 
 <div
@@ -551,7 +567,28 @@
                 r={2.5}
                 fill={colors[index % colors.length]}
               />
-            {/each}{/snippet}
+            {/each}
+            {#if panelMarkers.length > 0}
+              <DeploymentMarkersLines
+                markers={panelMarkers}
+                xScale={(value) => context.xScale(value)}
+                width={context.width}
+                height={context.height}
+              />
+            {/if}
+          {/snippet}
+          {#snippet aboveContext({ context })}
+            {#if panelMarkers.length > 0 && appId}
+              <DeploymentMarkersPins
+                markers={panelMarkers}
+                {appId}
+                xScale={(value) => context.xScale(value)}
+                width={context.width}
+                height={context.height}
+                padding={context.padding}
+              />
+            {/if}
+          {/snippet}
           {#snippet tooltip()}
             {#snippet valueFormatter({
               value,

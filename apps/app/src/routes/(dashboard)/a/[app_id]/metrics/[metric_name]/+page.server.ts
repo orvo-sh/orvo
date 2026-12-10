@@ -48,7 +48,14 @@ export const load = (async ({ locals, params, parent, url }) => {
       { appId: params.app_id },
     );
 
-  let result = await loadMetric(aggregation);
+  const [initialResult, markersResult] = await Promise.all([
+    loadMetric(aggregation),
+    locals.container.deploymentsService.getDeploymentMarkers(
+      { time: state.time },
+      { appId: params.app_id },
+    ),
+  ]);
+  let result = initialResult;
 
   if (result.success && result.data.catalog.length > 0) {
     selectedMetric = result.data.catalog[0];
@@ -74,5 +81,6 @@ export const load = (async ({ locals, params, parent, url }) => {
     aggregation,
     aggregationOptions: resolveMetricAggregationOptions(selectedMetric),
     metricsResult: result,
+    deploymentMarkers: markersResult.success ? markersResult.data.markers : [],
   };
 }) satisfies PageServerLoad;

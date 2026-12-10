@@ -25,6 +25,8 @@
     discardDashboardDraftCommand,
     touchDashboardDraftCommand,
   } from "$lib/api/dashboards.remote";
+  import { getDeploymentMarkersQuery } from "$lib/api/deployments.remote";
+  import type { DeploymentMarker } from "$lib/deployments/cluster-markers";
   import {
     dashboardDefinitionSchema,
     getDashboardDefinitionFingerprint,
@@ -62,6 +64,7 @@
     IconGauge,
     IconTerminal2,
     IconTypography,
+    IconRocket,
   } from "@tabler/icons-svelte";
   import PageContainer from "../../_components/page-container/page-container.svelte";
   import DashboardGrid from "../_components/dashboard-grid.svelte";
@@ -93,6 +96,27 @@
   let addPanelOpen = $state(false);
   let editorTab = $state("details");
   let refresh = $state(0);
+  let deploymentMarkers = $state<DeploymentMarker[]>([]);
+  let showDeploys = $state(true);
+
+  $effect(() => {
+    const preset = timeRange;
+    void refresh;
+    let active = true;
+    void getDeploymentMarkersQuery({
+      time: { kind: "preset", preset },
+    })
+      .run()
+      .then((res) => {
+        if (active && res.success) {
+          deploymentMarkers = res.data.markers;
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  });
   let history = $state<DashboardPanel[][]>([]);
   let future = $state<DashboardPanel[][]>([]);
   let savedDefinition = $state("");
@@ -562,6 +586,20 @@
   contentClass="overflow-hidden"
 >
   {#snippet actions()}
+    {#if deploymentMarkers.length > 0}
+      <Button
+        variant={showDeploys ? "secondary" : "outline"}
+        size="sm"
+        class="h-8 rounded-lg"
+        aria-pressed={showDeploys}
+        onclick={() => {
+          showDeploys = !showDeploys;
+        }}
+      >
+        <IconRocket data-slot="button-icon" />
+        Deploys ({deploymentMarkers.length})
+      </Button>
+    {/if}
     {#if editing}
       <span
         class="hidden text-xs text-muted-foreground @min-[56rem]/page-header:inline"
@@ -686,6 +724,8 @@
       {editing}
       {timeRange}
       {refresh}
+      deploymentMarkers={showDeploys ? deploymentMarkers : []}
+      appId={data.appId}
       {selectedId}
       onselect={select}
       onclear={() => {

@@ -82,6 +82,15 @@ const buildSlackMessage = (
   const evaluation = payload.evaluation as
     | { observedValue?: number | null }
     | undefined;
+  const recentDeployment = payload.recentDeployment as
+    | {
+        service?: string;
+        environment?: string;
+        version?: string;
+        author?: string | null;
+        url?: string;
+      }
+    | undefined;
 
   if (eventType === "destination.test") {
     return {
@@ -111,6 +120,29 @@ const buildSlackMessage = (
         `Metric: *${escapeSlackText(rule.metricName ?? "Unknown")}*`,
         `Observed: *${formatValue(evaluation?.observedValue)}*`,
         `Threshold: *${escapeSlackText(`${rule.comparator ?? "?"} ${formatValue(rule.threshold)}`)}* over ${rule.windowMinutes ?? "?"}m`,
+        ...(recentDeployment?.version
+          ? [
+              (() => {
+                const summary = [
+                  recentDeployment.service
+                    ? escapeSlackText(recentDeployment.service)
+                    : "",
+                  escapeSlackText(recentDeployment.version),
+                  recentDeployment.environment
+                    ? `(${escapeSlackText(recentDeployment.environment)})`
+                    : "",
+                  recentDeployment.author
+                    ? `by ${escapeSlackText(recentDeployment.author)}`
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+                return recentDeployment.url
+                  ? `Recent deployment: <${recentDeployment.url}|${summary}>`
+                  : `Recent deployment: ${summary}`;
+              })(),
+            ]
+          : []),
       ]
     : [
         `Expected every: *${formatDuration(heartbeat?.expectedEverySeconds ?? 0)}*`,

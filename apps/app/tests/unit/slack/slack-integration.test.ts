@@ -69,6 +69,41 @@ describe("Slack integration helpers", () => {
     expect(JSON.stringify(message)).not.toContain("must not appear");
   });
 
+  test("includes recent deployment context in alert notifications when present", () => {
+    const message = buildSlackMessage(
+      {
+        app: { id: "app_1", name: "Production" },
+        rule: {
+          name: "High error rate",
+          metricName: "$request.error_rate",
+          comparator: "gt",
+          threshold: 5,
+          windowMinutes: 5,
+        },
+        incident: {
+          id: "inc_1",
+          url: "https://app.orvo.sh/a/app_1/incidents/inc_1",
+        },
+        evaluation: { observedValue: 8.7 },
+        recentDeployment: {
+          id: "dep_1",
+          service: "checkout-api",
+          environment: "production",
+          version: "v2.14.3",
+          author: "Alex Rivera",
+          url: "https://app.orvo.sh/a/app_1/deployments/dep_1",
+        },
+      },
+      "alert.opened",
+      "ntds_1",
+    );
+
+    const serialized = JSON.stringify(message);
+    expect(serialized).toContain("Recent deployment:");
+    expect(serialized).toContain("checkout-api v2.14.3 (production) by Alex Rivera");
+    expect(serialized).toContain("https://app.orvo.sh/a/app_1/deployments/dep_1");
+  });
+
   test("reports Slack bot message failures to the delivery retry pipeline", async () => {
     const encryption = new Encryption({ secret: "test-secret" });
     vi.stubGlobal(

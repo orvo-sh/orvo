@@ -4,6 +4,7 @@ import {
   IconChartBar,
   IconFlame,
   IconLayoutGrid,
+  IconRocket,
   IconServer,
   IconSparkle,
   IconSphere2,
@@ -82,14 +83,19 @@ const generateAppNavigationGroups = (appId: string, dashboards: { id: string; na
           icon: IconServer,
         },
         {
-          href: `/a/${appId}/alerts`,
-          label: "Alerts",
-          icon: IconAlertTriangle,
-        },
-        {
           href: `/a/${appId}/heartbeats`,
           label: "Heartbeats",
           icon: IconActivityHeartbeat,
+        },
+        {
+          href: `/a/${appId}/deployments`,
+          label: "Deployments",
+          icon: IconRocket,
+        },
+        {
+          href: `/a/${appId}/alerts`,
+          label: "Alerts",
+          icon: IconAlertTriangle,
         },
       ],
     },

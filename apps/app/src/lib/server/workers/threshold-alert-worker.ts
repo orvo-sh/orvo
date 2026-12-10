@@ -5,12 +5,24 @@ import {
   alertRule,
   alertRuleDestination,
   app,
+  deployment,
   incident,
   notificationDelivery,
 } from "@repo/db/schema";
 import type { Logger } from "@repo/logger";
 import { genId } from "@repo/utils";
-import { and, asc, desc, eq, isNull, lt, lte, or } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  or,
+} from "drizzle-orm";
 import type { IncidentService } from "../services/incident";
 
 import { queryMetric } from "../services/metrics/metric-query";
@@ -275,6 +287,29 @@ class ThresholdAlertWorker extends BaseWorker {
         .where(eq(alertRule.id, rule.id));
 
       if (openedIncident.opened && destinations.length > 0) {
+        const recentWindowStart = new Date(now.getTime() - 2 * 60 * 60_000);
+        const recentDeployment =
+          (rule.scopeServicesInclude.length > 0
+            ? await tx.query.deployment.findFirst({
+                where: and(
+                  eq(deployment.appId, rule.appId),
+                  inArray(deployment.service, rule.scopeServicesInclude),
+                  gte(deployment.deployedAt, recentWindowStart),
+                  lte(deployment.deployedAt, now),
+                ),
+                orderBy: [desc(deployment.deployedAt), desc(deployment.id)],
+              })
+            : null) ??
+          (await tx.query.deployment.findFirst({
+            where: and(
+              eq(deployment.appId, rule.appId),
+              gte(deployment.deployedAt, recentWindowStart),
+              lte(deployment.deployedAt, now),
+            ),
+            orderBy: [desc(deployment.deployedAt), desc(deployment.id)],
+          })) ??
+          null;
+
         await tx
           .insert(notificationDelivery)
           .values(
@@ -292,6 +327,7 @@ class ThresholdAlertWorker extends BaseWorker {
               windowEndAt,
               destinations,
               now,
+              recentDeployment,
             ),
           );
       }
@@ -545,6 +581,7 @@ const buildPayload = (
   value: number | null,
   windowStartAt: Date,
   windowEndAt: Date,
+  recentDeployment?: typeof deployment.$inferSelect | null,
 ) => ({
   type: eventType,
   timestamp: new Date().toISOString(),
@@ -577,6 +614,20 @@ const buildPayload = (
     windowEndAt: windowEndAt.toISOString(),
     observedValue: value,
   },
+  ...(recentDeployment
+    ? {
+        recentDeployment: {
+          id: recentDeployment.id,
+          service: recentDeployment.service,
+          environment: recentDeployment.environment,
+          version: recentDeployment.version,
+          commitSha: recentDeployment.commitSha,
+          author: recentDeployment.author,
+          deployedAt: recentDeployment.deployedAt.toISOString(),
+          url: buildDeploymentUrl(appBaseUrl, rule.appId, recentDeployment.id),
+        },
+      }
+    : {}),
 });
 
 const buildDeliveryRows = (
@@ -593,6 +644,7 @@ const buildDeliveryRows = (
   windowEndAt: Date,
   destinations: AlertRuleDestinationRow[],
   now: Date,
+  recentDeployment?: typeof deployment.$inferSelect | null,
 ) =>
   destinations.map((destination) => ({
     id: genId("ntdl"),
@@ -614,6 +666,7 @@ const buildDeliveryRows = (
       value,
       windowStartAt,
       windowEndAt,
+      recentDeployment,
     ),
     status: "pending" as const,
     nextAttemptAt: now,
@@ -633,6 +686,15 @@ const buildIncidentUrl = (
 ) =>
   new URL(
     `/a/${encodeURIComponent(appId)}/incidents/${encodeURIComponent(incidentId)}`,
+    appBaseUrl,
+  ).toString();
+const buildDeploymentUrl = (
+  appBaseUrl: string,
+  appId: string,
+  deploymentId: string,
+) =>
+  new URL(
+    `/a/${encodeURIComponent(appId)}/deployments/${encodeURIComponent(deploymentId)}`,
     appBaseUrl,
   ).toString();
 

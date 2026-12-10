@@ -6,7 +6,10 @@
     ChartTooltip,
     type ChartConfig,
   } from "@repo/components/ui/chart";
+  import type { DeploymentMarker } from "$lib/deployments/cluster-markers";
   import { Area, AreaChart, LinearGradient, Spline } from "layerchart";
+  import DeploymentMarkersLines from "../../_components/deployment-markers-lines.svelte";
+  import DeploymentMarkersPins from "../../_components/deployment-markers-pins.svelte";
   import { formatMetricValue } from "../format";
   import type { MetricAggregation, MetricSeries } from "../types";
 
@@ -35,6 +38,8 @@
     unit = "",
     metricName = "",
     loading = false,
+    markers = [],
+    appId = "",
   }: {
     title?: string;
     description?: string;
@@ -43,6 +48,8 @@
     unit?: string;
     metricName?: string;
     loading?: boolean;
+    markers?: DeploymentMarker[];
+    appId?: string;
   } = $props();
 
   const displaySeries = $derived(series.slice(0, 8));
@@ -226,6 +233,26 @@
                   stroke={`var(--color-${s.key})`}
                 />
               {/each}
+              {#if markers.length > 0}
+                <DeploymentMarkersLines
+                  {markers}
+                  xScale={(value) => context.xScale(value)}
+                  width={context.width}
+                  height={context.height}
+                />
+              {/if}
+            {/snippet}
+            {#snippet aboveContext({ context })}
+              {#if markers.length > 0 && appId}
+                <DeploymentMarkersPins
+                  {markers}
+                  {appId}
+                  xScale={(value) => context.xScale(value)}
+                  width={context.width}
+                  height={context.height}
+                  padding={context.padding}
+                />
+              {/if}
             {/snippet}
 
             {#snippet tooltip()}

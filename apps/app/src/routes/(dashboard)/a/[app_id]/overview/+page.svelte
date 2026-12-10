@@ -3,7 +3,7 @@
   import { Button } from "@repo/components/ui/button";
   import * as Select from "@repo/components/ui/select";
   import { formatNumber } from "@repo/utils";
-  import { IconChartBar, IconRoute, IconTerminal2 } from "@tabler/icons-svelte";
+  import { IconChartBar, IconRocket, IconRoute, IconTerminal2 } from "@tabler/icons-svelte";
 
   import { page } from "$app/state";
   import PageContainer from "../_components/page-container/page-container.svelte";
@@ -18,6 +18,10 @@
 
   let time = $state(data.time);
   let loading = $state(false);
+  let showDeploys = $state(true);
+  const visibleMarkers = $derived(
+    showDeploys ? (data.deploymentMarkers ?? []) : [],
+  );
 
   const updateTime = async (nextTime: (typeof timeOptions)[number]) => {
     if (loading || time === nextTime) {
@@ -81,6 +85,20 @@
 
 <PageContainer title="Overview" contentClass="p-3">
   {#snippet actions()}
+    {#if (data.deploymentMarkers?.length ?? 0) > 0}
+      <Button
+        variant={showDeploys ? "secondary" : "outline"}
+        size="sm"
+        class="h-8.5 rounded-lg"
+        aria-pressed={showDeploys}
+        onclick={() => {
+          showDeploys = !showDeploys;
+        }}
+      >
+        <IconRocket data-slot="button-icon" />
+        Deploys ({data.deploymentMarkers.length})
+      </Button>
+    {/if}
     <Select.Root
       type="single"
       value={time}
@@ -159,6 +177,8 @@
         trend={errorRateTrend}
         yDomain={[0, null]}
         yFormat={(v) => `${v.toFixed(1)}%`}
+        markers={visibleMarkers}
+        appId={page.params.app_id ?? ""}
         {loading}
       />
       <ChartCard
@@ -170,6 +190,8 @@
         trend={latencyTrend}
         yFormat={(v) => `${Math.round(v)} ms`}
         yDomain={[0, null]}
+        markers={visibleMarkers}
+        appId={page.params.app_id ?? ""}
         {loading}
       />
     </section>

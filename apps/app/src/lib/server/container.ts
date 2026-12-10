@@ -10,6 +10,7 @@ import { AlertWebhookDestinationService } from "$lib/server/services/alert-webho
 import { AppService } from "$lib/server/services/app";
 import { AppSearchService } from "$lib/server/services/app-search";
 import { DashboardService } from "$lib/server/services/dashboard";
+import { DeploymentService } from "$lib/server/services/deployments";
 import { BillingService } from "$lib/server/services/billing";
 import { ChatService } from "$lib/server/services/chat";
 import { ChatUsageService } from "$lib/server/services/chat-usage";
@@ -153,6 +154,7 @@ const createServerContainer = (logger: Logger) => {
   });
   const logsService = new LogsService(clickhouse, logger);
   const tracesService = new TracesService(clickhouse, logger);
+  const deploymentsService = new DeploymentService(db, clickhouse, logger);
   const incidentService = new IncidentService(db, logger);
   const metricsService = new MetricsService(clickhouse, logger);
   const heartbeatService = new HeartbeatService(
@@ -234,6 +236,7 @@ const createServerContainer = (logger: Logger) => {
     model: scoutModel,
     usage: chatUsageService,
     dashboards: dashboardService,
+    deployments: deploymentsService,
     traces: tracesService,
     search: appSearchService,
   });
@@ -244,6 +247,7 @@ const createServerContainer = (logger: Logger) => {
     chatUsageService,
     {
       dashboardService,
+      deploymentsService,
       alertRuleService,
       appService,
       logsService,
@@ -281,6 +285,7 @@ const createServerContainer = (logger: Logger) => {
     mcpService,
     agentService,
     dashboardService,
+    deploymentsService,
     uploadService,
     scoutNavigationService,
     appSearchService,
@@ -326,6 +331,7 @@ const createWorkerContainer = (logger: Logger) => {
   });
   const logsService = new LogsService(clickhouse, logger);
   const tracesService = new TracesService(clickhouse, logger);
+  const deploymentsService = new DeploymentService(db, clickhouse, logger);
   const metricsService = new MetricsService(clickhouse, logger);
   const heartbeatService = new HeartbeatService(
     db,
@@ -352,6 +358,7 @@ const createWorkerContainer = (logger: Logger) => {
     chatUsageService,
     {
       dashboardService,
+      deploymentsService,
       alertRuleService,
       appService,
       logsService,
@@ -386,6 +393,7 @@ const createWorkerContainer = (logger: Logger) => {
     billingService,
     clickhouse,
     db,
+    deploymentsService,
     heartbeatService,
     incidentService,
     notificationDeliveryService,

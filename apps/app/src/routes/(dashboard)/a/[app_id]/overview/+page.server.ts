@@ -36,6 +36,7 @@ export const load = (async ({ url, locals, params, parent }) => {
     incidentsRes,
     serviceSummaryRes,
     serviceGraphRes,
+    deploymentMarkersRes,
   ] = await Promise.all([
     locals.container.logsService.getLogsTrend(
       { time: timeFilter },
@@ -75,6 +76,10 @@ export const load = (async ({ url, locals, params, parent }) => {
       { appId: params.app_id },
     ),
     locals.container.tracesService.getServiceGraph(
+      { time: timeFilter },
+      { appId: params.app_id },
+    ),
+    locals.container.deploymentsService.getDeploymentMarkers(
       { time: timeFilter },
       { appId: params.app_id },
     ),
@@ -149,6 +154,9 @@ export const load = (async ({ url, locals, params, parent }) => {
       !!currentApp.tracesFirstReceivedAt ||
       !!currentApp.metricsFirstReceivedAt,
     incidents: incidentsRes.data.incidents,
+    deploymentMarkers: deploymentMarkersRes.success
+      ? deploymentMarkersRes.data.markers
+      : [],
     servicesNeedingAttention,
     serviceGraph: serviceGraphRes.data,
   };

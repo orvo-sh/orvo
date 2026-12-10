@@ -1,0 +1,261 @@
+import { createCanAccessApp } from "$lib/server/services/app/methods/can-access-app";
+import { DeploymentService } from "$lib/server/services/deployments";
+import { getDb, getDbClient, type DB } from "@repo/db";
+import {
+  deployment,
+  member,
+  memberAppAccess,
+  user,
+} from "@repo/db/schema";
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { createApp, createOrganization } from "../../helpers/app-fixtures";
+import {
+  applyClickHouseMigrations,
+  getClickHouseTestClient,
+  startClickHouseContainer,
+  stopClickHouseContainer,
+} from "../../helpers/clickhouse";
+import { createTestLogger } from "../../helpers/logger";
+import {
+  applyPostgresMigrations,
+  startPostgresContainer,
+  stopPostgresContainer,
+} from "../../helpers/postgres";
+import { buildSpan, insertSpans } from "../../helpers/traces-fixtures";
+
+let pgContainer: Awaited<ReturnType<typeof startPostgresContainer>>;
+let chContainer: Awaited<ReturnType<typeof startClickHouseContainer>>;
+let db: DB;
+let clickhouse: ReturnType<typeof getClickHouseTestClient>;
+let service: DeploymentService;
+let organizationId: string;
+let appId: string;
+let otherAppId: string;
+
+beforeAll(async () => {
+  [pgContainer, chContainer] = await Promise.all([
+    startPostgresContainer(),
+    startClickHouseContainer(),
+  ]);
+  db = getDb(pgContainer.getConnectionUri());
+  clickhouse = getClickHouseTestClient(chContainer);
+  await Promise.all([
+    applyPostgresMigrations(db),
+    applyClickHouseMigrations(clickhouse),
+  ]);
+
+  service = new DeploymentService(
+    db,
+    clickhouse,
+    createTestLogger() as never,
+  );
+
+  organizationId = (await createOrganization(db)).id;
+  const otherOrgId = (await createOrganization(db)).id;
+  appId = (await createApp(db, { organizationId })).id;
+  otherAppId = (await createApp(db, { organizationId: otherOrgId })).id;
+
+  await db.insert(user).values([
+    { id: "usr_all", name: "All", email: "all@deployments.test" },
+    { id: "usr_limited", name: "Limited", email: "limited@deployments.test" },
+  ]);
+  await db.insert(member).values([
+    {
+      id: "mem_all",
+      organizationId,
+      userId: "usr_all",
+      role: "member",
+      createdAt: new Date(),
+      appAccessMode: "all",
+    },
+    {
+      id: "mem_limited",
+      organizationId,
+      userId: "usr_limited",
+      role: "member",
+      createdAt: new Date(),
+      appAccessMode: "selected",
+    },
+  ]);
+
+  const deployTime = new Date(Date.now() - 2 * 60 * 60 * 1000);
+
+  await db.insert(deployment).values([
+    {
+      id: "dep_target",
+      appId,
+      idempotencyKey: "explicit:1",
+      service: "checkout-api",
+      environment: "production",
+      version: "v2.14.3",
+      commitSha: "9f82c1a4",
+      commitMessage: "feat: tighten pool timeout",
+      repositoryUrl: "https://github.com/acme/checkout",
+      author: "Alex Rivera",
+      status: "success",
+      deployedAt: deployTime,
+    },
+    {
+      id: "dep_failed",
+      appId,
+      idempotencyKey: "explicit:2",
+      service: "payments-api",
+      environment: "staging",
+      version: "v1.2.0",
+      status: "failed",
+      deployedAt: new Date(deployTime.getTime() - 2 * 60 * 60 * 1000),
+    },
+    {
+      id: "dep_other_org",
+      appId: otherAppId,
+      idempotencyKey: "explicit:3",
+      service: "checkout-api",
+      environment: "production",
+      version: "v9.9.9",
+      status: "success",
+      deployedAt: deployTime,
+    },
+  ]);
+
+  // Seed SERVER spans (kind = 2) before and after deployTime
+  const buildServerSpan = ({
+    id,
+    startTime,
+    durationNs,
+    statusCode,
+  }: {
+    id: string;
+    startTime: Date;
+    durationNs: number;
+    statusCode: number;
+  }) => ({
+    ...buildSpan({
+      appId,
+      traceId: `trace_${id}`,
+      spanId: `span_${id}`,
+      name: "POST /v1/checkout",
+      startTime,
+      service: "checkout-api",
+    }),
+    deployment_environment: "production",
+    kind: 2,
+    status_code: statusCode,
+    duration_ns: durationNs,
+  });
+
+  await insertSpans(clickhouse, [
+    buildServerSpan({
+      id: "b1",
+      startTime: new Date(deployTime.getTime() - 40 * 60 * 1000),
+      durationNs: 100_000_000,
+      statusCode: 1,
+    }),
+    buildServerSpan({
+      id: "b2",
+      startTime: new Date(deployTime.getTime() - 20 * 60 * 1000),
+      durationNs: 100_000_000,
+      statusCode: 1,
+    }),
+    buildServerSpan({
+      id: "a1",
+      startTime: new Date(deployTime.getTime() + 15 * 60 * 1000),
+      durationNs: 400_000_000,
+      statusCode: 2,
+    }),
+    buildServerSpan({
+      id: "a2",
+      startTime: new Date(deployTime.getTime() + 30 * 60 * 1000),
+      durationNs: 200_000_000,
+      statusCode: 1,
+    }),
+  ]);
+});
+
+afterAll(async () => {
+  await Promise.all([
+    pgContainer
+      ? getDbClient(pgContainer.getConnectionUri())
+          .end()
+          .then(() => stopPostgresContainer(pgContainer))
+      : Promise.resolve(),
+    chContainer ? stopClickHouseContainer(chContainer) : Promise.resolve(),
+  ]);
+});
+
+test("lists, filters, and enforces tenant & app-access isolation for deployments", async () => {
+  const canAccess = createCanAccessApp(db);
+  expect(await canAccess({ appId, organizationId, userId: "usr_all" })).toBe(
+    true,
+  );
+  expect(
+    await canAccess({ appId, organizationId, userId: "usr_limited" }),
+  ).toBe(false);
+  expect(
+    await canAccess({ appId: otherAppId, organizationId, userId: "usr_all" }),
+  ).toBe(false);
+
+  await db
+    .insert(memberAppAccess)
+    .values({ memberId: "mem_limited", appId });
+  expect(
+    await canAccess({ appId, organizationId, userId: "usr_limited" }),
+  ).toBe(true);
+
+  const listAll = await service.listDeployments({}, { appId });
+  expect(listAll.success).toBe(true);
+  if (!listAll.success) return;
+  expect(listAll.data.total).toBe(2);
+  expect(listAll.data.statusCounts).toMatchObject({
+    all: 2,
+    success: 1,
+    failed: 1,
+  });
+
+  const filtered = await service.listDeployments(
+    { service: "checkout-api", environment: "production", status: "success" },
+    { appId },
+  );
+  expect(filtered.success).toBe(true);
+  if (!filtered.success) return;
+  expect(filtered.data.deployments).toHaveLength(1);
+  expect(filtered.data.deployments[0].id).toBe("dep_target");
+
+  const crossTenantRead = await service.getDeployment(
+    { id: "dep_other_org" },
+    { appId },
+  );
+  expect(crossTenantRead).toMatchObject({
+    success: false,
+    error: "Deployment not found.",
+  });
+});
+
+test("computes on-demand before/after ClickHouse comparison and recent deployments", async () => {
+  const comparison = await service.getDeploymentComparison(
+    { id: "dep_target", window: "1h" },
+    { appId },
+  );
+  expect(comparison.success).toBe(true);
+  if (!comparison.success) return;
+
+  expect(comparison.data.matchedEnvironment).toBe(true);
+  expect(comparison.data.beforePoints).toBe(2);
+  expect(comparison.data.afterPoints).toBe(2);
+  expect(comparison.data.errorRate.before).toBe(0);
+  expect(comparison.data.errorRate.after).toBeCloseTo(50, 1);
+  expect(comparison.data.latencyMs.p95Before).toBeCloseTo(100, 0);
+  expect(comparison.data.latencyMs.p95After).toBeGreaterThan(300);
+
+  const recent = await service.getRecentDeployments(
+    {
+      before: new Date(deployTime.getTime() + 30 * 60 * 1000),
+      windowMinutes: 120,
+      services: ["checkout-api"],
+    },
+    { appId },
+  );
+  expect(recent.success).toBe(true);
+  if (!recent.success) return;
+  expect(recent.data.matchedService).toBe(true);
+  expect(recent.data.deployments[0]?.id).toBe("dep_target");
+});

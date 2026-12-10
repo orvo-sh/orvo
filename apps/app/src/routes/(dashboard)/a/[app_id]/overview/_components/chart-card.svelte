@@ -2,8 +2,11 @@
   import { cn } from "@repo/components";
   import * as Card from "@repo/components/ui/card";
   import { ChartContainer, ChartTooltip } from "@repo/components/ui/chart";
+  import type { DeploymentMarker } from "$lib/deployments/cluster-markers";
   import { IconTrendingDown, IconTrendingUp } from "@tabler/icons-svelte";
   import { Area, AreaChart, LinearGradient, Spline } from "layerchart";
+  import DeploymentMarkersLines from "../../_components/deployment-markers-lines.svelte";
+  import DeploymentMarkersPins from "../../_components/deployment-markers-pins.svelte";
 
   const uid = $props.id();
 
@@ -18,6 +21,9 @@
     loading,
     summaryValue,
     trend,
+    markers = [],
+    appId = "",
+    highlightDeploymentId = null,
   }: {
     title: string;
     data: { timestamp: Date; value: number }[];
@@ -30,6 +36,9 @@
 
     summaryValue: number | null;
     trend?: { change: number; reverse?: boolean };
+    markers?: DeploymentMarker[];
+    appId?: string;
+    highlightDeploymentId?: string | null;
   } = $props();
 </script>
 
@@ -160,6 +169,28 @@
                 stroke="var(--color-value)"
               />
             {/each}
+            {#if markers.length > 0}
+              <DeploymentMarkersLines
+                {markers}
+                xScale={(value) => context.xScale(value)}
+                width={context.width}
+                height={context.height}
+                {highlightDeploymentId}
+              />
+            {/if}
+          {/snippet}
+          {#snippet aboveContext({ context })}
+            {#if markers.length > 0 && appId}
+              <DeploymentMarkersPins
+                {markers}
+                {appId}
+                xScale={(value) => context.xScale(value)}
+                width={context.width}
+                height={context.height}
+                padding={context.padding}
+                {highlightDeploymentId}
+              />
+            {/if}
           {/snippet}
           {#snippet tooltip()}
             {#snippet tooltipFormatter({ value }: { value: unknown })}
