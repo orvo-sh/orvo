@@ -12,6 +12,11 @@ const navigationPages = [
     label: "Heartbeats",
     aliases: ["heartbeat monitors", "uptime monitors"],
   },
+  {
+    path: "deployments",
+    label: "Deployments",
+    aliases: ["releases", "deploys", "rollouts", "release history"],
+  },
   { path: "incidents", label: "Incidents", aliases: [] },
   { path: "chat", label: "Scout", aliases: ["chat", "scout chats"] },
   {
@@ -80,6 +85,8 @@ const scoutSuggestions = [
   "Show checkout traces from the last 30 minutes",
   "Show the slowest traces from this morning",
   "Open the latest trace",
+  "Open the latest deployment",
+  "Failed production deployments this week",
   "Open the Checkout dashboard",
   "Take me to notification destinations",
   "Where do I manage ingestion keys?",

@@ -12,6 +12,7 @@
     IconNetwork,
     IconPencil,
     IconPlus,
+    IconRocket,
     IconSearch,
     IconSettings,
     IconTerminal2,
@@ -127,6 +128,8 @@
           get_incident: "Read incident details",
           list_heartbeat_monitors: "Checked heartbeats",
           get_heartbeat_monitor: "Read heartbeat details",
+          list_deployments: "Checked deployments",
+          get_deployment_impact: "Analyzed deployment impact",
           get_app_overview: "Read app activity",
         } as Record<string, string>
       )[toolName] ??
@@ -164,6 +167,8 @@
         get_alert_rule: IconAlertTriangle,
         list_heartbeat_monitors: IconHeartbeat,
         get_heartbeat_monitor: IconHeartbeat,
+        list_deployments: IconRocket,
+        get_deployment_impact: IconRocket,
         update_app: IconPencil,
         create_alert_rule: IconPlus,
         update_alert_rule: IconPencil,

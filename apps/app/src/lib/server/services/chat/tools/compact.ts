@@ -470,6 +470,93 @@ const compactToolOutput = (toolName: string, value: unknown) => {
     case "list_alert_rules":
     case "get_alert_rule":
       return compactValue(value, { maxDepth: 6, maxEntries: 25 });
+    case "list_deployments": {
+      const deployments = Array.isArray(data?.deployments)
+        ? data.deployments
+        : [];
+      return {
+        data: {
+          total: data?.total,
+          deployments: deployments.slice(0, 25).map((item) => {
+            const dep = asRecord(item);
+            if (!dep) return null;
+            return defined({
+              id: dep.id,
+              service: dep.service,
+              environment: dep.environment,
+              version: dep.version,
+              status: dep.status,
+              commitSha: dep.commitSha,
+              commitMessage: truncate(dep.commitMessage, 240),
+              author: dep.author,
+              deployedAt: dep.deployedAt,
+              commitUrl: dep.commitUrl,
+            });
+          }),
+        },
+      };
+    }
+    case "get_deployment_impact": {
+      const dep = asRecord(data?.deployment);
+      const comparison = asRecord(data?.comparison);
+      const relatedIncidents = Array.isArray(data?.relatedIncidents)
+        ? data.relatedIncidents
+        : [];
+      const errorRate = asRecord(comparison?.errorRate);
+      const latencyMs = asRecord(comparison?.latencyMs);
+      const throughput = asRecord(comparison?.throughputPerMin);
+      return {
+        data: defined({
+          deployment: dep
+            ? defined({
+                id: dep.id,
+                service: dep.service,
+                environment: dep.environment,
+                version: dep.version,
+                status: dep.status,
+                commitSha: dep.commitSha,
+                commitMessage: truncate(dep.commitMessage, 400),
+                author: dep.author,
+                deployedAt: dep.deployedAt,
+                commitUrl: dep.commitUrl,
+              })
+            : undefined,
+          comparison: comparison
+            ? defined({
+                window: comparison.window,
+                matchedEnvironment: comparison.matchedEnvironment,
+                isPartialWindow: comparison.isPartialWindow,
+                effectiveWindowSeconds: comparison.effectiveWindowSeconds,
+                beforePoints: comparison.beforePoints,
+                afterPoints: comparison.afterPoints,
+                errorRate: errorRate
+                  ? defined({
+                      before: errorRate.before,
+                      after: errorRate.after,
+                    })
+                  : undefined,
+                latencyMs: latencyMs
+                  ? defined({
+                      p95Before: latencyMs.p95Before,
+                      p95After: latencyMs.p95After,
+                      p50Before: latencyMs.p50Before,
+                      p50After: latencyMs.p50After,
+                    })
+                  : undefined,
+                throughputPerMin: throughput
+                  ? defined({
+                      before: throughput.before,
+                      after: throughput.after,
+                    })
+                  : undefined,
+              })
+            : undefined,
+          relatedIncidents: relatedIncidents
+            .slice(0, 5)
+            .map((item) => compactIncident(item)),
+        }),
+      };
+    }
     case "get_app_overview":
       return compactValue(value, { maxDepth: 5, maxEntries: 20 });
     default:

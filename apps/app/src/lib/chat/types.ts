@@ -9,7 +9,8 @@ type ChatContextDescriptor = {
     | "incident"
     | "heartbeat"
     | "alert_rule"
-    | "dashboard";
+    | "dashboard"
+    | "deployment";
   resourceId: string;
   label: string;
   metadata?: Record<string, string | number | boolean | null>;

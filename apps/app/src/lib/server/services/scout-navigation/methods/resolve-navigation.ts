@@ -3,6 +3,7 @@ import { PLANS } from "$lib/constants";
 import { timeFilterSchema } from "$lib/core/time-filter";
 import type { AppSearchService } from "../../app-search";
 import type { DashboardService } from "../../dashboard";
+import type { DeploymentService } from "../../deployments";
 import type { TracesService } from "../../traces";
 import type { DB } from "@repo/db";
 import { organizationUsage, scoutNavigation } from "@repo/db/schema";
@@ -15,6 +16,7 @@ import { calculateChatCredits, type ChatUsageService } from "../../chat-usage";
 import { logSearchBaseAttributes } from "../../logs/methods/shared";
 import { traceSearchBaseAttributes } from "../../traces/shared";
 import {
+  deploymentSearchBaseAttributes,
   navigationOutputSchema,
   resolveScoutNavigationSchema,
   scoutPages,
@@ -29,6 +31,7 @@ const createResolveNavigation =
     model,
     usage,
     dashboards,
+    deployments,
     traces,
     search,
   }: {
@@ -37,6 +40,7 @@ const createResolveNavigation =
     model: LanguageModel | null;
     usage: ChatUsageService;
     dashboards?: Pick<DashboardService, "getDashboards">;
+    deployments?: Pick<DeploymentService, "listDeployments">;
     traces?: Pick<TracesService, "getTraces">;
     search?: Pick<AppSearchService, "searchApp">;
   }) =>
@@ -107,19 +111,20 @@ const createResolveNavigation =
         abortSignal: AbortSignal.timeout(12_000),
         system: [
           "Resolve one read-only navigation request in Orvo's current app.",
-          "Choose selection page for standalone pages, named for individual saved resources (extract a name), latest for the newest matching trace, or current to preserve filters and change the time on the current view.",
-          `Named destinations: ${scoutRecordRoutes.map(({ path }) => path).join(", ")}. Only traces support latest. For named traces use the actual name or ID as name; use filters for additional conditions.`,
+          "Choose selection page for standalone pages, named for individual saved resources (extract a name), latest for the newest matching trace or deployment, or current to preserve filters and change the time on the current view.",
+          `Named destinations: ${scoutRecordRoutes.map(({ path }) => path).join(", ")}. Only traces and deployments support latest. For named traces or deployments use the actual name, version, or ID as name; use filters for additional conditions.`,
           "For a failed trace use trace.status eq error. For a trace detail without an explicit time range, Orvo searches the retained history.",
           "For current, provide only a new time range or sort; leave filters empty. The existing URL state is preserved.",
           "Use only the listed destination paths. Never output a URL. If the user requests an unsupported action, a different app, or an ambiguous destination, return a short clarification question.",
-          "Only Logs and Traces support filters and time ranges here. Preserve every requested condition and ask for clarification when one cannot be translated. Never guess a service name, attribute, or filter value.",
-          "Use status for log severity (e.g. error), message for log text, service and environment for log labels, and service.name and deployment.environment on Traces. For trace.duration use a value with units, e.g. 500ms. For slowest traces, use duration_desc.",
+          "Logs, Traces, and Deployments support filters and time ranges here. Preserve every requested condition and ask for clarification when one cannot be translated. Never guess a service name, attribute, or filter value.",
+          "Use status for log severity (e.g. error), message for log text, service and environment for log labels, service.name and deployment.environment on Traces, and service, environment, status (in_progress, success, failed, rolled_back) with eq on Deployments. For trace.duration use a value with units, e.g. 500ms. For slowest traces, use duration_desc.",
           "Last week is the previous Monday through Sunday; last_7_days is a rolling week. Use yesterday for the previous calendar day and since_yesterday for yesterday at midnight through now. For explicit dates, produce ISO 8601 timestamps with offsets in the user's time zone.",
           `Local time: ${new Intl.DateTimeFormat("en-GB", { timeZone, dateStyle: "full", timeStyle: "long" }).format(now)}. Time zone: ${timeZone}.`,
           `Destinations: ${scoutPages.map(({ path, label, aliases }) => `${path} (${[label, ...aliases].join(", ")})`).join("; ")}.`,
           `Current page: ${current?.pathname.slice(`/a/${appId}/`.length) ?? "unknown"}.`,
           `Log filter fields: ${logSearchBaseAttributes.map(({ key }) => key).join(", ")}.`,
           `Trace filter fields: ${traceSearchBaseAttributes.map(({ key }) => key).join(", ")}.`,
+          `Deployment filter fields: ${deploymentSearchBaseAttributes.map(({ key }) => key).join(", ")}.`,
         ].join("\n"),
         prompt: text,
       });
@@ -208,6 +213,73 @@ const createResolveNavigation =
         }));
         if (!matches.length)
           return err("No traces matched in that time range.");
+        href = matches[0].href;
+        if (matches.length > 1) choices = matches;
+      } else if (
+        recordRoute?.strategy === "deployment" &&
+        (output.selection === "latest" || output.selection === "named")
+      ) {
+        if (!deployments) return err("Scout deployment lookup is unavailable.");
+        const params = new URL(href, "https://app.invalid").searchParams;
+        const time = params.has("start")
+          ? timeFilterSchema.parse({
+              kind: "range",
+              start: params.get("start"),
+              end: params.get("end"),
+            })
+          : params.has("preset")
+            ? timeFilterSchema.parse({
+                kind: "preset",
+                preset: params.get("preset"),
+              })
+            : undefined;
+        const service = params.get("service") || undefined;
+        const environment = params.get("environment") || undefined;
+        const rawStatus = params.get("status") || undefined;
+        const status =
+          rawStatus === "in_progress" ||
+          rawStatus === "success" ||
+          rawStatus === "failed" ||
+          rawStatus === "rolled_back"
+            ? rawStatus
+            : undefined;
+        const name = output.name?.trim();
+        if (output.selection === "named" && !name) {
+          return err("Which deployment should Scout open?");
+        }
+        const found = await deployments.listDeployments(
+          {
+            page: 1,
+            pageSize: output.selection === "latest" ? 1 : 25,
+            service,
+            environment,
+            status,
+            time,
+          },
+          { appId },
+        );
+        if (!found.success) return err(found.error);
+        let rows = found.data.deployments;
+        if (output.selection === "named" && name) {
+          const query = name.toLowerCase();
+          rows = rows.filter((dep) =>
+            [dep.id, dep.version, dep.service, dep.commitSha ?? "", dep.author ?? ""]
+              .some((field) => field.toLowerCase().includes(query)),
+          );
+          const exact = rows.filter(
+            (dep) =>
+              dep.version.toLowerCase() === query ||
+              dep.id.toLowerCase() === query,
+          );
+          if (exact.length) rows = exact;
+        }
+        const matches = rows.slice(0, 5).map((dep) => ({
+          label: `${dep.version} · ${dep.service} (${dep.environment})`,
+          href: `/a/${appId}/deployments/${encodeURIComponent(dep.id)}`,
+        }));
+        if (!matches.length) {
+          return err("No matching deployments were found.");
+        }
         href = matches[0].href;
         if (matches.length > 1) choices = matches;
       } else if (output.selection === "named") {

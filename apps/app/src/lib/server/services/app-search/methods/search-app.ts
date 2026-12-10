@@ -4,6 +4,7 @@ import {
   agentInstallation,
   alertRule,
   chat,
+  deployment,
   heartbeatMonitor,
   incident,
 } from "@repo/db/schema";
@@ -41,7 +42,7 @@ const createSearchApp =
     const limit = 8;
 
     try {
-      const [hosts, alerts, heartbeats, incidents, chats, metrics] =
+      const [hosts, alerts, heartbeats, deployments, incidents, chats, metrics] =
         await Promise.all([
           db.query.agentInstallation.findMany({
             columns: { id: true, displayName: true, hostName: true },
@@ -82,6 +83,29 @@ const createSearchApp =
             ],
             limit,
           }),
+          db.query.deployment.findMany({
+            columns: {
+              id: true,
+              version: true,
+              service: true,
+              environment: true,
+            },
+            where: and(
+              eq(deployment.appId, appId),
+              or(
+                matches(deployment.version),
+                matches(deployment.service),
+                matches(deployment.commitSha),
+                matches(deployment.author),
+                matches(deployment.commitMessage),
+              ),
+            ),
+            orderBy: [
+              exactFirst(deployment.version),
+              desc(deployment.deployedAt),
+            ],
+            limit,
+          }),
           db.query.incident.findMany({
             columns: { id: true, title: true },
             where: and(eq(incident.appId, appId), matches(incident.title)),
@@ -116,6 +140,15 @@ const createSearchApp =
           },
           { route: "alerts", label: "Alert rules", items: alerts },
           { route: "heartbeats", label: "Heartbeats", items: heartbeats },
+          {
+            route: "deployments",
+            label: "Deployments",
+            items: deployments.map(({ id, version, service, environment }) => ({
+              id,
+              name: version,
+              detail: `${service} · ${environment}`,
+            })),
+          },
           {
             route: "incidents",
             label: "Incidents",

@@ -10,7 +10,10 @@ import { err, ok } from "@repo/utils";
 import { z } from "zod";
 import { logSearchBaseAttributes } from "../../logs/methods/shared";
 import { traceSearchBaseAttributes } from "../../traces/shared";
-import { navigationOutputSchema } from "../schema";
+import {
+  deploymentSearchBaseAttributes,
+  navigationOutputSchema,
+} from "../schema";
 
 const getCurrentView = (href: string | undefined, appId: string) => {
   if (!href?.startsWith(`/a/${appId}/`)) return undefined;
@@ -42,17 +45,23 @@ const buildDestination = (
   if (
     output.selection === "current" &&
     destination !== "logs" &&
-    destination !== "traces"
+    destination !== "traces" &&
+    destination !== "deployments"
   ) {
-    return err("Scout can update the current view on Logs and Traces.");
+    return err(
+      "Scout can update the current view on Logs, Traces, and Deployments.",
+    );
   }
-  const canFilter = destination === "logs" || destination === "traces";
+  const canFilter =
+    destination === "logs" ||
+    destination === "traces" ||
+    destination === "deployments";
   if (
     !canFilter &&
     (period !== "none" || filters.length || sort !== "default")
   ) {
     return err(
-      "Scout can apply filters and time ranges on Logs and Traces. Which view should it open?",
+      "Scout can apply filters and time ranges on Logs, Traces, and Deployments. Which view should it open?",
     );
   }
   if (destination !== "traces" && sort.startsWith("duration")) {
@@ -70,7 +79,9 @@ const buildDestination = (
   const attributes =
     destination === "logs"
       ? logSearchBaseAttributes
-      : traceSearchBaseAttributes;
+      : destination === "deployments"
+        ? deploymentSearchBaseAttributes
+        : traceSearchBaseAttributes;
   if (filters.length > 8) return err("Try asking for fewer filters.");
   for (const filter of filters) {
     const definition = attributes.find(({ key }) => key === filter.attribute);
@@ -82,6 +93,11 @@ const buildDestination = (
       filter.value.length > 256 ||
       (filter.attribute === "trace.status" &&
         !["ok", "error"].includes(filter.value.toLowerCase())) ||
+      (destination === "deployments" &&
+        filter.attribute === "status" &&
+        !["in_progress", "success", "failed", "rolled_back"].includes(
+          filter.value.toLowerCase(),
+        )) ||
       (definition.type === "duration" &&
         !/^\d+(?:\.\d+)?\s*(?:ns|us|µs|ms|s|m|h)$/.test(filter.value)) ||
       (definition.type === "number" && !/^\d+$/.test(filter.value))
@@ -90,10 +106,19 @@ const buildDestination = (
         "Scout couldn’t apply one of those filters. Try specifying the field and value.",
       );
     }
-    params.append("filter", JSON.stringify(filter));
+    if (destination === "deployments") {
+      params.set(
+        filter.attribute,
+        filter.attribute === "status"
+          ? filter.value.trim().toLowerCase()
+          : filter.value.trim(),
+      );
+    } else {
+      params.append("filter", JSON.stringify(filter));
+    }
   }
 
-  if (sort !== "default") {
+  if (sort !== "default" && destination !== "deployments") {
     params.set(
       "sort",
       sort.startsWith("duration")

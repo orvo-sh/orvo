@@ -1,5 +1,6 @@
 import { Instrument } from "$lib/instrumentation";
 import type { DashboardService } from "$lib/server/services/dashboard";
+import type { DeploymentService } from "$lib/server/services/deployments";
 import type { AlertRuleService } from "$lib/server/services/alert-rule";
 import type { AppService } from "$lib/server/services/app";
 import type { NotificationDestinationService } from "$lib/server/services/notification-destination";
@@ -42,6 +43,7 @@ class ChatService {
     chatUsageService: ChatUsageService,
     toolServices: {
       dashboardService: DashboardService;
+      deploymentsService: DeploymentService;
       alertRuleService: AlertRuleService;
       appService: AppService;
       logsService: LogsService;

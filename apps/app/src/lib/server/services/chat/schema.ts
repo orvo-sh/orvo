@@ -11,6 +11,7 @@ const chatContextKindSchema = z.enum([
   "heartbeat",
   "alert_rule",
   "dashboard",
+  "deployment",
 ]);
 
 const chatContextInputSchema = z.object({

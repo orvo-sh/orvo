@@ -34,6 +34,11 @@ const scoutRecordRoutes = [
     strategy: "dashboard",
   },
   {
+    path: "deployments",
+    route: "deployments/[deployment_id]",
+    strategy: "deployment",
+  },
+  {
     path: "heartbeats",
     route: "heartbeats/[heartbeat_monitor_id]",
     strategy: "search",
@@ -42,6 +47,12 @@ const scoutRecordRoutes = [
   { path: "incidents", route: "incidents/[incident_id]", strategy: "search" },
   { path: "metrics", route: "metrics/[metric_name]", strategy: "search" },
   { path: "traces", route: "traces/[trace_id]", strategy: "trace" },
+] as const;
+
+const deploymentSearchBaseAttributes = [
+  { key: "service", type: "string", availableOperators: ["eq"] as const },
+  { key: "environment", type: "string", availableOperators: ["eq"] as const },
+  { key: "status", type: "enum", availableOperators: ["eq"] as const },
 ] as const;
 
 const navigationOutputSchema = z.object({
@@ -87,6 +98,7 @@ const navigationOutputSchema = z.object({
 
 export {
   completeScoutNavigationSchema,
+  deploymentSearchBaseAttributes,
   navigationOutputSchema,
   scoutPages,
   scoutRecordRoutes,

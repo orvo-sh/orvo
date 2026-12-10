@@ -64,6 +64,20 @@
     );
   };
 
+  const openDeployment = async (href: string) => {
+    const deploymentId = href.slice("orvo://deployment/".length);
+    if (!deploymentId) return;
+    await goto(
+      resolve(
+        `/(dashboard)/a/[app_id]/deployments/[deployment_id]?chat=${encodeURIComponent(chatId)}&chat_message=${encodeURIComponent(messageId)}`,
+        {
+          app_id: chat.appId,
+          deployment_id: deploymentId,
+        },
+      ),
+    );
+  };
+
   const openExternal = (href: string) => {
     window.open(href, "_blank", "noopener,noreferrer");
   };
@@ -81,6 +95,14 @@
       type="button"
       class="font-medium text-primary underline decoration-primary/35 underline-offset-3 transition-colors hover:decoration-primary"
       onclick={() => openTrace(token.href)}
+    >
+      {@render children()}
+    </button>
+  {:else if token.href.startsWith("orvo://deployment/")}
+    <button
+      type="button"
+      class="font-medium text-primary underline decoration-primary/35 underline-offset-3 transition-colors hover:decoration-primary"
+      onclick={() => openDeployment(token.href)}
     >
       {@render children()}
     </button>

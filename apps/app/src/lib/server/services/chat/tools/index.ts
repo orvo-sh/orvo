@@ -3,6 +3,11 @@ import {
   dashboardIdInputSchema,
   dashboardPanelDataInputSchema,
 } from "$lib/server/services/dashboard";
+import type { DeploymentService } from "$lib/server/services/deployments";
+import {
+  deploymentComparisonWindowSchema,
+  deploymentStatusSchema,
+} from "$lib/server/services/deployments";
 import type { AlertRuleService } from "$lib/server/services/alert-rule";
 import {
   createAlertRuleInputSchema,
@@ -75,6 +80,7 @@ const result = (
 const createChatTools = (
   dependencies: {
     dashboardService: DashboardService;
+    deploymentsService: DeploymentService;
     alertRuleService: AlertRuleService;
     appService: AppService;
     logsService: LogsService;
@@ -319,6 +325,63 @@ const createChatTools = (
           "get_incident",
           await dependencies.incidentService.getIncidentDetail(id, context),
         ),
+    }),
+    list_deployments: tool({
+      description:
+        "List recent deployments in the current app, optionally filtered by time, service, environment, or status. Use to check whether a release occurred near an anomaly, without treating timing alone as proof of causation.",
+      inputSchema: z.object({
+        intent: intentSchema,
+        time: timeFilterSchema.optional().default({
+          kind: "preset",
+          preset: "last_24_hours",
+        }),
+        service: z.string().trim().min(1).optional(),
+        environment: z.string().trim().min(1).optional(),
+        status: deploymentStatusSchema.optional(),
+        limit: z.number().int().min(1).max(25).default(10),
+      }),
+      execute: async ({ time, service, environment, status, limit }) =>
+        toolResult(
+          "list_deployments",
+          await dependencies.deploymentsService.listDeployments(
+            { page: 1, pageSize: limit, time, service, environment, status },
+            context,
+          ),
+        ),
+    }),
+    get_deployment_impact: tool({
+      description:
+        "Load metadata, related incidents, and on-demand before/after error rate, latency, and throughput comparisons for a specific deployment.",
+      inputSchema: z.object({
+        intent: intentSchema,
+        deploymentId: z.string().trim().min(1),
+        window: deploymentComparisonWindowSchema.optional().default("1h"),
+      }),
+      execute: async ({ deploymentId, window }) => {
+        const [detailRes, comparisonRes] = await Promise.all([
+          dependencies.deploymentsService.getDeployment(
+            { id: deploymentId },
+            context,
+          ),
+          dependencies.deploymentsService.getDeploymentComparison(
+            { id: deploymentId, window },
+            context,
+          ),
+        ]);
+        if (!detailRes.success) {
+          return toolResult("get_deployment_impact", detailRes);
+        }
+        return toolResult("get_deployment_impact", {
+          success: true,
+          data: {
+            deployment: detailRes.data.deployment,
+            relatedIncidents: detailRes.data.relatedIncidents,
+            comparison: comparisonRes.success
+              ? comparisonRes.data
+              : { error: comparisonRes.error },
+          },
+        });
+      },
     }),
     list_notification_destinations: tool({
       description:
