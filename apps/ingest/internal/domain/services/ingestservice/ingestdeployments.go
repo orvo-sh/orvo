@@ -139,15 +139,6 @@ func (service *service) IngestDeployment(
 		return nil, errs.ErrInternal
 	}
 
-	service.logger.InfoContext(ctx, "IngestDeployment: recorded deployment",
-		slog.String("app_id", row.AppID),
-		slog.String("deployment_id", row.ID),
-		slog.String("service", row.Service),
-		slog.String("environment", row.Environment),
-		slog.String("status", string(row.Status)),
-		slog.Bool("created", row.Created),
-	)
-
 	return &IngestDeploymentResult{
 		ID:          row.ID,
 		Service:     row.Service,
