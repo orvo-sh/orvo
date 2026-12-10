@@ -267,6 +267,20 @@
       "when": 1796484401453,
       "tag": "0037_billing_grace_and_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796909321079,
+      "tag": "0038_lowly_jean_grey",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796910258715,
+      "tag": "0039_ambitious_wild_pack",
+      "breakpoints": true
     }
   ]
 }

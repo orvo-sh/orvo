@@ -23,7 +23,8 @@ const chatContextKind = pgEnum('chat_context_kind', [
   'incident',
   'heartbeat',
   'alert_rule',
-  'dashboard'
+  'dashboard',
+  'deployment'
 ]);
 const chatMessageRole = pgEnum('chat_message_role', ['system', 'user', 'assistant']);
 

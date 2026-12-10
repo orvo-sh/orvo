@@ -26,6 +26,7 @@ type Querier interface {
 	ResolveOpenHeartbeatIncident(ctx context.Context, arg ResolveOpenHeartbeatIncidentParams) (string, error)
 	TouchIngestionKeyLastUsed(ctx context.Context, id string) error
 	UpdateOrganizationUsage(ctx context.Context, arg UpdateOrganizationUsageParams) error
+	UpsertDeployment(ctx context.Context, arg UpsertDeploymentParams) (UpsertDeploymentRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

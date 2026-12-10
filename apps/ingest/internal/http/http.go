@@ -42,6 +42,7 @@ func New(
 	mux.Handle("/v1/logs", otelhttp.WithRouteTag("/v1/logs", resolveIngestionKey(handlers.NewLogsHandler(ingestService))))
 	mux.Handle("/v1/traces", otelhttp.WithRouteTag("/v1/traces", resolveIngestionKey(handlers.NewTracesHandler(ingestService))))
 	mux.Handle("/v1/metrics", otelhttp.WithRouteTag("/v1/metrics", resolveIngestionKey(handlers.NewMetricsHandler(ingestService))))
+	mux.Handle("/v1/deployments", otelhttp.WithRouteTag("/v1/deployments", resolveIngestionKey(handlers.NewDeploymentsHandler(ingestService))))
 	mux.Handle("/v1/heartbeats/{token}", otelhttp.WithRouteTag("/v1/heartbeats/{token}", http.HandlerFunc(handlers.NewHeartbeatHandler(ingestService))))
 	mux.Handle("/health", otelhttp.WithRouteTag("/health", http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 		writer.Header().Set("Content-Type", "application/json")
@@ -103,7 +104,7 @@ func New(
 		func(next http.Handler) http.Handler {
 			return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 				writer.Header().Set("Access-Control-Allow-Origin", "*")
-				writer.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Content-Encoding, Traceparent, Tracestate, Baggage, "+"X-Orvo-Self-Telemetry")
+				writer.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Content-Encoding, Idempotency-Key, Traceparent, Tracestate, Baggage, "+"X-Orvo-Self-Telemetry")
 				writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS")
 				writer.Header().Set("Access-Control-Max-Age", "86400")
 				if request.Method == http.MethodOptions {

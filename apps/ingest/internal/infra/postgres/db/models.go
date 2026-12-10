@@ -403,6 +403,50 @@ func (ns NullChatMessageRole) Value() (driver.Value, error) {
 	return string(ns.ChatMessageRole), nil
 }
 
+type DeploymentStatus string
+
+const (
+	DeploymentStatusInProgress DeploymentStatus = "in_progress"
+	DeploymentStatusSuccess    DeploymentStatus = "success"
+	DeploymentStatusFailed     DeploymentStatus = "failed"
+	DeploymentStatusRolledBack DeploymentStatus = "rolled_back"
+)
+
+func (e *DeploymentStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = DeploymentStatus(s)
+	case string:
+		*e = DeploymentStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for DeploymentStatus: %T", src)
+	}
+	return nil
+}
+
+type NullDeploymentStatus struct {
+	DeploymentStatus DeploymentStatus `json:"deployment_status"`
+	Valid            bool             `json:"valid"` // Valid is true if DeploymentStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullDeploymentStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.DeploymentStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.DeploymentStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullDeploymentStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.DeploymentStatus), nil
+}
+
 type HeartbeatMonitorStatus string
 
 const (

@@ -36,6 +36,7 @@ type Service interface {
 	IngestTraces(ctx context.Context, input IngestTracesInput) apperr.Error
 	IngestMetrics(ctx context.Context, input IngestMetricsInput) apperr.Error
 	IngestHeartbeatCheckIn(ctx context.Context, token string) (time.Time, apperr.Error)
+	IngestDeployment(ctx context.Context, input IngestDeploymentInput) (*IngestDeploymentResult, apperr.Error)
 	Close()
 }
 

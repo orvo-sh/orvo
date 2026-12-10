@@ -9,6 +9,7 @@ export * from './alert-rule.schema.js';
 export * from './alert-webhook-destination.schema.js';
 export * from './app.schema.js';
 export * from './chat.schema.js';
+export * from './deployment.schema.js';
 export * from './heartbeat-monitor-destination.schema.js';
 export * from './heartbeat-monitor.schema.js';
 export * from './incident-event.schema.js';
