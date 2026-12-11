@@ -12,7 +12,7 @@ const scoutChatScene = scene === "scout-chat";
 const page = {
   params: { app_id: "app_orvo" },
   url: new URL(
-    logsScene
+    scene === "service-map" ? "/a/app_orvo/service-map" : logsScene
       ? "/a/app_orvo/logs"
       : scoutChatScene
         ? "/a/app_orvo/chat"

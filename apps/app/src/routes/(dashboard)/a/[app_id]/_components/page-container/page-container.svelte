@@ -189,7 +189,7 @@
           "min-h-0 shrink-0 flex-col overflow-hidden bg-background duration-200 ease-out",
           asideSide === "bottom"
             ? "absolute inset-x-0 bottom-0 z-10 flex w-full border-t border-border bg-card transition-[height,border-color]"
-            : "hidden h-full transition-[width,border-color] md:flex",
+            : "hidden h-full transition-[width,border-color] motion-reduce:transition-none md:flex",
           asideSide === "left" && "order-first",
           asideOpen
             ? asideSide === "bottom"
@@ -238,7 +238,7 @@
         {/if}
         <div
           class={cn(
-            "flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden transition-all duration-200 ease-out",
+            "flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden transition-all duration-200 ease-out motion-reduce:transition-none",
             asideOpen || asideSide === "bottom"
               ? "translate-x-0 opacity-100"
               : asideSide === "left"
@@ -259,14 +259,15 @@
       side={asideSide}
       class="w-full gap-0 p-0! sm:max-w-none"
       showCloseButton={false}
+      aria-describedby={undefined}
     >
       {#if asideHeader}
         <div
           class="flex h-14 min-h-14 w-full items-center justify-between border-b px-3"
         >
-          <span class="text-sm">
+          <Sheet.Title class="text-sm font-normal">
             {asideTitle}
-          </span>
+          </Sheet.Title>
           <Button
             variant="ghost"
             size="icon-sm"

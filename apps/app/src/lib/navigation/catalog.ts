@@ -3,6 +3,7 @@ const navigationPages = [
   { path: "dashboards", label: "Dashboards", aliases: ["dashboard"] },
   { path: "logs", label: "Logs", aliases: ["log explorer"] },
   { path: "traces", label: "Traces", aliases: ["trace explorer", "spans"] },
+  { path: "service-map", label: "Service map", aliases: ["services", "dependencies", "topology"] },
   { path: "metrics", label: "Metrics", aliases: ["metric explorer"] },
   { path: "hosts", label: "Hosts", aliases: ["servers", "agents"] },
   { path: "alerts", label: "Alert rules", aliases: ["alerts", "monitors"] },

@@ -1,10 +1,19 @@
 import { recordError } from "$lib/instrumentation";
+import {
+  getApiTechnology,
+  resolveUniqueTechnology,
+} from "$lib/telemetry/technology";
 import type { ClickHouse } from "@repo/clickhouse";
 import type { Logger } from "@repo/logger";
 import { err, ok } from "@repo/utils";
 import { z } from "zod";
 
 import { resolveTimeFilter } from "../../shared/time-filter";
+import {
+  dependencyAddress,
+  dependencyName,
+  dependencyTransportMatch,
+} from "../dependency";
 import { getServiceGraphInputSchema } from "../schema";
 import {
   quote,
@@ -13,95 +22,167 @@ import {
   type RawServiceGraphNodeRow,
 } from "../shared";
 
-const createGetServiceGraph = ({
-  clickhouse,
-  logger,
-}: {
-  clickhouse: ClickHouse;
-  logger: Logger;
-}) => async (
-  input: z.input<typeof getServiceGraphInputSchema>,
-  context: { appId: string },
-) => {
-  const validated = getServiceGraphInputSchema.safeParse(input);
-  if (!validated.success) {
-    return err(validated.error.message);
-  }
+const createGetServiceGraph =
+  ({ clickhouse, logger }: { clickhouse: ClickHouse; logger: Logger }) =>
+  async (
+    input: z.input<typeof getServiceGraphInputSchema>,
+    context: { appId: string },
+  ) => {
+    const validated = getServiceGraphInputSchema.safeParse(input);
+    if (!validated.success) return err(validated.error.message);
 
-  try {
-    const { startAtUtc, endAtUtc } = resolveTimeFilter(validated.data.time);
-    const whereClauses = [
-      `app_id = ${quote(context.appId)}`,
-      `start_time >= ${toDateTime64(startAtUtc)}`,
-      `start_time <= ${toDateTime64(endAtUtc)}`,
-    ];
+    try {
+      const { startAtUtc, endAtUtc } = resolveTimeFilter(validated.data.time);
+      // Both sides of every join must belong to this app and this time window.
+      const scoped = `SELECT * FROM traces_raw
+      WHERE app_id = ${quote(context.appId)}
+        AND start_time >= ${toDateTime64(startAtUtc)}
+        AND start_time <= ${toDateTime64(endAtUtc)}`;
+      const [nodesResult, edgesResult, externalResult] = await Promise.all([
+        clickhouse.query({
+          format: "JSONEachRow",
+          query: `SELECT service_name, count() AS total, countIf(status_code = 2) AS errors,
+          quantile(0.95)(duration_ns / 1000000) AS p95_latency_ms,
+          groupUniqArrayIf(
+            coalesce(nullIf(resource_attributes['process.runtime.name'], ''), resource_attributes['telemetry.sdk.language']),
+            resource_attributes['process.runtime.name'] != '' OR resource_attributes['telemetry.sdk.language'] != '') AS technology_names
+          FROM (${scoped}) WHERE service_name != ''
+          GROUP BY service_name ORDER BY total DESC, service_name LIMIT 51`,
+        }),
+        clickhouse.query({
+          format: "JSONEachRow",
+          query: `WITH scoped AS (${scoped})
+          SELECT a.service_name AS source, b.service_name AS target,
+            count() AS total, countIf(b.status_code = 2 OR (a.kind = 3 AND a.status_code = 2)) AS errors
+          FROM scoped AS a INNER JOIN scoped AS b
+            ON a.trace_id = b.trace_id AND a.span_id = b.parent_span_id
+          WHERE a.service_name != b.service_name
+            AND a.service_name != '' AND b.service_name != ''
+          GROUP BY source, target ORDER BY total DESC, source, target LIMIT 101`,
+        }),
+        clickhouse.query({
+          format: "JSONEachRow",
+          // An outgoing span without an instrumented receiver is an observed dependency,
+          // not evidence that the remote service is healthy (or even uninstrumented elsewhere).
+          // URLs are reduced to hostnames in SQL; paths, query strings and userinfo never leave it.
+          query: `WITH scoped AS (${scoped}), outgoing AS (
+          SELECT a.service_name AS source, a.status_code AS status_code,
+            a.duration_ns AS duration_ns,
+            multiIf(
+              a.span_attributes['db.system.name'] != '' OR a.span_attributes['db.system'] != '', 'database',
+              a.span_attributes['messaging.system'] != '', 'messaging', 'external') AS dependency_kind,
+            coalesce(nullIf(a.span_attributes['db.system.name'], ''), nullIf(a.span_attributes['db.system'], ''), a.span_attributes['messaging.system']) AS technology_name,
+            ${dependencyAddress("a.")} AS address
+          FROM scoped AS a LEFT ANTI JOIN scoped AS b
+            ON a.trace_id = b.trace_id AND a.span_id = b.parent_span_id AND a.service_name != b.service_name
+          LEFT JOIN scoped AS p ON a.trace_id = p.trace_id AND a.parent_span_id = p.span_id
+          WHERE a.kind IN (3, 4) AND a.service_name != ''
+            AND a.scope_name NOT IN ('@opentelemetry/instrumentation-net', '@opentelemetry/instrumentation-dns')
+            AND NOT ${dependencyTransportMatch("a.", "p.")}
+        ), destinations AS (
+          SELECT source, status_code, duration_ns, dependency_kind, technology_name,
+            ${dependencyName("address")} AS target
+          FROM outgoing WHERE address != ''
+        )
+        SELECT source,
+          target, dependency_kind, count() AS total, countIf(status_code = 2) AS errors,
+          quantile(0.95)(duration_ns / 1000000) AS p95_latency_ms,
+          groupUniqArrayIf(technology_name, technology_name != '') AS technology_names
+        FROM destinations WHERE target != ''
+        GROUP BY GROUPING SETS ((target, dependency_kind), (source, target, dependency_kind))
+        ORDER BY source = '' DESC, total DESC, target, source LIMIT 101 BY source = ''`,
+        }),
+      ]);
+      const nodeRows = await nodesResult.json<RawServiceGraphNodeRow>();
+      const edgeRows = await edgesResult.json<RawServiceGraphEdgeRow>();
+      const externalRows = await externalResult.json<{
+        source: string;
+        target: string;
+        dependency_kind: "external" | "database" | "messaging";
+        total: string | number;
+        errors: string | number;
+        p95_latency_ms: string | number;
+        technology_names: string[];
+      }>();
+      const nodes = [
+        ...nodeRows.slice(0, 50).map((row) => {
+          const technology = resolveUniqueTechnology(row.technology_names);
+          return {
+            id: row.service_name,
+            name: row.service_name,
+            kind: "service" as const,
+            ...(technology ? { technology } : {}),
+            total: Number(row.total),
+            errors: Number(row.errors),
+            errorRate:
+              Number(row.total) > 0
+                ? Number(row.errors) / Number(row.total)
+                : 0,
+            p95LatencyMs: Number(row.p95_latency_ms ?? 0),
+          };
+        }),
+        ...externalRows
+          .filter((row) => row.source === "")
+          .slice(0, 50)
+          .map((row) => {
+            const technology =
+              resolveUniqueTechnology(row.technology_names) ??
+              (row.dependency_kind === "external"
+                ? getApiTechnology(row.target)
+                : null);
+            return {
+              id: `external:${row.dependency_kind}:${row.target}`,
+              name: row.target,
+              kind: row.dependency_kind,
+              ...(technology ? { technology } : {}),
+              total: Number(row.total),
+              errors: Number(row.errors),
+              errorRate:
+                Number(row.total) > 0
+                  ? Number(row.errors) / Number(row.total)
+                  : 0,
+              p95LatencyMs: Number(row.p95_latency_ms ?? 0),
+            };
+          }),
+      ];
+      const nodeIds = new Set(nodes.map((node) => node.id));
+      const allEdges = [
+        ...edgeRows,
+        ...externalRows
+          .filter((row) => row.source !== "")
+          .map((row) => ({
+            ...row,
+            target: `external:${row.dependency_kind}:${row.target}`,
+          })),
+      ];
+      const edges = allEdges
+        .filter((row) => nodeIds.has(row.source) && nodeIds.has(row.target))
+        .sort((a, b) => Number(b.total) - Number(a.total))
+        .slice(0, 100)
+        .map((row) => ({
+          source: row.source,
+          target: row.target,
+          total: Number(row.total),
+          errors: Number(row.errors),
+          errorRate:
+            Number(row.total) > 0 ? Number(row.errors) / Number(row.total) : 0,
+        }));
 
-    const edgesResult = await clickhouse.query({
-      format: "JSONEachRow",
-      query: `
-        SELECT
-          a.service_name AS source,
-          b.service_name AS target,
-          count() AS total,
-          countIf(b.status_code = 2) AS errors
-        FROM traces_raw AS a
-        INNER JOIN traces_raw AS b
-          ON a.trace_id = b.trace_id AND a.span_id = b.parent_span_id
-        WHERE ${whereClauses.join(" AND ")}
-          AND a.service_name != b.service_name
-        GROUP BY source, target
-        ORDER BY total DESC
-        LIMIT 100
-      `,
-    });
-    const edgeRows = (await edgesResult.json()) as unknown as RawServiceGraphEdgeRow[];
-
-    const nodesResult = await clickhouse.query({
-      format: "JSONEachRow",
-      query: `
-        SELECT
-          service_name,
-          count() AS total,
-          countIf(status_code = 2) AS errors,
-          quantile(0.95)(duration_ns / 1000000) AS p95_latency_ms
-        FROM traces_raw
-        WHERE ${whereClauses.join(" AND ")}
-        GROUP BY service_name
-        ORDER BY total DESC
-        LIMIT 50
-      `,
-    });
-    const nodeRows = (await nodesResult.json()) as unknown as RawServiceGraphNodeRow[];
-
-    const nodes = nodeRows.map((row) => ({
-      name: row.service_name,
-      total: Number(row.total),
-      errors: Number(row.errors),
-      errorRate:
-        Number(row.total) > 0 ? Number(row.errors) / Number(row.total) : 0,
-      p95LatencyMs: Number(row.p95_latency_ms ?? 0),
-    }));
-
-    const edges = edgeRows.map((row) => ({
-      source: row.source,
-      target: row.target,
-      total: Number(row.total),
-      errors: Number(row.errors),
-      errorRate:
-        Number(row.total) > 0 ? Number(row.errors) / Number(row.total) : 0,
-    }));
-
-    return ok({
-      nodes,
-      edges,
-      startAtUtc: startAtUtc.toISOString(),
-      endAtUtc: endAtUtc.toISOString(),
-    });
-  } catch (error) {
-    recordError(error);
-    logger.error("Failed to fetch service graph", error as Error);
-    return err("Failed to fetch service graph.");
-  }
-};
+      return ok({
+        nodes,
+        edges,
+        truncated:
+          nodeRows.length > 50 ||
+          externalRows.filter((row) => row.source === "").length > 50 ||
+          allEdges.length > 100,
+        startAtUtc: startAtUtc.toISOString(),
+        endAtUtc: endAtUtc.toISOString(),
+      });
+    } catch (error) {
+      recordError(error);
+      logger.error("Failed to fetch service graph", error as Error);
+      return err("Failed to fetch service graph.");
+    }
+  };
 
 export { createGetServiceGraph };

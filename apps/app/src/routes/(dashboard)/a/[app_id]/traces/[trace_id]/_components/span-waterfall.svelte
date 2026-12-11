@@ -2,12 +2,22 @@
   import { cn } from "@repo/components";
   import { Label } from "@repo/components/ui/label";
   import { formatDurationNs } from "@repo/utils";
+  import TechnologyIcon from "$lib/telemetry/technology-icon.svelte";
+  import {
+    getWaterfallTechnology,
+    isHttpSpan,
+    isDependencyTransport,
+    isDatabaseSpan,
+  } from "$lib/telemetry/technology";
   import {
     IconChevronDown as ChevronDownIcon,
     IconChevronRight as ChevronRightIcon,
+    IconWorld,
+    IconDatabase,
   } from "@tabler/icons-svelte";
   import { onMount, tick } from "svelte";
-  import type { SpanRow } from "../../types";
+  import type { PageServerData } from "../$types";
+  type SpanRow = PageServerData["spans"][number];
 
   type WaterfallItem = {
     span: SpanRow;
@@ -32,6 +42,9 @@
   let showTopShadow = $state(false);
   let showLeftShadow = $state(false);
   let showRightShadow = $state(false);
+  const spansById = $derived(
+    new Map(spans.map((span) => [span.span_id, span])),
+  );
 
   const waterfall = $derived.by((): WaterfallItem[] => {
     if (spans.length === 0) return [];
@@ -193,6 +206,8 @@
       {#each waterfall as item (item.span.span_id)}
         {@const isError = item.span.status_code === 2}
         {@const isSelected = selectedSpanId === item.span.span_id}
+        {@const parent = spansById.get(item.span.parent_span_id)}
+        {@const technology = getWaterfallTechnology(item.span, parent)}
         <div
           data-selected={isSelected}
           class={cn(
@@ -246,6 +261,20 @@
               </button>
             {:else}
               <span class="mr-0.5 block size-4 shrink-0"></span>
+            {/if}
+
+            {#if technology}
+              <TechnologyIcon {technology} class="relative mr-1.5 size-3.5" />
+            {:else if isDatabaseSpan(item.span)}
+              <IconDatabase
+                class="relative mr-1.5 size-3.5 shrink-0 text-muted-foreground"
+                aria-label="Database"
+              />
+            {:else if isHttpSpan(item.span) && !isDependencyTransport(item.span, parent)}
+              <IconWorld
+                class="relative mr-1.5 size-3.5 shrink-0 text-muted-foreground"
+                aria-label="HTTP"
+              />
             {/if}
 
             <span

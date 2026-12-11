@@ -72,3 +72,7 @@ Use the same local preview, light mode, a 1405×800 CSS viewport, and a 2× devi
 - `/?scene=scout-docs`: the same checkout trace with Scout’s diagnosis.
 
 Capture without browser chrome or callouts. The docs images live in `apps/site/static/docs/screenshots/product/`.
+
+## Service map preview
+
+`/?scene=service-map` renders the production service map, header, and right rail with synthetic Cartlane telemetry, including external Stripe, Postgres, and Redis calls. `&empty=1` shows the empty state; `&theme=dark` previews dark mode. This preview uses the same Orvo renderer, D3 gestures, and ELK layout as the authenticated page; only the data and time/refresh transport are fixtures.

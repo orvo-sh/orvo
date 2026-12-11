@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { dependencyAddress, dependencyName } from "./dependency";
 
 import {
   buildInClause,
@@ -104,6 +105,13 @@ const traceSearchBaseAttributes = [
     isCommon: true,
   },
   {
+    key: "dependency.name",
+    label: "dependency.name",
+    source: "trace",
+    type: "string",
+    availableOperators: traceStringOperators,
+  },
+  {
     key: "deployment.environment",
     label: "deployment.environment",
     source: "trace",
@@ -150,6 +158,7 @@ type RawServiceGraphEdgeRow = {
 
 type RawServiceGraphNodeRow = {
   service_name: string;
+  technology_names: string[];
   total: number | string;
   errors: number | string;
   p95_latency_ms: number | string;
@@ -263,7 +272,9 @@ const resolveTraceFilterAttributeDefinition = (attribute: string) => {
               ? "span_count"
             : staticAttribute.key === "service.name"
               ? "service_name"
-              : staticAttribute.key === "deployment.environment"
+              : staticAttribute.key === "dependency.name"
+                ? `if(traces_raw.kind IN (3, 4), ${dependencyName(dependencyAddress('traces_raw.'))}, '')`
+                : staticAttribute.key === "deployment.environment"
                 ? "deployment_environment"
                 : staticAttribute.key === "scope.name"
                   ? "scope_name"

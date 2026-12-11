@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ServiceMapShowcase from "./service-map-showcase.svelte";
   import TraceShowcase from "./trace-showcase.svelte";
   import LogsShowcase from "./logs-showcase.svelte";
   import ScoutShowcase from "./scout-showcase.svelte";
@@ -12,6 +13,7 @@
   import { dashboards } from "./fixtures";
   const params = new URLSearchParams(window.location.search);
   const scene = params.get("scene");
+  const serviceMapScene = scene === "service-map";
   const logsScene = scene === "logs-docs";
   const scoutChatScene = scene === "scout-chat";
   const deploymentsScene = scene === "deployments-docs";
@@ -24,7 +26,7 @@
 
 <svelte:head
   ><title
-    >{logsScene ? "Cartlane logs" : deploymentsScene ? "Deployments" : deploymentDetailScene ? "v2.14.3 · Deployments" : scoutChatScene ? "Scout investigation" : traceScene ? "Cartlane checkout trace" : dashboard.name} · Orvo</title
+    >{serviceMapScene ? "Service map" : logsScene ? "Cartlane logs" : deploymentsScene ? "Deployments" : deploymentDetailScene ? "v2.14.3 · Deployments" : scoutChatScene ? "Scout investigation" : traceScene ? "Cartlane checkout trace" : dashboard.name} · Orvo</title
   ></svelte:head
 >
 <Sidebar.Provider class="h-dvh min-h-0 overflow-hidden">
@@ -55,7 +57,9 @@
     }}
   />
   <Sidebar.Inset class="h-dvh min-w-0 overflow-hidden">
-    {#if logsScene}
+    {#if serviceMapScene}
+      <ServiceMapShowcase />
+    {:else if logsScene}
       <LogsShowcase />
     {:else if deploymentsScene}
       <DeploymentsShowcase mode="list" />

@@ -3,7 +3,13 @@
   import * as HoverCard from "@repo/components/ui/hover-card";
   import { formatDurationNs } from "@repo/utils";
   import { IconCircleFilled } from "@tabler/icons-svelte";
-  import type { SpanRow } from "../../types";
+  import type { PageServerData } from "../$types";
+  import TechnologyIcon from "$lib/telemetry/technology-icon.svelte";
+  import {
+    getSpanTechnology,
+    technologyNames,
+  } from "$lib/telemetry/technology";
+  type SpanRow = PageServerData["spans"][number];
 
   const KIND_LABELS: Record<number, string> = {
     0: "Unspecified",
@@ -99,6 +105,7 @@
   } = $props();
 
   const status = $derived(STATUS_META[span.status_code] ?? STATUS_META[0]);
+  const technology = $derived(getSpanTechnology(span));
   const events = $derived(parseJson(span.events_json) as unknown[] | null);
   const links = $derived(parseJson(span.links_json) as unknown[] | null);
 
@@ -114,7 +121,7 @@
       },
       {
         label: "Duration",
-        value: formatDurationNs(span.duration_ns),
+        value: formatDurationNs(Number(span.duration_ns)),
       },
       {
         label: "Start",
@@ -166,6 +173,11 @@
   data-testid="span-detail-panel"
   class="relative flex h-full min-h-0 w-full flex-col gap-3 overflow-x-hidden overflow-y-auto bg-background p-3 pt-1"
 >
+  {#if technology}
+    <div class="flex items-center gap-2 py-2 text-xs text-secondary-foreground">
+      <TechnologyIcon {technology} />{technologyNames[technology]}
+    </div>
+  {/if}
   {@render detailCard("Overview", overviewFields)}
 
   {@render detailCard(

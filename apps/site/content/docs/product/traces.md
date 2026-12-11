@@ -29,6 +29,8 @@ Once you know the failing span or service, jump back to [Logs](/docs/product/log
 
 ## Best practices
 
+The waterfall uses technology logos when span attributes identify a database or messaging system, or an instrumentation scope identifies a supported framework. Framework logos appear at branch entries; nested lifecycle spans stay plain. Database calls retain their own logos, while HTTP children with a matching destination host and port stay plain. Runtime logos identify service entries when runtime metadata is available. Selecting a span shows its detected technology above the overview. Unknown technologies do not receive a guessed logo.
+
 - Keep span names stable and readable.
 - Make sure entry spans represent real user or job operations.
 - Propagate trace context across service boundaries.

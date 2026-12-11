@@ -1,16 +1,15 @@
 <script lang="ts">
   import { appAnalytics } from "$lib/app-analytics";
   import { afterNavigate, goto } from "$app/navigation";
-  import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import * as Chat from "$lib/chat";
   import { IconBinaryTree2 as TreeStructureIcon } from "@tabler/icons-svelte";
   import PageContainer from "../../_components/page-container/page-container.svelte";
-  import type { Span } from "../types";
+  import type { PageServerData } from "./$types";
   import SpanDetailPanel from "./_components/span-detail-panel.svelte";
   import SpanWaterfall from "./_components/span-waterfall.svelte";
 
-  let { data }: { data: { spans: Span[] } } = $props();
+  let { data }: { data: PageServerData } = $props();
 
   let asideOpen = $state(Boolean(page.url.searchParams.get("span")));
   const chat = Chat.useChatState();
@@ -74,7 +73,7 @@
   const updateSelectedSpan = (spanId: string | null) => {
     asideOpen = Boolean(spanId);
     if (spanId) chat.closeRail();
-    void goto(resolve(getTraceHref(spanId)), {
+    void goto(getTraceHref(spanId), {
       replaceState: true,
       noScroll: true,
       keepFocus: true,
