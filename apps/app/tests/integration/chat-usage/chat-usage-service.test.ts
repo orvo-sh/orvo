@@ -1,7 +1,8 @@
+import { createStreamChat } from "$lib/server/services/chat/methods/stream-chat";
 import { ChatUsageService } from "$lib/server/services/chat-usage";
 import { createSyncStripeSubscriptionState } from "$lib/server/services/billing/shared";
 import { eq, type DB } from "@repo/db";
-import { organization, organizationUsage } from "@repo/db/schema";
+import { chat, organization, organizationUsage, user } from "@repo/db/schema";
 import {
   afterAll,
   beforeAll,
@@ -10,10 +11,12 @@ import {
   expect,
   test,
 } from "vitest";
+import { MockLanguageModelV4, simulateReadableStream } from "ai/test";
 import type Stripe from "stripe";
 
 import {
   applyPostgresMigrations,
+  createApp,
   createOrganization,
   createTestLogger,
   getTestDb,
@@ -76,11 +79,11 @@ describe("ChatUsageService", () => {
 
   test("charges usage against the organization_usage counter", async () => {
     const result = await service.recordUsage(
-      {
+      [{
         inputTokens: 125,
         outputTokens: 75,
         totalTokens: 200,
-      },
+      }],
       { organizationId: "org_chat_usage" },
     );
     expect(result).toMatchObject({
@@ -103,11 +106,89 @@ describe("ChatUsageService", () => {
     });
   });
 
+  test("charges every investigation model call, including reasoning and the title, once", async () => {
+    const organizationId = "org_chat_usage";
+    const userId = "usr_metering";
+    const chatId = "chat_metering";
+    await db.insert(user).values({
+      id: userId, name: "Metering test", email: "metering@test.example",
+    }).onConflictDoNothing();
+    const app = await createApp(db, { organizationId });
+    await db.insert(chat).values({
+      id: chatId, title: "New chat", organizationId, appId: app.id, createdBy: userId,
+    });
+    const tokens = (input: number, output: number, reasoning: number) => ({
+      inputTokens: { total: input, noCache: input, cacheRead: 0, cacheWrite: 0 },
+      outputTokens: { total: output, text: output - reasoning, reasoning },
+    });
+    const stop = { unified: "stop" as const, raw: undefined };
+    let step = 0;
+    const model = new MockLanguageModelV4({
+      doStream: async () => {
+        const first = step++ === 0;
+        return {
+          stream: simulateReadableStream({
+            chunks: [
+              { type: "stream-start", warnings: [] },
+              ...(first ? [{
+                type: "tool-call" as const,
+                toolCallId: "load",
+                toolName: "load_skill",
+                input: JSON.stringify({ name: "investigation" }),
+              }] : [
+                { type: "text-start" as const, id: "answer" },
+                { type: "text-delta" as const, id: "answer", delta: "Investigation complete." },
+                { type: "text-end" as const, id: "answer" },
+              ]),
+              {
+                type: "finish",
+                finishReason: first ? { unified: "tool-calls", raw: undefined } : stop,
+                usage: first ? tokens(2_000, 500, 400) : tokens(650, 310, 250),
+              },
+            ],
+          }),
+        };
+      },
+      doGenerate: async () => ({
+        content: [{ type: "text", text: "Investigate checkout errors" }],
+        finishReason: stop,
+        usage: tokens(9_000, 100, 0),
+        warnings: [],
+      }),
+    });
+    const stream = createStreamChat({
+      db,
+      logger: createTestLogger() as never,
+      model,
+      chatUsageService: service,
+      toolServices: {} as never,
+      toolApprovalSecret: "metering-test",
+      cdnBaseUrl: "https://cdn.example.com/",
+    });
+    const response = await stream({
+      id: chatId,
+      message: {
+        id: "msg_metering",
+        role: "user",
+        parts: [{ type: "text", text: "Investigate checkout errors" }],
+      },
+    }, { organizationId, appId: app.id, userId });
+    const body = await response.text();
+    expect(response.status, body).toBe(200);
+    expect(body).toContain("Investigation complete.");
+    expect(step).toBe(2);
+    expect(model.doGenerateCalls).toHaveLength(1);
+    expect(await service.getUsage({ organizationId })).toMatchObject({
+      success: true,
+      data: { usedCredits: 5, remainingCredits: 1_195 },
+    });
+  });
+
   test("records concurrent usage without losing increments", async () => {
     await Promise.all(
       Array.from({ length: 10 }, () =>
         service.recordUsage(
-          { totalTokens: 100 },
+          [{ totalTokens: 100 }],
           { organizationId: "org_chat_usage" },
         ),
       ),

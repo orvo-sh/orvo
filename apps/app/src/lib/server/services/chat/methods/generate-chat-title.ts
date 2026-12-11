@@ -20,11 +20,13 @@ const createGenerateChatTitle =
     logger,
     generate = generateText,
     telemetryIdentity,
+    onModelStep,
   }: {
     model: LanguageModel;
     logger: Logger;
     generate?: typeof generateText;
     telemetryIdentity: Parameters<typeof createScoutTelemetry>[1];
+    onModelStep: ReturnType<typeof createScoutTelemetry>;
   }) =>
   async (messages: UIMessage[]) => {
     const firstUserMessage = messages.find(
@@ -42,9 +44,13 @@ const createGenerateChatTitle =
     if (!text && !attachments?.length) return "New chat";
 
     try {
+      const recordStep = createScoutTelemetry("title", telemetryIdentity);
       const result = await generate({
         model,
-        onStepEnd: createScoutTelemetry("title", telemetryIdentity),
+        onStepEnd: (step) => {
+          onModelStep(step);
+          recordStep(step);
+        },
         system: `Generate a concise title for an observability assistant conversation.
 
 Rules:

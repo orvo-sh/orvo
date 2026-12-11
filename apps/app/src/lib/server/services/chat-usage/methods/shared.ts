@@ -1,21 +1,50 @@
-const CREDIT_MULTIPLIER = 0.00012;
+const CREDIT_MULTIPLIER = 0.00024;
 
-const calculateChatCredits = (usage: {
+type ChatTokenUsage = {
   inputTokens?: number | null;
   outputTokens?: number | null;
   totalTokens?: number | null;
-}) => {
-  const inputTokens = Math.max(0, usage.inputTokens ?? 0);
-  const outputTokens = Math.max(0, usage.outputTokens ?? 0);
-
-  if (inputTokens > 0 || outputTokens > 0) {
-    return Math.max(
-      1,
-      Math.ceil((inputTokens + outputTokens * 6) * CREDIT_MULTIPLIER),
-    );
-  }
-
-  return Math.max(1, Math.ceil((usage.totalTokens ?? 0) * CREDIT_MULTIPLIER));
+  outputTokenDetails?: {
+    textTokens?: number | null;
+    reasoningTokens?: number | null;
+  };
 };
 
-export { calculateChatCredits };
+const tokenCount = (value: number | null | undefined) =>
+  value != null && Number.isFinite(value) ? Math.max(0, Math.ceil(value)) : undefined;
+
+const sumChatUsage = (calls: readonly ChatTokenUsage[]) => {
+  let inputTokens = 0;
+  let outputTokens = 0;
+
+  for (const call of calls) {
+    const input = tokenCount(call.inputTokens);
+    const total = tokenCount(call.totalTokens);
+    const text = tokenCount(call.outputTokenDetails?.textTokens);
+    const reasoning = tokenCount(call.outputTokenDetails?.reasoningTokens);
+    // AI SDK outputTokens is the billed total, including reasoning. Use its
+    // components only when the total is missing.
+    const output = tokenCount(call.outputTokens) ??
+      (text != null && reasoning != null
+        ? text + reasoning
+        : input != null && total != null
+          ? Math.max(0, total - input)
+          : text ?? reasoning);
+
+    inputTokens += input ?? Math.max(0, (total ?? 0) - (output ?? 0));
+    outputTokens += output ?? 0;
+  }
+
+  return {
+    inputTokens,
+    outputTokens,
+    totalTokens: inputTokens + outputTokens,
+    credits: calls.length
+      ? Math.max(1, Math.ceil((inputTokens + outputTokens * 6) * CREDIT_MULTIPLIER))
+      : 0,
+  };
+};
+
+const calculateChatCredits = (usage: ChatTokenUsage) => sumChatUsage([usage]).credits;
+
+export { calculateChatCredits, sumChatUsage, type ChatTokenUsage };

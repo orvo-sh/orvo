@@ -16,6 +16,7 @@ const createHarness = async () => {
   const error = vi.fn();
   const child = vi.fn(() => ({ info, error }));
   const persist = vi.fn().mockResolvedValue(undefined);
+  const recordUsage = vi.fn().mockResolvedValue({ success: true });
   const stream = createStreamChat({
     db: {
       query: {
@@ -35,7 +36,7 @@ const createHarness = async () => {
     model: "test-model",
     chatUsageService: {
       canStart: async () => ({ success: true }),
-      recordUsage: async () => ({ success: true }),
+      recordUsage,
     } as never,
     toolServices: {} as never,
     toolApprovalSecret: "test-secret",
@@ -63,7 +64,7 @@ const createHarness = async () => {
   expect(response.status).toBe(200);
   const generation = vi.mocked(streamText).mock.calls[0]![0];
   const ui = vi.mocked(toUIMessageStream).mock.calls[0]![0];
-  return { info, error, child, persist, generation, ui };
+  return { info, error, child, persist, generation, ui, recordUsage };
 };
 
 beforeEach(() => vi.clearAllMocks());
@@ -113,6 +114,32 @@ describe("chat run logging", () => {
       }),
     );
     expect(JSON.stringify(info.mock.calls)).not.toContain("Private");
+  });
+
+  test("settles reported usage once on cancellation even if both end callbacks run", async () => {
+    const { generation, ui, recordUsage } = await createHarness();
+    const step = {
+      callId: "call_1",
+      stepNumber: 0,
+      model: { provider: "test", modelId: "test-model" },
+      response: {},
+      performance: { responseTimeMs: 1 },
+      finishReason: "tool-calls",
+      usage: {
+        inputTokens: 2_000,
+        outputTokens: 600,
+        outputTokenDetails: { reasoningTokens: 500 },
+      },
+      toolCalls: [],
+    } as never;
+    await generation.onStepEnd!(step);
+    await generation.onStepEnd!(step);
+    await generation.onAbort!({ steps: [step] } as never);
+    await ui.onEnd!({ messages: [], isAborted: true } as never);
+    expect(recordUsage).toHaveBeenCalledExactlyOnceWith(
+      [expect.objectContaining({ inputTokens: 2_000, outputTokens: 600 })],
+      { organizationId: "org_1" },
+    );
   });
 
   test("a failed persistence transaction produces a failed outcome", async () => {

@@ -32,12 +32,12 @@ class ChatUsageService {
   }
 
   async recordUsage(
-    input: Parameters<ReturnType<typeof createRecordUsage>>[0],
+    calls: Parameters<ReturnType<typeof createRecordUsage>>[0],
     context: Parameters<ReturnType<typeof createRecordUsage>>[1],
   ) {
-    return this.recordUsageMethod(input, context);
+    return this.recordUsageMethod(calls, context);
   }
 }
 
 export { ChatUsageService };
-export { calculateChatCredits } from "./methods/shared";
+export { calculateChatCredits, sumChatUsage, type ChatTokenUsage } from "./methods/shared";

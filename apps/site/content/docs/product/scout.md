@@ -43,6 +43,10 @@ Review the evidence and any proposed change before acting on it. Scout is most u
 
 Scout works inside Orvo and can perform approved management actions. The [MCP integration](/docs/integrations/mcp) gives compatible external agents read-only access to organization telemetry and operational data.
 
+## Scout credits
+
+The Pro plan includes **1,200 Scout credits** per billing period, with optional overage at **$1 per 1,000 credits** (and an optional monthly overage cap). For a metered Scout turn, Orvo adds up the reported usage from its model calls. It multiplies `input tokens + 6 × output tokens` by `0.00024`, then rounds up once to a whole credit (minimum one). Output tokens include billed reasoning. A turn with 10,000 input tokens and 1,000 output tokens uses 4 credits.
+
 ## Related pages
 
 - [Investigate a production incident](/docs/guides/investigate-a-production-incident)

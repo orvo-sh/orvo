@@ -4,29 +4,16 @@ import { organizationUsage } from "@repo/db/schema";
 import type { Logger } from "@repo/logger";
 import { err, ok } from "@repo/utils";
 
-import { calculateChatCredits } from "./shared";
+import { sumChatUsage, type ChatTokenUsage } from "./shared";
 
 const createRecordUsage =
   ({ db, logger }: { db: DB; logger: Logger }) =>
   async (
-    input: {
-      inputTokens?: number | null;
-      outputTokens?: number | null;
-      totalTokens?: number | null;
-    },
+    calls: readonly ChatTokenUsage[],
     context: { organizationId: string },
   ) => {
-    const inputTokens = Math.max(0, Math.ceil(input.inputTokens ?? 0));
-    const outputTokens = Math.max(0, Math.ceil(input.outputTokens ?? 0));
-    const totalTokens = Math.max(
-      0,
-      Math.ceil(input.totalTokens ?? inputTokens + outputTokens),
-    );
-    const credits = calculateChatCredits({
-      inputTokens,
-      outputTokens,
-      totalTokens,
-    });
+    const { credits, totalTokens } = sumChatUsage(calls);
+    if (credits === 0) return ok({ credits, totalTokens });
 
     try {
       const result = await db
