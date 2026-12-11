@@ -1,6 +1,6 @@
 ---
 title: Environment variables
-description: Configure Orvo services and optional integrations.
+description: Client SDK, Orvo Agent, and self-hosted app and ingest environment variables.
 order: 2
 previous: reference/api
 next: reference/limits
@@ -8,88 +8,79 @@ next: reference/limits
 
 # Environment variables
 
-Use environment variables to configure Orvo services and optional integrations. Start with the repository's `.env.example` files, then provide secrets through your deployment platform rather than committing them.
+Use these environment variables when configuring OpenTelemetry SDKs, Orvo Agent, or self-hosted Orvo app and ingest services. Keep secrets out of source control.
 
-## App service variables
+## Client SDKs & CI/CD
 
-Core app runtime:
+| Variable | Example / default | Purpose |
+| --- | --- | --- |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf` | Required by SDKs (such as .NET) that otherwise default to gRPC. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | `https://ingest.orvo.sh` | Base OTLP HTTP endpoint for traces, logs, and metrics. |
+| `OTEL_EXPORTER_OTLP_HEADERS` | `Authorization=Bearer YOUR_INGESTION_KEY` | Authentication header sent to Orvo ingest. |
+| `OTEL_SERVICE_NAME` | `checkout-api` | Sets OpenTelemetry `service.name`. |
+| `OTEL_RESOURCE_ATTRIBUTES` | `deployment.environment.name=production,service.version=<sha>` | Sets environment and running release version across signals. |
+| `ORVO_INGESTION_KEY` | `ing_...` | Conventional secret variable used by the Collector (`otlphttp/orvo`) and GitHub Actions. |
 
-```env
-POSTGRES_URL="postgresql://postgres:password@localhost:5432/orvo"
-CLICKHOUSE_URL="http://localhost:8123"
-ORIGIN="https://app.orvo.sh"
-INGEST_BASE_URL="https://ingest.orvo.sh"
-ENCRYPTION_SECRET="replace-me"
-BETTER_AUTH_SECRET="replace-me"
-RESEND_API_KEY="re_..."
-RESEND_FROM_EMAIL="Orvo <notifications@example.com>"
-```
+## Orvo Agent (`apps/agent`)
 
-Optional platform integrations:
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `ORVO_OTLP_ENDPOINT` | — | OTLP HTTP endpoint used by `orvo-agentctl dev` and generated agent configs. |
+| `ORVO_INGESTION_KEY` | — | Host ingestion key used by `orvo-agentctl dev` and `credentials.env`. |
+| `ORVO_ENVIRONMENT` | `development` | Default environment for `orvo-agentctl dev`. |
+| `ORVO_CONTROL_URL` | `https://app.orvo.sh` | Control-plane URL used by `orvo-agentctl enroll`. |
+| `ORVO_AGENT_HOST_ID` | *(machine-id)* | Overrides automatic `/etc/machine-id` host ID detection. |
+| `ORVO_AGENT_RELEASE_BASE_URL` | `https://github.com/orvo-sh/orvo/releases/download` | Custom download base URL for `orvo-agentctl upgrade`. |
+| `ORVO_AGENT_RELEASES_API_URL` | `https://api.github.com/repos/orvo-sh/orvo/releases?per_page=30` | Custom releases index URL for `orvo-agentctl upgrade`. |
 
-```env
-GITHUB_CLIENT_ID="github-oauth-client-id"
-GITHUB_CLIENT_SECRET="github-oauth-client-secret"
-SLACK_CLIENT_ID="slack-client-id"
-SLACK_CLIENT_SECRET="slack-client-secret"
-SLACK_SIGNING_SECRET="slack-signing-secret"
-STRIPE_SECRET_KEY="sk_live_or_test_..."
-STRIPE_WEBHOOK_SECRET="whsec_..."
-STRIPE_PRO_PRICE_ID="price_..."
-STRIPE_INGEST_OVERAGE_PRICE_ID="price_..."
-STRIPE_SCOUT_OVERAGE_PRICE_ID="price_..."
-BILLING_SALES_EMAIL="sales@example.com"
-OPENAI_API_KEY="sk-..."
-OPENAI_MODEL="gpt-6-luna"
-```
+Generated `/etc/orvo-agent/credentials.env` and systemd units also populate `ORVO_AGENT_ID`, `ORVO_HOST_ID`, `ORVO_HOST_NAME`, `ORVO_OS_TYPE`, `ORVO_HOST_ARCH`, `ORVO_AGENT_VERSION`, and `ORVO_AGENT_STATE_DIR`.
 
-Optional uploads/storage:
+## Orvo App (self-hosting)
 
-```env
-S3_ACCESS_KEY_ID="..."
-S3_SECRET_ACCESS_KEY="..."
-S3_ENDPOINT="https://s3.example.com"
-S3_REGION="eu-west-1"
-S3_BUCKET_NAME="orvo-uploads"
-CDN_BASE_URL="https://cdn.example.com"
-```
+### Core runtime & storage
 
-Optional self-telemetry for the app server:
+| Variable | Example / default | Purpose |
+| --- | --- | --- |
+| `POSTGRES_URL` | `postgresql://postgres:password@localhost:5432/orvo` | Postgres connection string. |
+| `CLICKHOUSE_URL` | `http://default:password@localhost:8123/default` | ClickHouse HTTP connection URL. |
+| `ORIGIN` | `https://app.orvo.sh` | Public base URL for auth callbacks, Slack links, and incident URLs. |
+| `INGEST_BASE_URL` | `https://ingest.orvo.sh` | Public ingest URL shown in onboarding and agent enrollment commands. |
+| `ENCRYPTION_SECRET` | — | Encrypts stored secrets (such as webhook headers and Slack tokens). |
+| `BETTER_AUTH_SECRET` | *(falls back to `ENCRYPTION_SECRET`)* | Session signing secret for Better Auth. |
+| `RESEND_API_KEY` | `re_...` | Resend API key for transactional and alert emails (uses `Orvo <no-reply@mail.orvo.sh>`). |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET_NAME`, `CDN_BASE_URL` | — | Optional S3-compatible upload storage for Scout attachments and avatars. |
+| `MODE` | — | Set to `test` only in test environments to disable auth rate limiting. |
 
-```env
-PROD_OTEL_BASE_URL="https://ingest.orvo.sh"
-PROD_OTEL_INGEST_KEY="ing_test_or_prod_..."
-PUBLIC_ORVO_OTLP_BASE_URL="https://ingest.orvo.sh"
-```
+### Optional integrations, billing, Scout & self-telemetry
 
-## Ingest service variables
+| Variable | Default / example | Purpose |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | `sk-...` | Enables Scout AI and natural-language Find navigation. |
+| `OPENAI_MODEL` | `gpt-6-luna` | OpenAI Responses API model used by Scout. |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | — | Optional GitHub OAuth sign-in. |
+| `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET` | — | Optional Slack OAuth, Events, and Interactivity integration. |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRO_PRICE_ID`, `STRIPE_INGEST_OVERAGE_PRICE_ID`, `STRIPE_SCOUT_OVERAGE_PRICE_ID` | — | Optional Stripe billing and usage overage metering. |
+| `OTEL_ENDPOINT`, `OTEL_INGESTION_KEY`, `ORVO_BUILD_SHA` | — | Optional OTLP HTTP self-telemetry for the app server. |
+| `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG` | `parentbased_always_on`, `1` | Head sampling configuration for app self-telemetry. |
+| `PUBLIC_UMAMI_ENABLED`, `PUBLIC_UMAMI_APP_WEBSITE_ID`, `PUBLIC_UMAMI_SCRIPT_URL` | — | Optional Umami analytics script configuration. |
 
-The ingest service reads:
+## Orvo Ingest (self-hosting)
 
-```env
-POSTGRES_URL="postgresql://postgres:password@localhost:5432/orvo"
-CLICKHOUSE_URL="http://localhost:8123"
-ENVIRONMENT="development"
-INGEST_HTTP_PORT="4318"
-INGEST_WORKER_FLUSH_INTERVAL="5s"
-INGEST_WORKER_LOGS_BATCH_SIZE="1000"
-INGEST_WORKER_TRACES_BATCH_SIZE="1000"
-INGEST_WORKER_METRICS_BATCH_SIZE="1000"
-INGEST_WORKER_HEARTBEAT_BATCH_SIZE="500"
-INGEST_WORKER_MAX_QUEUE_SIZE="10000"
-OTEL_ENDPOINT="https://ingest.orvo.sh"
-OTEL_INGESTION_KEY="ing_test_..."
-```
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `POSTGRES_URL` | *(required)* | Postgres connection string for key/billing/heartbeat lookup. |
+| `CLICKHOUSE_URL` | *(required)* | ClickHouse connection string for telemetry writes. |
+| `ENVIRONMENT` | `development` | Deployment environment label for ingest logs/self-telemetry. |
+| `INGEST_HTTP_HOST` | `0.0.0.0` | HTTP bind host. |
+| `INGEST_HTTP_PORT` | `4318` | HTTP listen port. |
+| `INGEST_WORKER_FLUSH_INTERVAL` | `5s` | Batch flush interval to ClickHouse. |
+| `INGEST_WORKER_LOGS_BATCH_SIZE`, `INGEST_WORKER_TRACES_BATCH_SIZE`, `INGEST_WORKER_METRICS_BATCH_SIZE`, `INGEST_WORKER_HEARTBEAT_BATCH_SIZE` | `1000` (`500` heartbeats) | Max records per batch flush. |
+| `INGEST_WORKER_MAX_QUEUE_SIZE` | `10000` | In-memory queue capacity per signal before returning `503 queue_unavailable`. |
+| `ORIGIN`, `INGEST_BASE_URL` | `http://localhost:5173`, `http://localhost:4318` | Used to build incident and ping URLs in heartbeat recovery webhook/email payloads. |
+| `ORVO_BUILD_SHA`, `OTEL_ENDPOINT`, `OTEL_INGESTION_KEY` | `""` | Optional ingest self-telemetry release tag and OTLP destination. |
 
-## Notes
+## Next steps
 
-- Never commit real secrets to the repo.
-- Use placeholders in local examples and docs.
-- Keep `INGEST_BASE_URL` and any SDK exporter endpoints aligned.
-- GitHub, Slack, Stripe, email delivery, object storage, and Scout are optional. Configure only the integrations enabled in your deployment.
-
-## Related pages
-
-- [API](/docs/reference/api)
-- [Send your first telemetry](/docs/getting-started/send-your-first-telemetry)
-- [Limits](/docs/reference/limits)
+- [API](/docs/reference/api): Endpoints and authentication for ingest services.
+- [Send your first telemetry](/docs/getting-started/send-your-first-telemetry): Set client SDK environment variables.
+- [Slack](/docs/integrations/slack): Configure `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, and `SLACK_SIGNING_SECRET`.

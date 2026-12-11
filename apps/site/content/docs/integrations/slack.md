@@ -1,6 +1,6 @@
 ---
 title: Slack
-description: Investigate telemetry with Scout and receive incident notifications in Slack.
+description: Connect Slack for alert notifications, interactive Resolve and Ask Scout buttons, and Scout threads in channels or DMs.
 order: 1
 previous: guides/production-best-practices
 next: integrations/email
@@ -8,65 +8,53 @@ next: integrations/email
 
 # Slack
 
-Install Scout in a Slack workspace to investigate telemetry and receive notifications when alerts open, repeat, or resolve and when heartbeat monitors miss a check-in or recover.
+Connect Slack to receive alert and heartbeat notifications in channels, trigger **Resolve** or **Ask Scout** directly from incident cards, and mention `@Orvo` or DM the bot to investigate your app.
 
-## Connect Slack
+## 1. Connect your Slack workspace
 
-1. Open your app in Orvo.
-2. Go to **Settings → Integrations → Scout for Slack**.
-3. Select **Connect Slack**.
-4. In Slack, choose the workspace where Scout should be installed.
-5. Invite Orvo to the channel where notifications should be sent.
-6. Return to Orvo, refresh the channel list, and select that notification channel.
+1. Open **Settings → Integrations → Scout for Slack** and click **Connect Slack**.
+2. Approve the Slack OAuth prompt (OAuth state expires after `10` minutes). Requested scopes: `app_mentions:read`, `chat:write`, `channels:history`, `channels:read`, `groups:history`, `groups:read`, and `im:history`.
+3. In Slack, invite `@Orvo` (`/invite @Orvo`) to **every public or private channel** you want to use—Orvo only lists non-archived channels where the bot is already a member.
 
-The installation belongs to the workspace. The channel selected in Orvo is only the default notification destination; Scout can also be used in direct messages and in other channels where Orvo has been invited.
+:::info
+If more than one Orvo app is connected to the same Slack workspace (`slackTeamId`), Slack Scout blocks direct `@Orvo` / DM investigations because it cannot disambiguate which app you intend. Keep one active Slack connection per workspace.
+:::
 
-## Configure Scout events
+## 2. Create a Slack notification destination
 
-In your Slack app settings, open **Event Subscriptions**, enable events, and set the request URL to:
+Channel selection and test messages live under **Settings → Notification destinations**, not on the Scout for Slack settings page:
 
-```text
-https://YOUR_ORVO_ORIGIN/api/integrations/slack/events
-```
+1. Open **Settings → Notification destinations** and click **Add destination**.
+2. Choose **Slack**, enter a destination name (`2–64` characters), refresh/select your Slack channel from the list, and save.
+3. Open the destination's menu and click **Test destination** (disabled until a channel is selected).
+4. Attach the destination to your rules in [Alerts](/docs/product/alerts) or [Heartbeats](/docs/product/heartbeats).
 
-Under **Subscribe to bot events**, add `app_mention`, `message.channels`, `message.groups`, and `message.im`. Orvo handles Slack's URL verification challenge at this endpoint.
+## Interactive notifications and Slack Scout
 
-The OAuth installation requests `app_mentions:read`, `chat:write`, `channels:history`, `channels:read`, `groups:history`, `groups:read`, and `im:history`. Enable the Messages tab and Agent experience in the Slack app settings for direct messages and native agent sessions.
+- **Alert notifications:** Open alert messages include recent deployment context (from the preceding `2` hours) plus three interactive buttons: **Ask Scout**, **Resolve** (opens a confirmation modal and resolves the incident directly without requiring Slack-to-Orvo account linking), and **View in Orvo**. Resolved and recovered notifications include **View in Orvo**.
+- **Investigating in channels and DMs:** Mention `@Orvo` in a channel or DM the app directly to stream answers back into the Slack thread. On your first Slack Scout query, Orvo prompts you to link your Slack user to your Orvo account and verifies organization membership before executing any approval-gated changes.
+- **Slack Scout vs. web Scout:** Slack Scout shares the same telemetry read tools and 13 approval-gated write tools (**Approve** / **Cancel** buttons) as web [Scout](/docs/product/scout), formatted compactly (`3–8` lines) without Mermaid diagrams or live browser dashboard/rule editors.
 
-If Slack was connected before Scout for Slack was enabled, reconnect it from **Settings → Integrations → Scout for Slack** to grant the additional bot permissions.
+## Self-hosted operator setup
 
-## Ask Scout
+Orvo Cloud users do not configure a Slack app. If you **self-host** Orvo, create a Slack app with `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, and `SLACK_SIGNING_SECRET` (verified via HMAC-SHA256 with a 5-minute replay window) and configure all three URLs:
 
-Message Orvo directly, or invite it to a channel and mention `@Orvo` to start a conversation. The first time each Slack user asks a question, Orvo sends that user a private account-link button. After they sign in to Orvo and confirm the link, the original question resumes automatically.
+| Slack app setting | URL & configuration |
+| --- | --- |
+| **OAuth & Permissions → Redirect URLs** | `https://YOUR_ORVO_ORIGIN/api/integrations/slack/callback` |
+| **Event Subscriptions → Request URL** | `https://YOUR_ORVO_ORIGIN/api/integrations/slack/events` (subscribe to `app_mention`, `message.channels`, `message.groups`, `message.im`) |
+| **Interactivity & Shortcuts → Request URL** | `https://YOUR_ORVO_ORIGIN/api/integrations/slack/actions` (required for **Ask Scout**, **Resolve**, and Scout **Approve**/**Cancel** buttons) |
 
-Each Slack thread is stored as a regular Scout conversation. Replies in an established Scout thread continue the conversation without another mention. Scout keeps Slack responses compact and streams them into the thread.
+## Troubleshooting
 
-Scout can request changes such as resolving incidents or updating alert rules. Approve or cancel the requested action in Slack. Orvo checks the approving Slack user's linked Orvo account and current organization membership before continuing.
+- **Target channel is missing from the dropdown.** Run `/invite @Orvo` inside that Slack channel (required for both public and private channels) and refresh the channel list inside **Settings → Notification destinations**.
+- **Test destination is disabled.** Edit the Slack destination and select a channel first.
+- **`@Orvo` mentions in Slack report multiple apps or fail to respond.** Check that only one Orvo app is connected to that Slack workspace, and on self-hosted instances confirm both `/events` and `/actions` URLs are reachable over HTTPS.
+- **Scout approval fails in Slack.** Confirm your Slack user is linked to an active member of the Orvo organization.
 
-## Add Slack to an alert or heartbeat
+## Next steps
 
-Connecting Slack does not add it to existing rules automatically.
-
-- For an alert, open **Alerts**, create or edit a rule, and select the Slack destination.
-- For a heartbeat, open **Heartbeats**, create or edit a monitor, and select the Slack destination.
-
-Only enabled destinations receive notifications.
-
-## Test the connection
-
-Open **Settings → Integrations → Scout for Slack** and select **Test notification**. Orvo posts a test message to the notification channel selected in Orvo.
-
-## Work with incidents from Slack
-
-Slack notifications include the app name and details about the alert rule or heartbeat monitor. Use **Ask Scout** to start an investigation in the notification thread, **View in Orvo** to open the incident, or **Resolve** to resolve it in Orvo.
-
-## Change the notification channel or disconnect
-
-Invite Orvo to another channel, refresh the channel list in the integration settings, and select it to change the notification destination. Disconnect Slack from the same page to remove the workspace installation from the current Orvo app.
-
-## Related pages
-
-- [Alerts](/docs/product/alerts)
-- [Heartbeats](/docs/product/heartbeats)
-- [Incidents](/docs/product/incidents)
-- [Webhooks](/docs/integrations/webhooks)
+- [Alerts](/docs/product/alerts): Attach Slack destinations to metric threshold rules.
+- [Heartbeats](/docs/product/heartbeats): Send missed and recovered cron alerts to Slack.
+- [Scout](/docs/product/scout): Compare web Scout live editors with Slack Scout.
+- [Email](/docs/integrations/email) · [Webhooks](/docs/integrations/webhooks): Configure additional notification destinations.

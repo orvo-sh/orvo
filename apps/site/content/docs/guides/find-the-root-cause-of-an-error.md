@@ -1,65 +1,45 @@
 ---
 title: Find the root cause of an error
-description: Trace an error back to the service, request, or deployment that caused it.
+description: Filter error logs and failed traces, follow Meta Trace links, and isolate the failing service or release.
 order: 3
 previous: guides/debug-a-slow-request
 next: guides/monitor-a-cron-job
 ---
+
 # Find the root cause of an error
 
-Scenario: users are seeing payment failures.
+When an error spike hits, avoid reading individual exceptions in isolation—isolate the failing slice in **Logs**, jump into its **Trace** waterfall to find the first failing downstream span, and verify blast radius in **Metrics**, **Service map**, and **Deployments**.
 
-## When to use this guide
+## 1. Isolate the failing slice in Logs
 
-Use it when you know the error symptom, but not whether the cause is your code, a dependency, bad input, or a recent release.
+Open **Telemetry → Logs**. If a red bar appears in the severity volume histogram, click that bar to zoom into the spike, then filter in **Filter and search logs**:
 
-## Before you start
+```text
+environment = "production"
+service = "checkout-api"
+status = "ERROR"
+```
 
-You should have logs with structured attributes and traces with propagated context.
+Add structured attributes using `attribute.<key>` (or flattened JSON paths like `attribute.error.code` or `resource.service.version`) to check whether errors cluster around one endpoint, payment provider, or build SHA.
 
-## Step 1: locate the exact error log
+## 2. Follow the log's Trace link to the origin span
 
-In [Logs](/docs/product/logs), filter to the affected service and environment.
+Click a failing log row to open its detail drawer, copy or read the message, and click **Trace** under **Meta** (shown whenever the log carried an OTLP `TraceId` with matching spans in Orvo).
 
-Search for the concrete message or error code, such as `Payment authorization declined` or `error.code=card_declined`.
+In the **Traces** waterfall:
 
-## Step 2: inspect the attributes
+1. Scan red error bars from top to bottom to see where `Status: Error` first appeared—downstream database, queue, or external HTTP failures often explain why the upstream API returned 500.
+2. Select the earliest failing span and check **Overview** (`Status`, `status_message`), **Span attributes**, and **Events** (exception messages and stack traces).
+3. If you started directly in **Traces** (`trace.status = error`), copy **Trace ID** from **Overview** and filter **Logs** with `trace.id = <TRACE_ID>` for surrounding log context.
 
-Pull out the fields that define the failing request:
+## 3. Confirm blast radius and recent changes
 
-- `trace_id`
-- `request.id`
-- `http.route`
-- `payment.provider`
-- `deployment.version`
+- **Metrics:** Inspect `$request.error_rate` (`Average`) and `$request.error_count` (`Events per minute`) grouped by service, with **Deploys (`N`)** toggled on.
+- **Service map:** Check which nodes crossed `1%` error rate (highlighted in red) and click **View traces** on the offending downstream dependency.
+- **Deployments:** Open the latest release under **Monitoring → Deployments** and click **Error traces** under **Explore after deployment**, or click the header sparkle icon (**Open Scout**) on the log or trace detail page to let [Scout](/docs/product/scout) correlate `service.version` and recent deployments.
 
-## Step 3: follow the trace
+## Next steps
 
-Open the related trace and identify:
-
-- the first failing span
-- the service that owns it
-- whether the error was local or downstream
-
-## Step 4: compare against healthy traffic
-
-Use [Metrics](/docs/product/metrics) or adjacent logs to see whether this is a one-off edge case or the start of a broader regression.
-
-## Step 5: connect it to change context
-
-If the same error only appears on one deployment version or right after a rollout, treat that as a strong lead.
-
-## What to check next
-
-Once you have the likely cause, decide whether to:
-
-- roll back
-- patch the service
-- suppress noisy input
-- tighten alerts around the critical signal
-
-## Related pages
-
-- [Logs](/docs/product/logs)
-- [Traces](/docs/product/traces)
-- [Investigate a production incident](/docs/guides/investigate-a-production-incident)
+- [Logs](/docs/product/logs): Reference for `status`, `attribute.*`, `resource.*`, and JSON chip flattening.
+- [Traces](/docs/product/traces): Filter by `trace.status`, `status.message`, and `dependency.name`.
+- [Track a deployment](/docs/guides/track-a-deployment): Tie errors to exact commits and rollouts.

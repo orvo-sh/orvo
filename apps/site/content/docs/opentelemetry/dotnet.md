@@ -1,45 +1,82 @@
 ---
 title: .NET
-description: Send OpenTelemetry data from a .NET application to Orvo.
+description: Configure OpenTelemetry .NET traces, metrics, and ILogger logs to export to Orvo over OTLP HTTP/protobuf.
 order: 6
 previous: opentelemetry/java
 next: opentelemetry/rust
 ---
+
 # .NET
 
-.NET services work well with Orvo when you keep resource metadata clear and export over OTLP HTTP.
+Instrument ASP.NET Core and worker services with the official OpenTelemetry .NET SDK configured for **OTLP HTTP/protobuf**.
 
-## Install dependencies
+:::info
+The OpenTelemetry .NET `OtlpExporter` defaults to **`grpc`** (`port 4317`). Orvo ingest accepts **OTLP HTTP only**, so you must set `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` (or `OtlpExportProtocol.HttpProtobuf` in code).
+:::
 
-Install the OpenTelemetry packages you already use for ASP.NET Core or worker services, plus the OTLP exporter.
-
-## Configure OpenTelemetry
-
-Start with the same core metadata as every other language:
+## Install packages
 
 ```bash
-OTEL_SERVICE_NAME=checkout-api
-OTEL_RESOURCE_ATTRIBUTES=deployment.environment=production
-OTEL_EXPORTER_OTLP_ENDPOINT=https://ingest.orvo.sh
-OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer YOUR_INGESTION_KEY"
+dotnet add package OpenTelemetry.Extensions.Hosting
+dotnet add package OpenTelemetry.Exporter.OpenTelemetryProtocol
+dotnet add package OpenTelemetry.Instrumentation.AspNetCore
+dotnet add package OpenTelemetry.Instrumentation.Http
 ```
 
-## Send data to Orvo
+## Configure environment variables
 
-Configure the OTLP exporter in your app startup and make sure traces, logs, and metrics all point at the Orvo ingest base URL.
+```sh
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+OTEL_EXPORTER_OTLP_ENDPOINT=https://ingest.orvo.sh
+OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer YOUR_INGESTION_KEY"
+OTEL_SERVICE_NAME=checkout-api
+OTEL_RESOURCE_ATTRIBUTES="deployment.environment.name=production,service.version=9f82c1a4e7b6d5c3a2f1098e7d6c5b4a3f2e1d0c"
+```
 
-## Verify telemetry
+## Wire traces, metrics, and `ILogger` in `Program.cs`
 
-After one request, check that the trace name is useful and that related logs include enough structured fields to search later.
+```csharp
+using OpenTelemetry.Logs;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 
-## Common issues
+var builder = WebApplication.CreateBuilder(args);
 
-- Only traces are exported, while logs stay local
-- Service name is inherited from an assembly name you do not want
-- Environment metadata is missing or inconsistent
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(resource => resource
+        .AddEnvironmentVariableDetector())
+    .WithTracing(tracing => tracing
+        .AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation()
+        .AddOtlpExporter())
+    .WithMetrics(metrics => metrics
+        .AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation()
+        .AddOtlpExporter());
 
-## Related pages
+builder.Logging.AddOpenTelemetry(logging =>
+{
+    logging.IncludeFormattedMessage = true;
+    logging.IncludeScopes = true;
+    logging.AddOtlpExporter();
+});
 
-- [Services](/docs/concepts/services)
-- [Logs](/docs/product/logs)
-- [Traces](/docs/product/traces)
+var app = builder.Build();
+app.MapGet("/health", () => Results.Ok(new { ok = true }));
+app.Run();
+```
+
+`IncludeFormattedMessage = true` ensures Orvo's [Logs](/docs/product/logs) table displays the rendered log message instead of an unformatted template, while active `Activity` trace and span IDs attach automatically.
+
+## Troubleshooting
+
+- **Exports fail with gRPC / HTTP2 errors.** Confirm `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` is set in `launchSettings.json`, Docker env, or your host environment (or pass `options.Protocol = OtlpExportProtocol.HttpProtobuf` in `AddOtlpExporter`).
+- **Logs show raw `{OrderId}` placeholders.** Set `logging.IncludeFormattedMessage = true` inside `AddOpenTelemetry`.
+- **Missing custom histograms.** Use explicit-bucket histograms; Orvo drops `ExponentialHistogram` metrics.
+
+## Next steps
+
+- [Verify your setup](/docs/getting-started/verify-your-setup): Confirm ASP.NET Core spans, .NET runtime icons, and `ILogger` logs.
+- [Traces](/docs/product/traces): Inspect `Server` and `HttpClient` spans across services.
+- [Metrics](/docs/product/metrics): Monitor `$request.duration` and ASP.NET Core metrics.

@@ -1,93 +1,112 @@
 ---
 title: Node.js
-description: Send OpenTelemetry data from a Node.js application to Orvo.
+description: Instrument Node.js services with OpenTelemetry HTTP/protobuf exporters, logger bridges, and clean HTTP spans.
 order: 2
 previous: opentelemetry/overview
 next: opentelemetry/go
 ---
+
 # Node.js
 
-Node.js is one of the fastest ways to get full Orvo value because the OpenTelemetry ecosystem already covers common HTTP, database, and framework paths well.
+Instrument Node.js services using `@opentelemetry/sdk-node`, `@opentelemetry/auto-instrumentations-node`, and the OTLP HTTP/protobuf exporters.
 
-## Install dependencies
-
-```bash
-npm install @opentelemetry/sdk-node @opentelemetry/auto-instrumentations-node @opentelemetry/sdk-metrics @opentelemetry/sdk-logs @opentelemetry/exporter-trace-otlp-proto @opentelemetry/exporter-metrics-otlp-proto @opentelemetry/exporter-logs-otlp-proto
-```
-
-## Configure OpenTelemetry
-
-Reuse an existing SDK or Collector when present. The following example is for a new Node.js setup; do not initialize a second SDK alongside existing instrumentation.
-
-Set the service and environment to this deployment's actual identity. Supply the authorization header through runtime secrets; the value below is a placeholder.
+## Install packages
 
 ```bash
-export OTEL_SERVICE_NAME=checkout-api
-export OTEL_RESOURCE_ATTRIBUTES=deployment.environment=production
-export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
-export OTEL_EXPORTER_OTLP_ENDPOINT=https://ingest.orvo.sh
-export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer YOUR_INGESTION_KEY"
+npm install \
+  @opentelemetry/sdk-node \
+  @opentelemetry/auto-instrumentations-node \
+  @opentelemetry/exporter-trace-otlp-proto \
+  @opentelemetry/exporter-metrics-otlp-proto \
+  @opentelemetry/exporter-logs-otlp-proto \
+  @opentelemetry/sdk-metrics \
+  @opentelemetry/sdk-logs
 ```
 
-`deployment.environment.name` is the current OpenTelemetry attribute. This example uses the legacy `deployment.environment` for compatibility with Orvo deployments that read that attribute. Preserve existing environment metadata and verify ingestion support before migrating.
+## Configure environment variables
 
-## Send data to Orvo
+```sh
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+OTEL_EXPORTER_OTLP_ENDPOINT=https://ingest.orvo.sh
+OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer YOUR_INGESTION_KEY"
+OTEL_SERVICE_NAME=checkout-api
+OTEL_RESOURCE_ATTRIBUTES="deployment.environment.name=production,service.version=9f82c1a4e7b6d5c3a2f1098e7d6c5b4a3f2e1d0c"
+```
 
-Create an `instrumentation.mjs` file:
+Orvo reads `deployment.environment.name` first and falls back to `deployment.environment`, so both work cleanly.
 
-```js
-import { NodeSDK } from '@opentelemetry/sdk-node';
+## Initialize the SDK
+
+Create `instrumentation.mjs` and load it before any framework or database imports:
+
+```javascript
 import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node';
-import { PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics';
-import { BatchLogRecordProcessor } from '@opentelemetry/sdk-logs';
-import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-proto';
-import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-proto';
 import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-proto';
+import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-proto';
+import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-proto';
+import { BatchLogRecordProcessor } from '@opentelemetry/sdk-logs';
+import { PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics';
+import { NodeSDK } from '@opentelemetry/sdk-node';
 
 const sdk = new NodeSDK({
   traceExporter: new OTLPTraceExporter(),
   metricReaders: [
-    new PeriodicExportingMetricReader({ exporter: new OTLPMetricExporter() })
+    new PeriodicExportingMetricReader({
+      exporter: new OTLPMetricExporter(),
+    }),
   ],
   logRecordProcessors: [
-    new BatchLogRecordProcessor(new OTLPLogExporter())
+    new BatchLogRecordProcessor(new OTLPLogExporter()),
   ],
-  instrumentations: [getNodeAutoInstrumentations()]
+  instrumentations: [getNodeAutoInstrumentations()],
 });
 
 sdk.start();
 
-process.once('SIGTERM', () => {
-  sdk.shutdown().catch(() => {
-    process.exitCode = 1;
-  });
+const shutdown = async () => {
+  await sdk.shutdown();
+  process.exit(0);
+};
+
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
+```
+
+Start your application with `--import` (Node.js 20.6+) so auto-instrumentation patches modules before your server loads:
+
+```bash
+node --import ./instrumentation.mjs server.mjs
+```
+
+## Logs and trace correlation
+
+`@opentelemetry/auto-instrumentations-node` does **not** capture `console.log`—it bridges structured loggers such as **Pino** (`pino`) or **Winston** (`winston`) automatically when they are imported after `sdk.start()`. Using Pino inside an HTTP handler emits structured OTLP logs carrying the active span's `TraceId` and `SpanId` so Orvo displays the **Trace** link in [Logs](/docs/product/logs):
+
+```javascript
+import pino from 'pino';
+
+const logger = pino();
+
+app.post('/v1/checkout', (req, res) => {
+  logger.info({ orderId: req.body.orderId }, 'starting checkout');
+  res.json({ ok: true });
 });
 ```
 
-Load this before application modules using your framework's instrumentation entrypoint or Node's `--import ./instrumentation.mjs` startup option. ESM applications may also need the OpenTelemetry instrumentation loader hook; follow the [official Node.js instructions](https://opentelemetry.io/docs/languages/js/getting-started/nodejs/) for the installed versions and module system.
+## HTTP span and metric conventions
 
-These exporters use the standard environment variables above. The metric reader exports metrics that instruments actually record; it does not create host metrics. The log processor exports OpenTelemetry log records; connect your existing logger through its supported bridge or auto-instrumentation to produce them. Plain `console.log` calls are not automatically OpenTelemetry logs.
+- **One `Server` span per request:** Auto-instrumentation creates one `Kind: Server` span per incoming HTTP request with `http.request.method`, templated `http.route`, and numeric `http.response.status_code`—which powers [Service map](/docs/product/service-map), [API monitoring dashboards](/docs/product/dashboards), and `$request.*` [Metrics](/docs/product/metrics).
+- **Status handling:** Let HTTP instrumentations mark 5xx failures as `Error` while leaving normal 4xx responses unset.
+- **Metrics:** Avoid configuring `ExponentialHistogram` aggregation views; Orvo ingests `Sum`, `Gauge`, and explicit-bucket `Histogram` instruments.
 
-## Verify telemetry
+## Troubleshooting
 
-Trigger a real development request and inspect the exported span in Orvo:
+- **Missing framework spans or logger correlation.** Confirm `--import ./instrumentation.mjs` runs before your application entrypoint (`server.mjs` or framework boot).
+- **Short-lived scripts or cron jobs drop spans.** Call `await sdk.shutdown()` before exiting so batch processors flush pending data.
+- **Port `4317` connection errors.** You installed or configured a gRPC exporter (`-grpc`); switch to the `-otlp-proto` packages and `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`.
 
-- One HTTP `SERVER` span per handled incoming request, with method, duration, response status, and the intended service/environment.
-- A templated `http.route` on that server span when the router provides it. Internal framework spans with route attributes do not supply the server span's endpoint breakdown. Use supported framework hooks to enrich the existing server span; do not create another request span.
-- Server 5xx responses classified as errors. Ordinary server 4xx responses are not automatically span errors.
-- Logs from the connected logger and metrics from configured instruments, if those signals are enabled. Verify each signal independently.
+## Next steps
 
-Use `http.request.method` and `http.response.status_code` for current HTTP conventions; Orvo also supports legacy `http.method` and `http.status_code`. Preserve the integration's conventions unless intentionally migrating. Never replace an unavailable route template with a raw path. Trace-based counts reflect retained spans when sampling is enabled.
-
-## Common issues
-
-- Exporters start too late in the boot sequence.
-- The service name defaults to something vague.
-- You send traces but forget logs or metrics.
-- Your header uses the wrong auth format.
-
-## Related pages
-
-- [OpenTelemetry overview](/docs/opentelemetry/overview)
-- [Logs](/docs/product/logs)
-- [Traces](/docs/product/traces)
+- [Verify your setup](/docs/getting-started/verify-your-setup): Check spans, logs, and `$request.*` metrics in Orvo.
+- [Logs](/docs/product/logs): Filter JSON-parsed log bodies and jump to linked traces.
+- [Traces](/docs/product/traces): Inspect Node.js runtime, framework, and database waterfall icons.

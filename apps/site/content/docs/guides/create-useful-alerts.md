@@ -1,55 +1,42 @@
 ---
 title: Create useful alerts
-description: Create alerts that catch real issues without too much noise.
+description: Configure Orvo threshold alerts on $request.* and OTLP metrics that catch real regressions without paging on noise.
 order: 6
 previous: guides/track-a-deployment
 next: guides/reduce-noisy-alerts
 ---
+
 # Create useful alerts
 
-Useful alerts point at real user or system risk. They do not merely confirm that your graph moved.
+Every alert rule in **Monitoring → Alerts** evaluates a single numeric metric over a rolling window and opens a `critical` [Incident](/docs/product/incidents) when breached. Start with your app's two seeded rules and expand carefully around customer-facing symptoms.
 
-## When to use this guide
+## 1. Wire up your default rules first
 
-Use it when you already have telemetry in Orvo and want to decide which conditions deserve notification.
+Every new Orvo app starts with two enabled rules:
 
-## Before you start
+- **High error rate:** `$request.error_rate` (`Average`) `> 5%` over `5` minutes (repeat every `15` minutes).
+- **Slow requests:** `$request.duration` (`95th percentile (p95)`) `> 1000 ms` over `15` minutes (repeat every `30` minutes).
 
-Pick one critical path first, such as checkout, sign-in, or payment processing.
+Create an email, Slack, or webhook destination under **Settings → Notification destinations** and attach it to both rules so breaches actually reach your team.
 
-## Step 1: alert on user-facing failure
+## 2. Recommended starter rules by symptom
 
-Strong first rules are usually:
+| Symptom to catch | Metric & measure | Condition & filters |
+| --- | --- | --- |
+| **Endpoint or service failures** | `$request.error_rate` · `Average` | `> 2%` (or `> 5%`) over `5–10` min, scoped in **Filters** to `service.name` and `deployment.environment = production`. |
+| **Tail latency degradation** | `$request.duration` · `95th percentile (p95)` | Threshold above baseline (e.g., `> 1000 ms`) over `10–15` min, optionally filtered by `operation.name` for critical endpoints. |
+| **Traffic collapse or surge** | `$request.count` · `Events per minute` | `< minimum` or `> spike` over `5–15` min for critical APIs. |
+| **Container CPU saturation** | `container.cpu.utilization` · `Average` | `> 85%` over `10` min (Orvo automatically groups this metric per container and opens separate container incidents). |
+| **Host CPU / memory pressure** | `system.cpu.utilization` or `system.memory.utilization` | Set threshold in `%` (`0–100`; Orvo converts `.utilization` ratios automatically). |
 
-- error rate above threshold
-- p95 or p99 latency above threshold
-- availability percentage dropping
+## 3. Know what threshold alerts do not detect
 
-## Step 2: add one infrastructure or job rule
+- **Missing telemetry (`No data`):** Threshold alerts skip evaluation when no matching points arrive in the window—they never open incidents on missing data. Use [Heartbeats](/docs/product/heartbeats) to alert when a scheduled job stops checking in, and monitor [Hosts](/docs/product/hosts) for **Not reporting** servers.
+- **Severity & incidents:** Every firing alert rule opens a `critical` incident; use destination routing (for example, dedicated Slack channels vs. paging webhooks) to separate customer-impacting rules from secondary infrastructure rules.
+- **Draft with Scout:** Click **Create with Scout** on **Monitoring → Alerts** (or click **Open Scout** inside any rule editor) to configure conditions, filters, and destinations in plain language.
 
-Examples:
+## Next steps
 
-- container CPU too high for too long
-- container reporting stale
-- a heartbeat monitor missed its check-in
-
-## Step 3: choose the right window
-
-Short windows are reactive but noisy.
-Longer windows are calmer but slower.
-
-Pick the shortest window that still reflects real impact.
-
-## What to check next
-
-After enabling the rule, ask:
-
-- would I investigate this every time?
-- does the destination match the severity?
-- should this open an incident I care about?
-
-## Related pages
-
-- [Alerts](/docs/product/alerts)
-- [Reduce noisy alerts](/docs/guides/reduce-noisy-alerts)
-- [Incidents](/docs/product/incidents)
+- [Reduce noisy alerts](/docs/guides/reduce-noisy-alerts): Tune windows, scope filters, and re-notifications.
+- [Alerts](/docs/product/alerts): Complete reference for comparators, limits, and webhook delivery retries.
+- [Heartbeats](/docs/product/heartbeats): Catch silent cron and worker failures.

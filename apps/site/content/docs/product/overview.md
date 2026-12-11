@@ -2,7 +2,7 @@
 title: Product overview
 description: Navigate Orvo's workspace, telemetry explorers, monitoring tools, and shared controls.
 order: 1
-previous: opentelemetry/collector
+previous: concepts/incidents
 next: product/logs
 ---
 

@@ -1,93 +1,53 @@
 ---
 title: Investigate a production incident
-description: Use Orvo to investigate and resolve a production issue.
+description: Move from an open Orvo incident through recent deployments, logs, traces, service maps, metrics, and Scout.
 order: 1
-previous: product/scout
+previous: opentelemetry/collector
 next: guides/debug-a-slow-request
 ---
+
 # Investigate a production incident
 
-This guide walks through a realistic workflow for the scenario: checkout errors increased in production.
+Use Orvo's incident detail links and cross-surface filters to move from a fired alert or missed heartbeat to the exact failure without rebuilding time ranges by hand.
 
-## When to use this guide
+## 1. Triage from the Incident page
 
-Use it when an alert or heartbeat miss already opened an [Incident](/docs/product/incidents), or when the team knows something is wrong but needs a clean path to root cause.
+Open **Incidents** (or click **View in Orvo** from a Slack alert message) and select an open incident:
 
-## Before you start
+- **Summary & Details:** Check the triggering rule's threshold and **Last observed value** (or the heartbeat's **Expected every**, **Grace period**, and **Last check-in**).
+- **Recent deployments:** Inspect up to `5` releases recorded within **2 hours before** the incident opened (`Within 2h before`).
+- **Related signals:** Click **Logs**, **Traces**, **Metrics**, or **Deployments** directly from the incident detail page. Telemetry links pre-scope the window to `[openedAt − 10 minutes]` through `[closedAt + 10 minutes]` (or `now` while open); **Deployments** scopes from `[openedAt − 2 hours]`.
 
-You should have:
+## 2. Isolate the failing events in Logs
 
-- one affected app or service in mind
-- at least logs and traces flowing to Orvo
-- an environment value such as `production`
+On the pre-scoped **Logs** view, add filters in **Filter and search logs**:
 
-## Step 1: open the incident
+```text
+environment = "production"
+service = "checkout-api"
+status = "ERROR"
+```
 
-Start from the incident detail page if one exists.
+If the severity volume histogram shows a burst of red bars, click the tall bar to zoom into that bucket. Click a failing log record and click the **Trace** link under **Meta** to open its distributed trace.
 
-Look at:
+## 3. Trace the failure and dependency blast radius
 
-- severity
-- source type
-- start time
-- affected entity or app
-- linked source rule or heartbeat monitor
+- **Span waterfall:** In [Traces](/docs/product/traces), follow red error bars down to the first downstream span reporting `Status: Error`. Inspect **Overview**, **Span attributes**, **Resource attributes**, and **Events**. (To jump back to Logs for that request, copy **Trace ID** from **Overview** and filter **Logs** with `trace.id = <TRACE_ID>`.)
+- **Service map:** Open **Service map** over the same time window to see whether errors (`≥1%` shown in red) are isolated to one node or propagating from an external database, queue, or API, then click **View traces**.
+- **Metrics & Deployments:** Check `$request.error_rate`, `$request.duration` (`95th percentile (p95)`), and `$request.count` in **Metrics** with **Deploys (`N`)** toggled on. If a deploy matches the inflection point, open that release under **Monitoring → Deployments** to inspect the before/after comparison and `service.version` telemetry links.
 
-## Step 2: inspect logs in the incident window
+## 4. Corroborate and resolve with Scout
 
-Jump to [Logs](/docs/product/logs) for the incident time range.
+Click the sparkle icon (**Open Scout**) in the top-right header on the incident, log, trace, or deployment detail page—or click **Ask Scout** on the Slack notification—to have [Scout](/docs/product/scout) cross-check logs, traces, metrics, and deployments with the active record context.
 
-Filter to:
+Once mitigated:
 
-- `production`
-- the impacted service, such as `checkout-api`
-- error or warning logs
+- Click **Resolve** when the incident clears (or let the next alert evaluation / heartbeat check-in auto-resolve it).
+- Click **Dismiss** with a reason (**Expected**, **False positive**, **Not actionable**, or **Other**) for expected maintenance or noise so repeat notifications stay suppressed until recovery.
 
-Find one representative failure instead of reading everything.
+## Next steps
 
-## Step 3: pivot to the related trace
-
-Open the failure log and follow the `trace_id` into [Traces](/docs/product/traces).
-
-In the trace, answer:
-
-- where the first error happened
-- whether latency spiked before the failure
-- which downstream call or dependency failed
-
-## Step 4: check whether the blast radius is growing
-
-Open [Metrics](/docs/product/metrics) and compare the incident window against the preceding baseline.
-
-Look for:
-
-- error rate increase
-- throughput drop
-- p95 latency regression
-
-## Step 5: decide what changed
-
-Use whatever release context you have in the telemetry itself:
-
-- `deployment.version`
-- a new environment-specific attribute
-- a service-specific regression in one version only
-
-## Step 6: resolve or dismiss intentionally
-
-When the signal is healthy again, resolve the incident.
-If it was expected or non-actionable, dismiss it with a clear reason.
-
-## What to check next
-
-After the incident is handled, ask:
-
-- Did the alert trigger too late or too early?
-- Were the logs detailed enough?
-- Would a better trace attribute have shortened the investigation?
-
-## Related pages
-
-- [Logs](/docs/product/logs)
-- [Traces](/docs/product/traces)
-- [Reduce noisy alerts](/docs/guides/reduce-noisy-alerts)
+- [Incidents](/docs/product/incidents): Full reference for incident deduplication, timelines, and outbound windows.
+- [Debug a slow request](/docs/guides/debug-a-slow-request): Isolate tail-latency spans and slow dependencies.
+- [Find the root cause of an error](/docs/guides/find-the-root-cause-of-an-error): Narrow error spikes by `attribute.*` and release version.
+- [Scout](/docs/product/scout): Learn how page context and approval-gated incident actions work.

@@ -1,52 +1,58 @@
 ---
 title: Java
-description: Send OpenTelemetry data from a Java application to Orvo.
+description: Configure the OpenTelemetry Java agent to export traces, metrics, and correlated logs to Orvo over OTLP HTTP.
 order: 5
 previous: opentelemetry/python
 next: opentelemetry/dotnet
 ---
+
 # Java
 
-For Java services, the simplest reliable path is usually the official OpenTelemetry SDK or Java agent with OTLP HTTP export.
+The fastest way to instrument JVM services (Spring Boot, Micronaut, Quarkus, Ktor) for Orvo is the zero-code **OpenTelemetry Java agent**, which exports traces, metrics, and bridged SLF4J/Logback/Log4j2 logs over OTLP HTTP.
 
-## Install dependencies
-
-Use the OpenTelemetry SDK and OTLP exporter packages that match your current Java setup.
-
-If you are already standardized on the Java agent, prefer that instead of building custom instrumentation first.
-
-## Configure OpenTelemetry
-
-A practical starting point is environment-based configuration:
+## Download the Java agent
 
 ```bash
-export OTEL_SERVICE_NAME=orders-api
-export OTEL_RESOURCE_ATTRIBUTES=deployment.environment=production
-export OTEL_EXPORTER_OTLP_ENDPOINT=https://ingest.orvo.sh
-export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer YOUR_INGESTION_KEY"
+curl -fsSL -o opentelemetry-javaagent.jar \
+  https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/latest/download/opentelemetry-javaagent.jar
 ```
 
-## Send data to Orvo
+## Configure environment variables
 
-If you prefer SDK code, configure the OTLP HTTP exporter for traces first and add logs and metrics the same way.
+Set `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` explicitly alongside your Orvo ingest endpoint and key:
 
-The important parts are:
+```sh
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+OTEL_EXPORTER_OTLP_ENDPOINT=https://ingest.orvo.sh
+OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer YOUR_INGESTION_KEY"
+OTEL_SERVICE_NAME=checkout-api
+OTEL_RESOURCE_ATTRIBUTES="deployment.environment.name=production,service.version=9f82c1a4e7b6d5c3a2f1098e7d6c5b4a3f2e1d0c"
+OTEL_LOGS_EXPORTER=otlp
+```
 
-- Base endpoint set to Orvo ingest
-- Authorization header as a bearer token
-- Clear service and environment attributes
+## Run your application
 
-## Verify telemetry
+Attach `-javaagent` before `-jar`:
 
-Generate one test request, then confirm that Orvo shows the service under the expected name and environment.
+```bash
+java -javaagent:./opentelemetry-javaagent.jar -jar build/libs/app.jar
+```
 
-## Common issues
+In containers, add `-javaagent:/app/opentelemetry-javaagent.jar` to `JAVA_TOOL_OPTIONS` or your container `ENTRYPOINT`.
 
-- Exporting to gRPC defaults when you intended HTTP
-- Missing `Authorization` header formatting
-- Agent and app config disagreeing on service name
+## Logs and metrics notes
 
-## Related pages
+- **Automatic log correlation:** With `OTEL_LOGS_EXPORTER=otlp`, the Java agent bridges Logback, Log4j2, and `java.util.logging` automatically and attaches the active `TraceId` and `SpanId` so records link to traces in [Logs](/docs/product/logs).
+- **Histogram aggregation:** Keep the default explicit-bucket histogram setting (`OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION=explicit_bucket_histogram`). Do **not** switch to `base2_exponential_bucket_histogram`, as Orvo ignores `ExponentialHistogram` metrics.
 
-- [OpenTelemetry overview](/docs/opentelemetry/overview)
-- [Verify your setup](/docs/getting-started/verify-your-setup)
+## Troubleshooting
+
+- **Exporter attempts gRPC or port `4317`.** Verify `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` is exported in the JVM process environment.
+- **Unmatched HTTP routes (`/*`).** Check that your framework instrumentation is active so the `Server` span records templated `http.route` attributes.
+- **Missing logs.** Confirm `OTEL_LOGS_EXPORTER=otlp` is set and your app logs via SLF4J, Logback, Log4j2, or JUL rather than raw `System.out.println`.
+
+## Next steps
+
+- [Verify your setup](/docs/getting-started/verify-your-setup): Confirm JVM spans, logs, and `$request.*` metrics in Orvo.
+- [Traces](/docs/product/traces): Inspect Spring/HTTP server spans and database dependencies.
+- [Alerts](/docs/product/alerts): Alert on `$request.error_rate` and `$request.duration`.

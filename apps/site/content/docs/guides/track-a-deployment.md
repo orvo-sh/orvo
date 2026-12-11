@@ -1,6 +1,6 @@
 ---
 title: Track a deployment
-description: Record a release from CI/CD and measure what changed in production.
+description: Record CI/CD releases in Orvo, match them to service.version telemetry, and inspect before/after impact.
 order: 5
 previous: guides/monitor-a-cron-job
 next: guides/create-useful-alerts
@@ -8,15 +8,13 @@ next: guides/create-useful-alerts
 
 # Track a deployment
 
-Scenario: a new Cartlane release went out and errors increased.
+Recording deployments in Orvo lets you overlay release markers across charts, compare before-and-after error rate, p95 latency, and throughput, and tie production incidents directly to recent rollouts.
 
-## When to use this guide
+## 1. Send deployment events from CI/CD
 
-Use it whenever you ship code and want immediate visibility into whether error rate, latency, or throughput shifted after a rollout.
+### GitHub Actions (recommended)
 
-## Step 1: record the deployment from CI/CD
-
-Send a deployment event when your pipeline ships using [Orvo Deploy Action](/docs/integrations/github) or `curl`:
+Add `orvo-sh/deploy-action@v1` after your deploy step using an app ingestion key (`ORVO_INGESTION_KEY`):
 
 ```yaml
 - name: Record deployment in Orvo
@@ -24,48 +22,54 @@ Send a deployment event when your pipeline ships using [Orvo Deploy Action](/doc
   uses: orvo-sh/deploy-action@v1
   with:
     ingestion-key: ${{ secrets.ORVO_INGESTION_KEY }}
-    service: payments-api
+    service: checkout-api
     environment: production
     version: ${{ github.ref_name }}-${{ github.sha }}
     status: ${{ job.status == 'success' && 'success' || 'failed' }}
 ```
 
-Or via `curl` from any CI/CD system:
+### Other CI/CD systems (`cURL`)
+
+Send a `POST` request to `https://ingest.orvo.sh/v1/deployments` (up to `64 KiB` JSON) using `Idempotency-Key` so retries or `in_progress` → `success`/`failed`/`rolled_back` status transitions update the same marker:
 
 ```bash
 curl -fsS -X POST "https://ingest.orvo.sh/v1/deployments" \
-  -H "Authorization: Bearer YOUR_INGESTION_KEY" \
+  -H "Authorization: Bearer $ORVO_INGESTION_KEY" \
   -H "Content-Type: application/json" \
-  -H "Idempotency-Key: deploy-payments-v2.14.3" \
+  -H "Idempotency-Key: deploy-checkout-api-${BUILD_ID}" \
   -d '{
-    "service": "payments-api",
+    "service": "checkout-api",
     "environment": "production",
     "version": "v2.14.3",
     "commitSha": "9f82c1a4e7b6d5c3a2f1098e7d6c5b4a3f2e1d0c",
-    "commitMessage": "fix: pool timeout on payment retries",
-    "author": "Alex Rivera",
     "status": "success"
   }'
 ```
 
-## Step 2: check chart annotations and before/after metrics
+## 2. Match OpenTelemetry resource attributes
 
-1. Open **Overview** or **Metrics** — a vertical release marker appears at the deployment timestamp. Hover the marker to confirm the version, author, and commit message.
-2. Click through to the **Deployment detail** view under **Monitoring → Deployments** to review on-demand **before vs. after** error rate, p50/p95 latency, and throughput across `15m`, `30m`, `1h`, `6h`, or `24h`.
+Keep your service's OpenTelemetry resource attributes aligned with your deployment payload:
 
-## Step 3: inspect related incidents, logs, and traces
+```sh
+OTEL_SERVICE_NAME=checkout-api
+OTEL_RESOURCE_ATTRIBUTES="deployment.environment.name=production,service.version=9f82c1a4e7b6d5c3a2f1098e7d6c5b4a3f2e1d0c"
+```
 
-From the deployment detail page:
+- `service.name` and `deployment.environment.name` (fallback `deployment.environment`) must match `service` and `environment` on the deployment record.
+- Setting `service.version` to your deployed commit SHA (matching `commitSha`) or `version` lets Orvo match post-deploy telemetry to the running release (legacy `deployment.version` is also checked as a fallback).
 
-- Check **Related incidents** opened around the release window.
-- Use **Traces**, **Error traces**, and **Logs** to open the matching service and environment after the rollout. The links stop before the next successful deployment or rollback. When logs or traces carry a `service.version` resource attribute matching the marker’s commit SHA or version, the links add that filter for the matching signal. Existing `deployment.version` tags matching the marker’s version still work. Without it, the links show a time window, not proof that the release emitted every record.
+## 3. Verify release impact in Orvo
 
-## Step 4: verify correlation with Scout
+1. Open **Monitoring → Deployments** (or press `F` and search by version, service, commit SHA, or `"Open the latest deployment"`).
+2. Confirm release pins appear on **Overview**, **Metrics** (**Deploys (`N`)** toggle), and **Custom dashboards** (`⋯ → Deployment markers`).
+3. Open a deployment detail page to inspect:
+   - **Performance comparison** (`15m`, `30m`, `1h`, `6h`, `24h`): before vs. after **Error rate**, **p95 latency**, and **Throughput**.
+   - **Explore after deployment:** Pre-filtered **Traces**, **Error traces**, and **Logs** shortcuts.
+   - **Related incidents:** Incidents opened between `30m` before and `2h` after `deployedAt`.
+4. Click the header sparkle icon (**Open Scout**) on the deployment detail page to ask [Scout](/docs/product/scout) whether a regression followed the release.
 
-Click **Ask Scout** on the deployment page to check whether the timing aligns with failing spans or log errors. Remember that deployment timing alone is correlation — inspect the failing trace or commit diff before deciding whether to roll back.
+## Next steps
 
-## Related pages
-
-- [Deployments](/docs/product/deployments)
-- [HTTP API reference](/docs/reference/api)
-- [Find the root cause of an error](/docs/guides/find-the-root-cause-of-an-error)
+- [Deployments](/docs/product/deployments): Full field validation rules, idempotency behavior, and troubleshooting.
+- [GitHub integration](/docs/integrations/github): Complete `orvo-sh/deploy-action@v1` input and output reference.
+- [Incidents](/docs/product/incidents): How recent deployments appear automatically inside open incidents.

@@ -3,7 +3,7 @@ title: Scout
 description: Investigate app telemetry, edit dashboards and alert rules live, and run approval-gated operational actions with Scout.
 order: 12
 previous: product/deployments
-next: guides/investigate-a-production-incident
+next: opentelemetry/overview
 ---
 
 # Scout

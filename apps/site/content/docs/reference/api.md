@@ -1,6 +1,6 @@
 ---
 title: API
-description: Reference for the Orvo HTTP API.
+description: HTTP ingest endpoints, headers, payload limits, idempotency rules, and response formats for Orvo.
 order: 1
 previous: integrations/mcp
 next: reference/environment-variables
@@ -8,85 +8,40 @@ next: reference/environment-variables
 
 # API
 
-Orvo accepts telemetry through the OpenTelemetry Protocol (OTLP) over HTTP, along with dedicated endpoints for deployment tracking and heartbeat check-ins.
+Orvo's ingest service exposes HTTP endpoints at `https://ingest.orvo.sh` (or your self-hosted ingest URL).
 
-## Ingest endpoints
+## Endpoints
 
-Orvo's ingest service (`https://ingest.orvo.sh` on Orvo Cloud, or your self-hosted `INGEST_BASE_URL`) exposes:
-
-- `POST /v1/logs` — OTLP HTTP logs
-- `POST /v1/traces` — OTLP HTTP traces
-- `POST /v1/metrics` — OTLP HTTP metrics
-- `POST /v1/deployments` — Record or update a deployment
-- `GET | POST /v1/heartbeats/{token}` — Heartbeat check-ins
-- `GET /health` and `GET /ready` — Service health checks
-
-## Authentication
-
-Logs, traces, metrics, and deployment ingestion use an app ingestion key as a bearer token:
-
-```http
-Authorization: Bearer YOUR_INGESTION_KEY
-```
-
-Heartbeat check-ins are authenticated by the secret token embedded in the URL itself.
-
-## OTLP ingestion
-
-The ingest service accepts standard OTLP HTTP payloads over `application/x-protobuf` and `application/json` (including gzip-compressed bodies) and returns `202 Accepted` with the standard OTLP response for the exported signal.
-
-## Deployments API (`POST /v1/deployments`)
-
-Record a new deployment or update an existing deployment's status idempotently.
-
-### Headers
-
-| Header | Required | Description |
+| Method & path | Auth | Purpose |
 | --- | --- | --- |
-| `Authorization` | Yes | `Bearer YOUR_INGESTION_KEY` |
-| `Content-Type` | Yes | `application/json` |
-| `Idempotency-Key` | No | Caller-provided key (max 255 chars) for safe retries and status transitions. When omitted, Orvo derives a deterministic key from `(service, environment, version, commitSha)`. |
+| `POST /v1/logs` | `Authorization: Bearer <INGESTION_KEY>` | Ingest OTLP logs |
+| `POST /v1/traces` | `Authorization: Bearer <INGESTION_KEY>` | Ingest OTLP spans |
+| `POST /v1/metrics` | `Authorization: Bearer <INGESTION_KEY>` | Ingest OTLP metrics (`Sum`, `Gauge`, explicit `Histogram`) |
+| `POST /v1/deployments` | `Authorization: Bearer <INGESTION_KEY>` | Record or update a CI/CD deployment |
+| `GET \| POST /v1/heartbeats/{token}` | Secret `{token}` in URL path | Record a scheduled-job heartbeat check-in |
+| `GET /health`, `GET /ready` | None | Service health and readiness checks (`200 OK`, `{"ok": true}`) |
 
-### Request body
+Every response includes an `X-Request-Id` header and permissive CORS headers. Unsupported HTTP methods return `405 Method Not Allowed` with an empty body; all JSON errors return `{"error": "<code>"}`.
 
-Maximum request body size is **64 KiB**.
+## OTLP endpoints (`/v1/logs`, `/v1/traces`, `/v1/metrics`)
 
-| Field | Type | Required | Constraints / Notes |
-| --- | --- | --- | --- |
-| `service` | `string` | Yes | 1–128 chars; should match your telemetry `service.name` |
-| `environment` | `string` | Yes | 1–64 chars; should match `deployment.environment` |
-| `version` | `string` | Yes | 1–128 chars (e.g., `v2.14.3` or build ID) |
-| `commitSha` | `string` | No | Max 64 chars (auto-populated by `orvo-sh/deploy-action`) |
-| `commitMessage` | `string` | No | Max 1,000 chars |
-| `repositoryUrl` | `string` | No | Valid `http://` or `https://` URL, max 512 chars |
-| `author` | `string` | No | Display name, handle, or email, max 128 chars |
-| `authorAvatarUrl` | `string` | No | Valid `https://` URL, max 512 chars |
-| `status` | `string` | No | `in_progress`, `success` (default), `failed`, or `rolled_back` |
-| `deployedAt` | `string` | No | RFC3339 timestamp (defaults to server receipt time; cannot be >24h in the future) |
-| `idempotencyKey` | `string` | No | Body fallback if the `Idempotency-Key` header is omitted |
+- **Protocol:** OTLP HTTP only (no gRPC).
+- **Authentication:** `Authorization: Bearer YOUR_INGESTION_KEY`.
+- **Content-Type:** `application/x-protobuf` (default when `Content-Type` is omitted) or `application/json`.
+- **Content-Encoding:** `identity` (none) or `gzip` (up to `4` stacked gzip layers).
+- **Max body size:** `10 MiB` (`10,485,760` bytes), enforced on both the raw request body and each decompressed gzip layer.
+- **Success response:** `202 Accepted` with an empty OTLP export response in the matching content type.
+- **Billing enforcement:** Checks organization billing access and monthly ingest quota (`402 billing_required` or `402 billing_quota_exceeded`).
 
-### Sample requests (cURL)
+## Deployments (`POST /v1/deployments`)
 
-**Minimal deployment:**
+Record a deployment or update an `in_progress` marker using raw JSON (up to `64 KiB`; `gzip` is not supported on this endpoint, and billing state is not checked):
 
 ```bash
 curl -fsS -X POST "https://ingest.orvo.sh/v1/deployments" \
   -H "Authorization: Bearer YOUR_INGESTION_KEY" \
   -H "Content-Type: application/json" \
-  -d '{
-    "service": "checkout-api",
-    "environment": "production",
-    "version": "v2.14.3"
-  }'
-```
-
-**Full metadata deployment:**
-
-```bash
-curl -fsS -X POST "https://ingest.orvo.sh/v1/deployments" \
-  -H "Authorization: Bearer YOUR_INGESTION_KEY" \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: deploy-20261210-1430" \
+  -H "Idempotency-Key: deploy-checkout-api-v2.14.3" \
   -d '{
     "service": "checkout-api",
     "environment": "production",
@@ -96,53 +51,61 @@ curl -fsS -X POST "https://ingest.orvo.sh/v1/deployments" \
     "repositoryUrl": "https://github.com/acme/checkout",
     "author": "Alex Rivera",
     "authorAvatarUrl": "https://avatars.githubusercontent.com/u/12345?v=4",
-    "status": "success",
-    "deployedAt": "2026-12-10T14:30:00Z"
+    "status": "success"
   }'
 ```
 
-**Two-step lifecycle (`in_progress` → `success` / `failed`):**
+### Request fields
 
-```bash
-# 1. Before deploy starts (returns 201 Created)
-curl -fsS -X POST "https://ingest.orvo.sh/v1/deployments" \
-  -H "Authorization: Bearer YOUR_INGESTION_KEY" \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: release-9482" \
-  -d '{"service":"checkout-api","environment":"production","version":"v2.14.3","status":"in_progress"}'
+| Field | Requirement & validation |
+| --- | --- |
+| `service` | Required, `1–128` chars. Match your OTel `service.name`. |
+| `environment` | Required, `1–64` chars. Match your OTel `deployment.environment.name` (or fallback `deployment.environment`). |
+| `version` | Required, `1–128` chars. |
+| `status` | Optional: `in_progress`, `success` (default), `failed`, `rolled_back`. |
+| `commitSha` | Optional, up to `64` chars. |
+| `commitMessage` | Optional, up to `1,000` chars. |
+| `repositoryUrl` | Optional `http://` or `https://` URL, up to `512` bytes. |
+| `author` | Optional, up to `128` chars. |
+| `authorAvatarUrl` | Optional **`https://` only** URL, up to `512` bytes. |
+| `deployedAt` | Optional RFC3339 timestamp (default server time; rejected if >`24` hours in the future). |
+| `idempotencyKey` | Optional, up to `255` chars (HTTP `Idempotency-Key` header takes precedence over JSON body). |
 
-# 2. After deploy completes (same Idempotency-Key returns 200 OK and updates status)
-curl -fsS -X POST "https://ingest.orvo.sh/v1/deployments" \
-  -H "Authorization: Bearer YOUR_INGESTION_KEY" \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: release-9482" \
-  -d '{"service":"checkout-api","environment":"production","version":"v2.14.3","status":"success"}'
-```
+### Response and idempotency
 
-### Responses
-
-- **`201 Created`** when a new deployment record is inserted (`"created": true`).
-- **`200 OK`** when an existing record matching `(app_id, idempotency_key)` is replayed or updated (`"created": false`).
+- Returns `201 Created` (`"created": true`) on insert or `200 OK` (`"created": false`) when an existing `(app_id, idempotency_key)` record is updated:
 
 ```json
 {
-  "id": "dep_01je8k9v7m3p2x8r6q4n1z5w0y",
+  "id": "dep_01...",
   "service": "checkout-api",
   "environment": "production",
   "version": "v2.14.3",
   "status": "success",
-  "deployedAt": "2026-12-10T14:30:00Z",
+  "deployedAt": "2026-12-11T12:00:00Z",
   "created": true
 }
 ```
 
-## Error handling
+- If `Idempotency-Key` is omitted, Orvo derives one automatically from `sha256(service, environment, version, commitSha)`. Updating an existing record overwrites `status` and fills newly provided non-empty optional fields without changing `service`, `environment`, or `version`.
 
-See [Error codes](/docs/reference/error-codes) for the identifiers returned when ingestion fails (`invalid_ingestion_key`, `ingestion_key_not_found`, `malformed_payload`, `payload_too_large`).
+## Heartbeats (`GET | POST /v1/heartbeats/{token}`)
 
-## Related pages
+- No `Authorization` header is accepted or required; the secret `{token}` in the path authenticates the monitor.
+- Only `GET` and `POST` are accepted (`HEAD` and other methods return `405`).
+- Returns `202 Accepted`:
 
-- [Deployments](/docs/product/deployments)
-- [GitHub integration](/docs/integrations/github)
-- [Environment variables](/docs/reference/environment-variables)
-- [OpenTelemetry overview](/docs/opentelemetry/overview)
+```json
+{
+  "ok": true,
+  "receivedAt": "2026-12-11T12:00:00Z"
+}
+```
+
+- Returns `404 {"error": "heartbeat_monitor_not_found"}` for unknown or rotated tokens, and `402 {"error": "billing_required"}` when billing access is inactive.
+
+## Next steps
+
+- [Error codes](/docs/reference/error-codes): Every ingest and app API error code and how to fix it.
+- [Limits](/docs/reference/limits): Payload, query, retention, and plan limits.
+- [MCP](/docs/integrations/mcp): Query telemetry programmatically over OAuth at `https://app.orvo.sh/api/mcp`.

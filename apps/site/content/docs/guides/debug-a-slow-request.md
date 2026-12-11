@@ -1,64 +1,47 @@
 ---
 title: Debug a slow request
-description: Find why a request is slower than expected.
+description: Diagnose tail latency using $request.duration, Service map, trace duration filters, waterfalls, and logs.
 order: 2
 previous: guides/investigate-a-production-incident
 next: guides/find-the-root-cause-of-an-error
 ---
+
 # Debug a slow request
 
-Scenario: `POST /api/checkout` is slower than usual.
+When latency climbs, work from service-level trends down to the exact slow span and any correlated logs or recent deployments.
 
-## When to use this guide
+## 1. Confirm where latency climbed
 
-Use it when a route or background operation still works, but takes too long.
+- **Metrics (`Telemetry → Metrics`):** Select `$request.duration` and switch aggregations between `Median (p50)`, `95th percentile (p95)`, and `99th percentile (p99)` to see whether the slowdown hits all services or a single `service.name`, and whether a **Deploys (`N`)** marker aligns with the jump.
+- **Service map:** Open **Service map**, inspect p95 latency on each service and external dependency node, click the slow node, and click **View traces** to open Traces pre-filtered to that service or dependency.
 
-## Before you start
+## 2. Find slow trace examples
 
-You need traces for the affected service and enough logs or metrics to compare healthy and unhealthy runs.
+Open **Telemetry → Traces** (or press `F` and run `"Show the slowest traces from this morning"`), then sort by **Duration · Desc** and narrow with **Filter and search traces**:
 
-## Step 1: start with traces
+```text
+service.name = "checkout-api"
+deployment.environment = "production"
+trace.duration >= 1s
+```
 
-Open [Traces](/docs/product/traces) and filter to the service and environment you care about.
+You can also filter by `span.http.route` or `dependency.name` if you already suspect a specific endpoint or external dependency.
 
-Sort by duration descending and open one of the slowest traces.
+## 3. Pinpoint the slow span in the waterfall
 
-## Step 2: inspect the waterfall
+Click a slow trace row to open its **Span** waterfall:
 
-Look for:
+- Look for long duration bars, sequential child calls (such as N+1 database queries), or wide gaps between parent and child spans.
+- Technology icons show whether time went into PostgreSQL, Redis, Kafka, Stripe, HTTP calls, or framework lifecycle hooks.
+- Click the slow span to inspect **Overview** (`Duration`, `Kind`, `Status`), **Span attributes** (such as `db.statement` or `http.route`), and **Events**.
 
-- a slow database span
-- a downstream API call taking most of the time
-- retries or repeated child spans
-- a long gap before an error surfaces
+## 4. Check correlated logs and recent releases
 
-## Step 3: confirm with logs
+- **Pivot to Logs:** There is no one-click Trace → Logs button on the trace page—copy **Trace ID** from the span **Overview** card, open **Telemetry → Logs**, and filter with `trace.id = <TRACE_ID>` to read retries, pool warnings, or slow-query log messages emitted inside that request.
+- **Compare releases:** Open **Monitoring → Deployments** (or click a **Deploys** pin in Metrics) to compare **p95 latency** before and after recent rollouts, or click the header sparkle icon (**Open Scout**) on the trace detail page to ask [Scout](/docs/product/scout) to inspect slow spans and related deployments.
 
-Switch to [Logs](/docs/product/logs) for the same request or time window.
+## Next steps
 
-Search for attributes or messages that explain the slowdown, such as:
-
-- provider timeout
-- retry scheduled
-- query exceeded latency threshold
-
-## Step 4: check the trend in metrics
-
-Open [Metrics](/docs/product/metrics) to see whether the slowdown is isolated or widespread.
-
-Compare p95 or p99 latency before and after the time you noticed the issue.
-
-## What to check next
-
-Ask whether the slow span points to:
-
-- code in your service
-- a database query
-- a dependency
-- a deployment regression
-
-## Related pages
-
-- [Traces](/docs/product/traces)
-- [Metrics](/docs/product/metrics)
-- [Track a deployment](/docs/guides/track-a-deployment)
+- [Traces](/docs/product/traces): Full list of trace filters, duration units, and waterfall technology icons.
+- [Service map](/docs/product/service-map): Trace external dependency latency from the caller's perspective.
+- [Track a deployment](/docs/guides/track-a-deployment): Compare before/after p95 latency around rollouts.

@@ -1,43 +1,48 @@
 ---
 title: Email
-description: Send Orvo notifications by email.
+description: Configure email notification destinations, recipient caps, subject formats, and retry behavior.
 order: 2
 previous: integrations/slack
 next: integrations/webhooks
 ---
+
 # Email
 
-Use an email destination to send alert and heartbeat notifications directly to a person, an on-call rotation, or a shared inbox.
+Add email destinations to deliver alert and missed-heartbeat notifications directly to up to **5** recipients per destination.
 
-## When to use it
+## Configure an email destination
 
-Email works well for:
+1. Open **Settings → Notification destinations**.
+2. Click **Add destination** and choose **Email**.
+3. Enter a **Name** (`2–64` characters).
+4. Review or edit the **Recipients** list (up to `5` addresses, max `320` characters each; creating a new destination pre-fills up to `5` verified organization owner emails; press `Enter` or `Space` to add addresses).
+5. Save the destination, then open its row menu and click **Test destination**.
+6. Attach the destination in [Alerts](/docs/product/alerts) or [Heartbeats](/docs/product/heartbeats).
 
-- a small on-call rotation
-- low-volume operational notifications
-- a fallback delivery path
-- a shared engineering inbox
+## Delivery behavior and subject formats
 
-## Create an email destination
+- **Sender:** Emails are sent via Resend from `Orvo <no-reply@mail.orvo.sh>`, one individual email per recipient.
+- **Disabling:** Disabling a destination stops outbound emails immediately while keeping the destination attached to rules and monitors.
+- **Retries:** Failed notification deliveries retry at **1 minute**, **5 minutes**, and **15 minutes** (four total attempts). **Test destination** executes synchronously once without retries.
 
-1. Open your app in Orvo.
-2. Go to **Settings → Notification destinations**.
-3. Select **Add notification destination**, then choose **Email**.
-4. Enter a name and add up to 5 email addresses. Press Enter or Space after each address.
-5. Select **Add destination**.
+| Event | Email subject |
+| --- | --- |
+| Alert opened | `Alert opened: <ruleName>` *(includes recent deployment summary if deployed within the prior 2h)* |
+| Alert repeat notification | `Alert still firing: <ruleName>` |
+| Alert resolved | `Alert resolved: <ruleName>` |
+| Heartbeat missed | `Heartbeat missed: <heartbeatName>` |
+| Heartbeat recovered | `Heartbeat recovered: <heartbeatName>` |
+| Destination test | `Notification destination test: <destinationName>` |
+| Heartbeat monitor test (Scout) | `Heartbeat test alert: <heartbeatName>` |
 
-Attach the destination when you create or edit an alert rule or heartbeat monitor. Use **Test destination** from its action menu to send a test email.
+## Troubleshooting
 
-You can edit the name, recipients, and enabled state later. Disabled destinations remain attached to their rules and monitors but do not receive notifications.
+- **Cannot add a sixth recipient.** Each email destination accepts up to `5` recipients—create a second destination or use a team distribution alias.
+- **Test email not received.** Check spam/quarantine for `no-reply@mail.orvo.sh`, verify the destination is enabled, and confirm the address in **Settings → Notification destinations**.
 
-## Best practices
+## Next steps
 
-- Keep recipients intentional instead of broad.
-- Use email for actions people will actually read.
-- Pair email with incidents so the message has clear context.
-
-## Related pages
-
-- [Alerts](/docs/product/alerts)
-- [Heartbeats](/docs/product/heartbeats)
-- [Incidents](/docs/product/incidents)
+- [Alerts](/docs/product/alerts): Configure repeat notification intervals and alert destinations.
+- [Heartbeats](/docs/product/heartbeats): Receive missed and recovered cron notifications.
+- [Slack](/docs/integrations/slack): Send interactive incident cards to Slack channels.
+- [Webhooks](/docs/integrations/webhooks): Automate downstream paging or ticketing via HTTP POST.

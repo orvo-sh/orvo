@@ -1,112 +1,45 @@
 ---
 title: Verify your setup
-description: Confirm that your app is correctly sending telemetry to Orvo.
+description: Confirm ingestion, OpenTelemetry resource conventions, trace correlation, and error responses in Orvo.
 order: 3
 previous: getting-started/send-your-first-telemetry
 next: getting-started/your-first-investigation
 ---
+
 # Verify your setup
 
-Useful data is more important than merely accepted data. This page helps you confirm that Orvo is receiving telemetry you can actually debug with.
+Trigger a few HTTP requests against your instrumented service, wait ~5 seconds for batch flushing, and walk through this checklist to confirm everything is wired properly.
 
-## Check the service name
+## Verification checklist
 
-Open [Logs](/docs/product/logs) or [Traces](/docs/product/traces) and confirm your telemetry lands under the service you expected.
+1. **Overview & ingestion key:** The **Start sending telemetry** onboarding banner on **Overview** disappears once telemetry arrives, and **Settings → Ingestion keys** updates the key's **Last used** timestamp.
+2. **Traces (`Telemetry → Traces`):** Open a request row and confirm:
+   - The root span is `Kind: Server` with `http.request.method` (or `http.method`), a templated `http.route` (such as `/orders/:id` rather than raw IDs), and numeric `http.response.status_code` (or `http.status_code`).
+   - **Service** matches `service.name`, **Environment** matches `deployment.environment.name` (falling back to `deployment.environment`), and `service.version` is present in **Resource attributes** if configured.
+3. **Logs (`Telemetry → Logs`):** Confirm logs show the expected `service`, `environment`, and `status` (severity). Click a log emitted during an HTTP request and confirm a clickable **Trace** link appears under **Meta**. (Note: `TraceId` is an OTLP top-level log field, not a custom `trace_id` attribute.)
+4. **Metrics (`Telemetry → Metrics`):** Confirm `$request.count`, `$request.error_rate`, and `$request.duration` appear automatically from `Server` spans alongside any custom OTLP `Sum`, `Gauge`, or `Histogram` metrics.
+5. **Service map:** If one service calls another, verify both nodes and the connecting edge appear in **Service map** (confirming W3C `traceparent` context propagation), along with database, queue, or external API nodes.
+6. **Alerts & notifications:** Open **Monitoring → Alerts** to review the two default rules (**High error rate** and **Slow requests**), add a destination under **Settings → Notification destinations**, and run **Test destination**.
 
-Good examples:
+## Troubleshooting ingest and missing signals
 
-- `cartlane-web`
-- `checkout-api`
-- `payments-worker`
+| Symptom or HTTP error | Cause | Fix |
+| --- | --- | --- |
+| `401 invalid_ingestion_key` | Missing `Authorization` header, missing `Bearer ` prefix, or empty token. | Send `Authorization: Bearer YOUR_INGESTION_KEY` (`OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer ..."`). |
+| `401 ingestion_key_not_found` | Key is invalid, deleted, revoked (for example from deleting a host), or belongs to another app. | Copy an active key from **Settings → Ingestion keys**. |
+| `400 malformed_payload` | Invalid OTLP protobuf/JSON body, corrupt gzip stream, or invalid deployment fields. | Confirm `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` (or valid OTLP JSON) and valid timestamps. |
+| `402 billing_required` / `billing_quota_exceeded` | Trial/subscription inactive (`billing_required`) or monthly ingest cap reached without overage (`billing_quota_exceeded`). | Check **Settings → Billing & usage**. |
+| `413 payload_too_large` | Body (raw or decompressed gzip) exceeded `10 MiB` (`64 KiB` for `/v1/deployments`). | Reduce batch size (`OTEL_BSP_MAX_EXPORT_BATCH_SIZE`) or split payloads. |
+| `415 unsupported_content_type` / `unsupported_content_encoding` | Unsupported `Content-Type`, non-`gzip` encoding, or >`4` stacked gzip layers. | Use `application/x-protobuf` or `application/json` with standard `gzip` or no compression. |
+| `503 queue_unavailable` | Ingest buffer queue is temporarily saturated or shutting down. | Rely on OTel SDK exponential retry backoff. |
+| Connection refused on port `4317` | Exporter defaulted to OTLP gRPC (`4317`). | Set `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` and `https://ingest.orvo.sh`, or send gRPC to an [OpenTelemetry Collector](/docs/opentelemetry/collector). |
+| Traces arrive, logs are missing | `console.log` / stdout is not bridged to OTLP logs, or worker exited before flushing. | Configure a logger bridge (Pino, Winston, `slog`, Python `logging`, etc.) and call `shutdown()` on exit. |
+| Metric returns `202` but is missing | Metric used `ExponentialHistogram` or `Summary`. | Configure your SDK to emit `Sum`, `Gauge`, or explicit-bucket `Histogram`. |
+| Records missing immediately after `202` | Event timestamps are older than your retention window (`30` days on Pro). | Fix system clock skew or replay timestamps within retention; expired records drop on flush. |
 
-Weak examples:
+## Next steps
 
-- `app`
-- `backend`
-- `service-1`
-
-## Check the environment
-
-Make sure production and staging are separate.
-
-Orvo stores the deployment environment from the standard OpenTelemetry resource attribute:
-
-```text
-deployment.environment
-```
-
-If you mix environments, every query becomes noisy and alerts become harder to trust.
-
-## Check logs first
-
-Logs are usually the fastest signal to verify because they are easy to recognize.
-
-Look for:
-
-- The right service.
-- The right environment.
-- A recent timestamp.
-- A readable message body.
-- Useful attributes such as request IDs, route names, or user IDs.
-
-## Check traces next
-
-Pick one request and verify that:
-
-- The trace name makes sense.
-- The root span belongs to the right service.
-- Child spans show the major work done during the request.
-- Errors appear with the right status.
-
-## Check attributes
-
-A small set of consistent attributes makes Orvo dramatically more useful.
-
-Good first attributes include:
-
-- `http.method`
-- `http.route`
-- `http.status_code`
-- `user.id`
-- `request.id`
-- `trace_id`
-- `deployment.version`
-
-## Check the ingestion key
-
-If the app sends no data at all, double-check the key first.
-
-Orvo's ingest service expects a bearer token:
-
-```bash
-Authorization: Bearer YOUR_INGESTION_KEY
-```
-
-A wrong or revoked key will cause ingestion to fail before the signal reaches queryable storage.
-
-## Common problems
-
-### Nothing appears
-
-Check these first:
-
-- Wrong ingest URL.
-- Wrong `Authorization` header.
-- Telemetry is sending to the wrong environment.
-- Your SDK initialized after requests already started.
-
-### Logs appear but traces do not
-
-That usually means the trace exporter or tracing SDK setup is incomplete.
-
-### Traces appear but service names look wrong
-
-You likely did not set `OTEL_SERVICE_NAME` or equivalent resource attributes clearly.
-
-### Data appears but is hard to use
-
-That is usually an attribute problem, not an ingestion problem. Add more structured context before you add more volume.
-
-## What to do next
-
-Once the setup looks right, run through [Your first investigation](/docs/getting-started/your-first-investigation) using a real or simulated error.
+- [Your first investigation](/docs/getting-started/your-first-investigation): Walk through a real debugging session across Orvo.
+- [Attributes](/docs/concepts/attributes): Understand `resource.*`, `scope.*`, `attribute.*`, and `span.*` prefixes.
+- [Error codes](/docs/reference/error-codes): Full list of ingest and app API error codes.
+- [Service map](/docs/product/service-map): Inspect upstream/downstream dependencies and jump to traces.
