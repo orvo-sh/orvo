@@ -16,6 +16,13 @@ import (
 	"github.com/orvo-sh/orvo/apps/ingest/pkg/util"
 )
 
+func resourceDeploymentEnvironment(attributes map[string]string) string {
+	if environment := attributes["deployment.environment.name"]; environment != "" {
+		return environment
+	}
+	return attributes["deployment.environment"]
+}
+
 func (service *service) transformLogs(resourceLogs []*logspb.ResourceLogs) []models.LogRecord {
 	var records []models.LogRecord
 
@@ -24,7 +31,7 @@ func (service *service) transformLogs(resourceLogs []*logspb.ResourceLogs) []mod
 		resourceAttributes := kvListToMap(resource.GetAttributes())
 		resourceSchemaURL := resourceLog.GetSchemaUrl()
 		serviceName := resourceAttributes["service.name"]
-		deploymentEnvironment := resourceAttributes["deployment.environment"]
+		deploymentEnvironment := resourceDeploymentEnvironment(resourceAttributes)
 
 		for _, scopeLog := range resourceLog.GetScopeLogs() {
 			scope := scopeLog.GetScope()
@@ -77,7 +84,7 @@ func (service *service) transformTraces(resourceSpans []*tracepb.ResourceSpans) 
 		resourceAttributes := kvListToMap(resource.GetAttributes())
 		resourceSchemaURL := resourceSpan.GetSchemaUrl()
 		serviceName := resourceAttributes["service.name"]
-		deploymentEnvironment := resourceAttributes["deployment.environment"]
+		deploymentEnvironment := resourceDeploymentEnvironment(resourceAttributes)
 
 		for _, scopeSpan := range resourceSpan.GetScopeSpans() {
 			scope := scopeSpan.GetScope()
@@ -159,7 +166,7 @@ func (service *service) transformMetrics(resourceMetrics []*metricspb.ResourceMe
 	for _, resourceMetric := range resourceMetrics {
 		resourceAttributes := kvListToMap(resourceMetric.GetResource().GetAttributes())
 		serviceName := resourceAttributes["service.name"]
-		deploymentEnvironment := resourceAttributes["deployment.environment"]
+		deploymentEnvironment := resourceDeploymentEnvironment(resourceAttributes)
 
 		for _, scopeMetric := range resourceMetric.GetScopeMetrics() {
 			scope := scopeMetric.GetScope()

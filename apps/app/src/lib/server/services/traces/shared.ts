@@ -3,6 +3,7 @@ import { dependencyAddress, dependencyName } from "./dependency";
 
 import {
   buildInClause,
+  deploymentEnvironmentColumn,
   normalizeDateTime,
   quote,
   toDateTime64,
@@ -275,7 +276,7 @@ const resolveTraceFilterAttributeDefinition = (attribute: string) => {
               : staticAttribute.key === "dependency.name"
                 ? `if(traces_raw.kind IN (3, 4), ${dependencyName(dependencyAddress('traces_raw.'))}, '')`
                 : staticAttribute.key === "deployment.environment"
-                ? "deployment_environment"
+                ? deploymentEnvironmentColumn()
                 : staticAttribute.key === "scope.name"
                   ? "scope_name"
                   : staticAttribute.key === "scope.version"
@@ -671,7 +672,7 @@ const buildTraceSummaryWhereClause = (
 
   if (input.environments.length > 0) {
     whereClauses.push(
-      buildInClause("deployment_environment", input.environments),
+      buildInClause(deploymentEnvironmentColumn(), input.environments),
     );
   }
 
@@ -711,7 +712,7 @@ const buildWhereClause = (
 
   if (input.environments.length > 0) {
     whereClauses.push(
-      buildInClause("deployment_environment", input.environments),
+      buildInClause(deploymentEnvironmentColumn(), input.environments),
     );
   }
 

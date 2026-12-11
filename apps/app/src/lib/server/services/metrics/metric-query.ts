@@ -5,7 +5,11 @@ import {
   getMetricAggregationOptions,
   type MetricAggregation,
 } from "$lib/metric-definitions";
-import { quote, toDateTime64 } from "../shared/query-builders";
+import {
+  deploymentEnvironmentColumn,
+  quote,
+  toDateTime64,
+} from "../shared/query-builders";
 
 type MetricScope = {
   services?: { include: string[]; exclude: string[] };
@@ -23,7 +27,7 @@ const metricScopeClauses = (
   const clauses: string[] = [];
   for (const [key, column] of Object.entries({
     services: "service_name",
-    environments: "deployment_environment",
+    environments: deploymentEnvironmentColumn(),
     scopes: "scope_name",
     ...(trace ? { spanNames: "name" } : { containerNames: "container_name" }),
   })) {
@@ -134,7 +138,7 @@ const queryMetric = async (
     input.groupBy === "service"
       ? "if(service_name = '', 'unknown service', service_name)"
       : input.groupBy === "environment"
-        ? "if(deployment_environment = '', 'unknown environment', deployment_environment)"
+        ? `if(empty(${deploymentEnvironmentColumn()}), 'unknown environment', ${deploymentEnvironmentColumn()})`
         : input.groupBy === "container"
           ? "if(container_id = '', container_name, container_id)"
           : quote(input.groupBy === "metric" ? input.name : "all");

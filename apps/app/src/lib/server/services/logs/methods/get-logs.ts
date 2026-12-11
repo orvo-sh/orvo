@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import {
   createQueryBindings,
+  deploymentEnvironmentColumn,
   normalizeDateTime,
 } from "../../shared/query-builders";
 import { getLogsInputSchema } from "../schema";
@@ -192,7 +193,7 @@ const createGetLogs =
           logs.scope_schema_url,
           logs.log_attributes,
           logs.service_name,
-          logs.deployment_environment
+          ${deploymentEnvironmentColumn("logs")} AS deployment_environment
         FROM selected_logs AS logs
         LEFT JOIN trace_objects AS traces
           ON traces.app_id = logs.app_id

@@ -4,6 +4,7 @@ import type { Logger } from "@repo/logger";
 import { err, ok } from "@repo/utils";
 import { z } from "zod";
 
+import { deploymentEnvironmentColumn } from "../../shared/query-builders";
 import { getTracesInputSchema } from "../schema";
 import {
   buildInClause,
@@ -168,7 +169,7 @@ const createGetTraces = ({
 
             arrayFilter(
               value -> value != '',
-              groupUniqArray(deployment_environment)
+              groupUniqArray(${deploymentEnvironmentColumn()})
             ) AS deployment_environments
 
           FROM traces_raw

@@ -1,5 +1,7 @@
 import { createCanAccessApp } from "$lib/server/services/app/methods/can-access-app";
 import { DeploymentService } from "$lib/server/services/deployments";
+import { LogsService } from "$lib/server/services/logs";
+import { TracesService } from "$lib/server/services/traces";
 import { getDb, getDbClient, type DB } from "@repo/db";
 import {
   deployment,
@@ -16,6 +18,7 @@ import {
   stopClickHouseContainer,
 } from "../../helpers/clickhouse";
 import { createTestLogger } from "../../helpers/logger";
+import { buildLog, insertLogs } from "../../helpers/logs-fixtures";
 import {
   applyPostgresMigrations,
   startPostgresContainer,
@@ -138,13 +141,23 @@ beforeAll(async () => {
       startTime,
       service: "checkout-api",
     }),
-    deployment_environment: "production",
+    deployment_environment: "",
+    resource_attributes: { "deployment.environment.name": "production" },
     kind: 2,
     status_code: statusCode,
     duration_ns: durationNs,
   });
 
   await insertSpans(clickhouse, [
+    {
+      ...buildServerSpan({
+        id: "staging",
+        startTime: new Date(deployTime.getTime() + 20 * 60 * 1000),
+        durationNs: 900_000_000,
+        statusCode: 2,
+      }),
+      resource_attributes: { "deployment.environment.name": "staging" },
+    },
     buildServerSpan({
       id: "b1",
       startTime: new Date(deployTime.getTime() - 40 * 60 * 1000),
@@ -231,7 +244,7 @@ test("lists, filters, and enforces tenant & app-access isolation for deployments
   });
 });
 
-test("computes on-demand before/after ClickHouse comparison and recent deployments", async () => {
+test("compares deployment telemetry using stored OpenTelemetry environment tags", async () => {
   const comparison = await service.getDeploymentComparison(
     { id: "dep_target", window: "1h" },
     { appId },
@@ -246,6 +259,52 @@ test("computes on-demand before/after ClickHouse comparison and recent deploymen
   expect(comparison.data.errorRate.after).toBeCloseTo(50, 1);
   expect(comparison.data.latencyMs.p95Before).toBeCloseTo(100, 0);
   expect(comparison.data.latencyMs.p95After).toBeGreaterThan(300);
+
+  const time = {
+    kind: "range" as const,
+    start: comparison.data.afterStartAtUtc,
+    end: comparison.data.afterEndAtUtc,
+  };
+  await insertLogs(clickhouse, ["production", "staging"].map((environment) =>
+    buildLog({
+      app_id: appId,
+      timestamp: new Date(deployTime.getTime() + 15 * 60 * 1000).toISOString(),
+      service_name: "checkout-api",
+      deployment_environment: "",
+      resource_attributes: { "deployment.environment.name": environment },
+    }),
+  ));
+
+  const logger = createTestLogger() as never;
+  const [traces, logs] = await Promise.all([
+    new TracesService(clickhouse, logger).getTraces({
+      time,
+      conditions: [
+        { attribute: "service.name", operator: "eq", value: "checkout-api" },
+        { attribute: "deployment.environment", operator: "eq", value: "production" },
+      ],
+    }, { appId }),
+    new LogsService(clickhouse, logger).getLogs({
+      time,
+      activeFilters: [
+        { attribute: "service", operator: "eq", value: "checkout-api" },
+        { attribute: "environment", operator: "eq", value: "production" },
+      ],
+    }, { appId }),
+  ]);
+  expect(traces).toMatchObject({
+    success: true,
+    data: {
+      traces: [
+        { trace_id: "trace_a2", deployment_environments: ["production"] },
+        { trace_id: "trace_a1", deployment_environments: ["production"] },
+      ],
+    },
+  });
+  expect(logs).toMatchObject({
+    success: true,
+    data: { logs: [{ deployment_environment: "production" }] },
+  });
 
   const recent = await service.getRecentDeployments(
     {

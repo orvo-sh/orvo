@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import {
   buildBoundInClause,
+  deploymentEnvironmentColumn,
   type QueryBindings,
 } from "../../shared/query-builders";
 import { resolveTimeFilter } from "../../shared/time-filter";
@@ -205,7 +206,7 @@ const resolveLogFilterAttributeDefinition = (attribute: string) => {
             : staticAttribute.key === "service"
               ? "service_name"
               : staticAttribute.key === "environment"
-                ? "deployment_environment"
+                ? deploymentEnvironmentColumn()
                 : staticAttribute.key === "trace.id"
                   ? "trace_id"
                   : staticAttribute.key === "span.id"

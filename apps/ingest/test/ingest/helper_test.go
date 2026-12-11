@@ -73,7 +73,7 @@ func buildLogsRequest() *collectorlogspb.ExportLogsServiceRequest {
 				Resource: &resourcepb.Resource{
 					Attributes: []*commonpb.KeyValue{
 						stringAttr("service.name", "checkout"),
-						stringAttr("deployment.environment", "production"),
+						stringAttr("deployment.environment.name", "production"),
 					},
 				},
 				ScopeLogs: []*logspb.ScopeLogs{
@@ -149,7 +149,7 @@ func buildTracesRequest() *collectortracepb.ExportTraceServiceRequest {
 				Resource: &resourcepb.Resource{
 					Attributes: []*commonpb.KeyValue{
 						stringAttr("service.name", "checkout"),
-						stringAttr("deployment.environment", "production"),
+						stringAttr("deployment.environment.name", "production"),
 					},
 				},
 				ScopeSpans: []*tracepb.ScopeSpans{
@@ -222,7 +222,7 @@ func buildMetricsRequest() *collectormetricspb.ExportMetricsServiceRequest {
 				Resource: &resourcepb.Resource{
 					Attributes: []*commonpb.KeyValue{
 						stringAttr("service.name", "infra-agent"),
-						stringAttr("deployment.environment", "production"),
+						stringAttr("deployment.environment.name", "production"),
 						stringAttr("host.name", "host-1"),
 						stringAttr("host.id", "host-id-1"),
 					},

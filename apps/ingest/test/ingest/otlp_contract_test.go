@@ -86,10 +86,10 @@ func TestOTLPRequestContract(t *testing.T) {
 						test.HttpStatusCodeValidator(http.StatusAccepted),
 						usage(int64(len(body))),
 						test.EventuallyClickhouseDBValidator(test.NewClickhouseDBValidatorInput{
-							Name:     "written to requested app",
-							Query:    "SELECT DISTINCT app_id, ingestion_key_id FROM " + signal.table + " WHERE app_id = ?",
+							Name:     "written to requested app with its declared environment",
+							Query:    "SELECT DISTINCT app_id, ingestion_key_id, deployment_environment FROM " + signal.table + " WHERE app_id = ?",
 							Args:     []any{app.AppID},
-							Expected: []test.Row{{"app_id": app.AppID, "ingestion_key_id": app.IngestionKeyID}},
+							Expected: []test.Row{{"app_id": app.AppID, "ingestion_key_id": app.IngestionKeyID, "deployment_environment": "production"}},
 						}),
 					},
 				})

@@ -17,6 +17,13 @@ const toDateTime64 = (value: Date) =>
 const buildInClause = (column: string, values: string[]) =>
   `${column} IN (${values.map((value) => quote(value)).join(", ")})`;
 
+// Older ingest builds preserved the OTel resource tag but left this column empty.
+const deploymentEnvironmentColumn = (table?: string) => {
+  const prefix = table ? `${table}.` : "";
+  const column = `${prefix}deployment_environment`;
+  return `if(${column} = '', ${prefix}resource_attributes['deployment.environment.name'], ${column})`;
+};
+
 const createQueryBindings = (): QueryBindings => {
   const query_params: Record<string, QueryParamValue> = {};
   let index = 0;
@@ -62,6 +69,7 @@ export {
   buildBoundInClause,
   buildInClause,
   createQueryBindings,
+  deploymentEnvironmentColumn,
   normalizeDateTime,
   quote,
   toDateTime64,

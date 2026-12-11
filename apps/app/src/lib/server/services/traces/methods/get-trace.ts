@@ -4,6 +4,7 @@ import type { Logger } from "@repo/logger";
 import { err, ok } from "@repo/utils";
 import { z } from "zod";
 
+import { deploymentEnvironmentColumn } from "../../shared/query-builders";
 import { getTraceInputSchema } from "../schema";
 import { normalizeDateTime, quote, type RawSpanRow } from "../shared";
 
@@ -61,7 +62,7 @@ const createGetTrace =
           events_json,
           links_json,
           service_name,
-          deployment_environment
+          ${deploymentEnvironmentColumn()} AS deployment_environment
         FROM traces_raw
         WHERE app_id = ${quote(context.appId)}
           AND trace_id = ${traceId}
