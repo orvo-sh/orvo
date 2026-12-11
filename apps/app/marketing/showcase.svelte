@@ -13,7 +13,7 @@
   import { dashboards } from "./fixtures";
   const params = new URLSearchParams(window.location.search);
   const scene = params.get("scene");
-  const serviceMapScene = scene === "service-map";
+  const serviceMapScene = scene === "service-map" || scene === "service-map-docs";
   const logsScene = scene === "logs-docs";
   const scoutChatScene = scene === "scout-chat";
   const deploymentsScene = scene === "deployments-docs";

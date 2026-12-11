@@ -1,26 +1,34 @@
 ---
 title: Deployments
-description: Record releases from CI/CD, annotate service charts, compare before/after performance, and correlate changes with Scout.
-order: 9
+description: Record releases from CI/CD, inspect before/after performance comparisons, and overlay pins on charts.
+order: 11
 previous: product/incidents
 next: product/scout
 ---
 
 # Deployments
 
-Deployment tracking records when your services ship so you can see every release directly on Orvo charts, compare performance before and after a rollout, and correlate production incidents with recent changes.
+The **Deployments** page under **Monitoring → Deployments** records when your services ship so you can compare error rate, latency, and throughput before and after a rollout, overlay release pins on charts, and correlate releases with [Incidents](/docs/product/incidents).
 
-![Orvo Deployments list](/docs/screenshots/product/deployments.png)
+## What data it needs
+
+Orvo ingests deployment events from the official [Orvo Deploy Action](/docs/integrations/github) (`orvo-sh/deploy-action@v1`) or an HTTP `POST` to `https://ingest.orvo.sh/v1/deployments` authenticated with `Authorization: Bearer <INGESTION_KEY>` (maximum `64 KB` payload).
+
+For before/after comparisons and dashboard overlays to match your telemetry, set these OpenTelemetry resource attributes to match the deployment's `service` and `environment`:
+
+- `service.name`
+- `deployment.environment.name` (falling back to `deployment.environment`)
+- Optionally `deployment.version` for extra context on logs and spans
 
 ## Record a deployment
 
-You can send deployment events from any CI/CD pipeline using either the official [Orvo Deploy Action](/docs/integrations/github) for GitHub Actions or a standard `POST /v1/deployments` HTTP request with `curl`.
-
-> **Tip:** If you don't have a release version or build identifier readily available, use the commit subject (the first line of the commit message) as `version`. A descriptive subject makes releases easier to recognize while debugging. Keep it within 128 characters and send `commitSha` alongside it to identify the exact commit.
+:::info
+If you don't have a release tag readily available, pass the first line of the commit message as `version` (up to 128 characters) alongside `commitSha` so releases remain recognizable while debugging.
+:::
 
 ### GitHub Actions
 
-Add `orvo-sh/deploy-action@v1` to your workflow using an app ingestion key (`ORVO_INGESTION_KEY`):
+Add `orvo-sh/deploy-action@v1` using an app ingestion key (`ORVO_INGESTION_KEY`):
 
 ```yaml
 - name: Record deployment in Orvo
@@ -36,9 +44,7 @@ Add `orvo-sh/deploy-action@v1` to your workflow using an app ingestion key (`ORV
 
 The action automatically attaches your commit SHA, commit message, repository URL, author name, GitHub avatar image, and a job-scoped `Idempotency-Key`.
 
-### cURL
-
-You can record a deployment from any script, container build, or CI runner:
+### cURL and payload fields
 
 ```bash
 curl -fsS -X POST "https://ingest.orvo.sh/v1/deployments" \
@@ -58,38 +64,73 @@ curl -fsS -X POST "https://ingest.orvo.sh/v1/deployments" \
   }'
 ```
 
-To update an existing deployment from `in_progress` to `success` or `failed`, send a second request with the same `Idempotency-Key`.
+| Field | Requirement & limits |
+| --- | --- |
+| `service` | Required, `1–128` characters. |
+| `environment` | Required, `1–64` characters. |
+| `version` | Required, `1–128` characters. |
+| `status` | Optional (`in_progress`, `success`, `failed`, `rolled_back`; default `success`). |
+| `commitSha` | Optional, up to `64` characters. |
+| `commitMessage` | Optional, up to `1000` characters. |
+| `repositoryUrl` | Optional `http://` or `https://` URL, up to `512` bytes. Commit links auto-format for GitHub, GitLab, and Bitbucket. |
+| `author` | Optional, up to `128` characters. |
+| `authorAvatarUrl` | Optional **`https://` only** URL, up to `512` bytes. |
+| `deployedAt` | Optional RFC3339 timestamp (default server time; rejected if >`24` hours in the future). |
+| `Idempotency-Key` / `idempotencyKey` | Optional, up to `255` characters (HTTP header takes precedence over JSON body). |
+
+When `Idempotency-Key` is omitted, Orvo derives one automatically from `(service, environment, version, commitSha)`. Sending a request with an existing key updates `status` (returning `200 OK` with `"created": false` instead of `201 Created`) and fills non-empty optional metadata without altering `service`, `environment`, or `version`, letting CI/CD pipelines transition a deploy from `in_progress` to `success`, `failed`, or `rolled_back`.
+
+## Browse deployments
+
+Filter the list using status tabs (**All**, **Success**, **Failed**, **In progress**, **Rolled back**), **Service** and **Environment** dropdowns, and the time range picker (defaults to **All time**; click **Clear filters** to reset). Results paginate at `15` per page, auto-refresh every `10` seconds, and persist filters in the URL.
+
+<figure>
+  <img src="/docs/screenshots/product/deployments.png" alt="Deployments list showing Cartlane releases with status badges, service, environment, and author metadata" loading="lazy" />
+  <figcaption>The Deployments list filtered across services, environments, statuses, and time ranges.</figcaption>
+</figure>
 
 ## Inspect release impact
 
-Open any deployment under **Monitoring → Deployments** to review:
+Open any deployment to inspect:
 
-- **Before / after performance comparison:** On-demand error rate, p50 and p95 latency, and throughput comparisons across `15m`, `30m`, `1h`, `6h`, and `24h` windows.
-- **Commit and author metadata:** Direct commit link, SHA, commit message, and deployer attribution.
-- **Related incidents and telemetry:** Incidents opened around the release window plus pre-filtered shortcuts into [Traces](/docs/product/traces) and [Logs](/docs/product/logs).
+- **Before / after performance comparison:** Symmetric comparisons across `15m`, `30m`, `1h` (default), `6h`, and `24h` windows over `Server` (`kind = 2`) spans for **Error rate**, **p95 latency**, and **Throughput** (40 chart buckets). When a deploy is newer than the selected window, Orvo clamps both before and after windows equally to the elapsed duration and notes that the window is still collecting. If no traces match the deployment's `environment`, Orvo automatically falls back to comparing all environments for that `service` and displays a banner.
+- **Explore after deployment:** Pre-filtered shortcuts into [Traces](/docs/product/traces) (`Traces` and `Error traces`) and [Logs](/docs/product/logs) scoped to the post-deploy window, `service`, and `environment`.
+- **Related incidents:** Up to **10** [Incidents](/docs/product/incidents) opened between **30 minutes before and 2 hours after** `deployedAt` (prioritizing matching service names).
 
-![Orvo Deployment detail view](/docs/screenshots/product/deployment-detail.png)
+<figure>
+  <img src="/docs/screenshots/product/deployment-detail.png" alt="Deployment detail view for v2.14.3 showing before and after Error rate, p95 latency, and Throughput charts" loading="lazy" />
+  <figcaption>The deployment detail page comparing error rate, p95 latency, and throughput before and after v2.14.3.</figcaption>
+</figure>
 
 ## Chart annotations
 
-Recorded deployments automatically appear as vertical release markers on **Overview**, **Metrics**, **Dashboard** time-series panels, and **Deployment** comparison charts. Hover any marker to inspect the version, service, environment, author, and commit message, or click through to the deployment detail view.
+Deployments automatically appear as pins across four chart surfaces (persisted via your browser preference):
 
-## Pair with OpenTelemetry attributes
+- **Overview:** `⋯ → Deployment markers`
+- **Metrics:** **Deploys (`N`)** toggle button
+- **Custom dashboards:** `⋯ → Deployment markers` on `traces`, `metrics`, and `logs` time-series panels
+- **Deployment detail:** Always shown on the three comparison charts
 
-First-class deployment tracking works alongside OpenTelemetry resource attributes. Where possible, also attach:
+Pins within 20 px cluster together using the highest-priority status color (`failed` > `rolled_back` > `in_progress` > `success`). Hover or focus any pin to see release metadata and open the deployment detail.
 
-- `deployment.environment`
-- `deployment.version`
+## Query deployments from an assistant or Find
 
-Setting `deployment.environment` on your services ensures Orvo's on-demand comparisons and dashboard overlays match the exact environment you deployed to.
+- **Scout:** Every deployment detail page includes the header sparkle button (**Open Scout**), passing service, environment, version, status, commit SHA, and timestamp. Scout exposes `list_deployments` and `get_deployment_impact`.
+- **Find (`F`):** Press `F` to search deployments across `version`, `service`, `commitSha`, `author`, and `commitMessage`, or run natural-language queries such as `"Failed production deployments this week"`.
+- **Incidents:** Threshold alerts that open an incident automatically include deployments from the preceding **2 hours** in Slack, email, webhook payloads, and the incident detail page.
+- **MCP:** Deployments are not currently exposed through the external [MCP server](/docs/integrations/mcp).
 
-## Alert and Scout correlation
+## Troubleshooting
 
-- **Incidents & alerts:** When a threshold alert opens an incident, Orvo includes recent deployments from the preceding two hours as neutral context in Slack, email, webhook payloads, and the incident detail page.
-- **Scout AI & Find:** Ask [Scout](/docs/product/scout) whether a recent deployment coincided with an error spike, or press `F` and type `"Failed production deployments this week"` to jump straight to filtered releases.
+- **"No deployments found."** Configure the GitHub Action or `POST /v1/deployments`, or click **Clear filters** if active filters hide older releases.
+- **"No traces matched `<environment>`. This comparison includes all environments for `<service>`."** Set `deployment.environment.name` (or `deployment.environment`) on your OTel resource attributes to match the deployment's `environment` string exactly.
+- **"No server traces found in this window."** Performance comparison requires `Server` (`kind = 2`) spans carrying `service.name`.
+- **"The `<window>` window is still collecting."** The deployment happened more recently than the selected comparison window; pick a shorter window such as `15m` or wait for more traffic.
+- **`400 malformed_payload` or `413 payload_too_large`.** Ensure `authorAvatarUrl` uses `https://`, `deployedAt` is not more than 24 hours in the future, and the JSON body is `64 KB` or smaller.
 
-## Related pages
+## Next steps
 
-- [Track a deployment](/docs/guides/track-a-deployment)
-- [GitHub integration](/docs/integrations/github)
-- [HTTP API reference](/docs/reference/api)
+- [Track a deployment](/docs/guides/track-a-deployment): Set up CI/CD release tracking end to end.
+- [GitHub integration](/docs/integrations/github): Configure `orvo-sh/deploy-action@v1` in workflows.
+- [HTTP API reference](/docs/reference/api): Review all `POST /v1/deployments` fields and responses.
+- [Incidents](/docs/product/incidents): See how recent releases surface inside active incidents.

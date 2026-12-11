@@ -1,84 +1,77 @@
 ---
 title: Metrics
-description: Track numeric signals from your applications and infrastructure.
-order: 4
-previous: product/traces
+description: Explore OTLP metrics and trace-derived request signals, choose aggregations, and overlay deployments.
+order: 5
+previous: product/service-map
 next: product/dashboards
 ---
+
 # Metrics
 
-Metrics tell you whether a problem is isolated or systemic.
+The **Metrics** explorer under **Telemetry → Metrics** lets you search numeric time series, switch aggregations, compare services, and overlay recent deployments.
 
-## What is it?
+## What data it needs
 
-Orvo's metrics explorer lets you query numeric signals over time, choose an aggregation, and group results by dimensions such as service or environment.
+Orvo populates **Metrics** from two sources:
 
-The current metrics service supports aggregations including:
+1. **OTLP metrics (`POST /v1/metrics`):** Supports `Sum` (monotonic or non-monotonic, `delta` or `cumulative` temporality), `Gauge`, and explicit-bucket `Histogram` metrics (including exemplars). `ExponentialHistogram` and `Summary` metric types are currently ignored at ingest.
+2. **Trace-derived request metrics:** Orvo automatically computes four built-in metrics from `Server` (`kind = 2`) spans ingested via `POST /v1/traces`:
+   - `$request.count` (`sum`, `{request}`)
+   - `$request.error_count` (`sum`, `{error}`)
+   - `$request.error_rate` (`gauge`, `%`)
+   - `$request.duration` (`histogram`, `ms`)
 
-- `p50`
-- `p95`
-- `p99`
-- `avg`
-- `min`
-- `max`
-- `count`
-- `rate_per_sec`
-- `rate_per_min`
-- `increase`
-- `total`
-- `current`
+Orvo reads `service.name` and `deployment.environment.name` (falling back to `deployment.environment`) on every metric sample, plus `host.id`/`host.name`/`host.arch`/`os.type` and `container.id`/`container.name`/`container.image.name`. Metrics prefixed with `system.` are classified as `host`, `container.` as `container`, and all others as `application`.
 
-## When to use it
+## Explore metrics
 
-Use metrics when you need to answer:
+The left catalog lists up to **100** metrics sorted alphabetically and updates as you type into **Search metrics** (250 ms debounce, matching metric names and descriptions). Selecting a metric loads its detail view on the right:
 
-- Are errors rising or stable?
-- Did latency get worse for everyone or only one service?
-- Is throughput dropping?
-- Are container signals going stale?
+- **Time range:** Defaults to **Last hour** (`last_hour`), with the nine standard presets (**Last 30 minutes** through **Last month**) and custom **Start**/**End** selection on desktop.
+- **Live mode:** Toggle **Live mode** (`live=1`) to poll every **2 seconds**, or click **Refresh data**. On custom ranges, Live mode extends the end timestamp to the current time on each tick.
+- **Summary cards:** **Value in range** (single-bucket aggregate across the full window), **Points in range** (total point count and active aggregation), **Services** (distinct `service.name` count), and **Last point** (most recent timestamp and distinct environments).
+- **Time-series chart:** Renders 24 to 120 auto-sized time buckets **grouped by service**, showing up to **8** series ordered by point count. Utilization ratios with `unit = "1"` whose names end in `.utilization` or `.usage_ratio` are automatically scaled and displayed as `%`.
+- **Shareable URLs:** Time range (`preset` or `start`/`end`), search query (`q`), `live=1`, and selected aggregation (`show`) are stored in the URL.
 
-## How it works in Orvo
+:::info
+The Metrics explorer always groups time series by `service.name`. To filter by environment or container, group by `host` or `environment`, or plot multiple metrics together, use [Custom dashboards](/docs/product/dashboards), [Alerts](/docs/product/alerts), [Scout](/docs/product/scout), or [MCP](/docs/integrations/mcp).
+:::
 
-Metrics can be grouped by:
+## Supported aggregations
 
-- no grouping
-- metric
-- service
-- environment
+When multiple aggregations apply to a metric, the **Aggregation** selector appears above the summary cards (hidden when only one option is valid):
 
-This is especially useful for comparing one unhealthy service against the rest of the system.
+| Metric kind | Available aggregations (UI label) | Default |
+| --- | --- | --- |
+| `$request.count` / `$request.error_count` | `Total` (`total`), `Events per second` (`rate_per_sec`), `Events per minute` (`rate_per_min`) | `Total` |
+| `$request.error_rate` | `Average` (`avg`) | `Average` |
+| `$request.duration` | `Median (p50)`, `95th percentile (p95)`, `99th percentile (p99)`, `Average`, `Lowest`, `Highest`, `Count` | `95th percentile (p95)` |
+| Ingested `histogram` | `Median (p50)`, `95th percentile (p95)`, `99th percentile (p99)`, `Average`, `Count` | `95th percentile (p95)` |
+| Ingested monotonic `sum` | `New events` (`increase`), `Events per second` (`rate_per_sec`), `Events per minute` (`rate_per_min`), `Total` (`total`) | `Events per second` |
+| Ingested `gauge` or non-monotonic `sum` | `Latest` (`current`), `Average` (`avg`), `Lowest` (`min`), `Highest` (`max`) | `Latest` |
 
-## Metrics vs logs and traces
+Monotonic sums handle both `delta` and `cumulative` temporality (including counter resets), and histograms linearly interpolate quantiles across explicit bucket boundaries.
 
-Use metrics first when the question is about trend or blast radius.
-Use logs first when you need exact event details.
-Use traces first when you need execution timing.
+## Deployment markers
 
-In practice, strong investigations use all three.
+When [Deployments](/docs/product/deployments) fall inside the selected time range, a **Deploys (`N`)** button appears next to the aggregation picker. Toggling it overlays vertical release lines and pins across the chart (persisted in your browser preference across Overview, Dashboards, and Metrics). Pins within 20 px cluster together using the highest-priority status color (`failed` > `rolled_back` > `in_progress` > `success`). Hover or focus a pin to inspect version, service, environment, author, and commit message, or click through to the deployment detail page.
 
-## Common workflows
+## Query metrics from an assistant
 
-### Check release health
+- **Scout:** When a metric is selected, the sparkle button (**Open Scout**) appears in the header and passes `metricName` to [Scout](/docs/product/scout).
+- **Scout & MCP tools:** Both [Scout](/docs/product/scout) and the [MCP server](/docs/integrations/mcp) expose `query_metrics`, which discovers up to 20 catalog metrics or queries up to 8 series across 10–60 buckets with `aggregation`, `groupBy` (`none`, `metric`, `service`, `environment`), and `services`, `environments`, `containers`, and `entityKinds` (`application` / `container`) filters.
 
-Look at p95 latency, throughput, and error-related metrics before and after a change.
+## Troubleshooting
 
-### Confirm blast radius
+- **"No metrics were found for this time range yet."** No OTLP metrics or `Server` spans arrived in the selected window. Widen the range, verify your OTLP metrics exporter, and ensure you are not exporting only `ExponentialHistogram` or `Summary` instruments.
+- **"No metrics match this search yet."** The catalog lists the first 100 metrics alphabetically; refine or clear **Search metrics**.
+- **"This metric could not be found for the selected time range."** / **"No metric points match these filters."** Widen the time range—the metric had no points recorded in this window.
+- **"Metric not found or its type and unit are inconsistent."** Samples for the same metric name arrived with conflicting `metric_type`, `metric_unit`, or `is_monotonic` metadata. Standardize the instrument definition across emitters.
+- **"Histogram bucket boundaries differ across matching series. Narrow the scope."** Different services or SDK versions exported different `histogram_explicit_bounds` under one metric name. Query or alert on a narrower service/environment scope, or align bucket definitions.
 
-If checkout errors rise, compare metrics by service to see whether the problem is isolated to `checkout-api` or visible across other services too.
+## Next steps
 
-### Watch infrastructure-related signals
-
-Container CPU, container memory, and stale reporting metrics are useful inputs for [Alerts](/docs/product/alerts).
-
-## Best practices
-
-- Use stable metric names.
-- Keep service and environment labels consistent.
-- Treat metrics as summary signal, not full explanation.
-- Follow spikes back to logs and traces quickly.
-
-## Related pages
-
-- [Alerts](/docs/product/alerts)
-- [Hosts](/docs/product/hosts)
-- [Track a deployment](/docs/guides/track-a-deployment)
+- [Custom dashboards](/docs/product/dashboards): Combine metrics, traces, logs, and incidents in one view.
+- [Alerts](/docs/product/alerts): Create threshold alerts on OTLP metrics or `$request.*` signals.
+- [Hosts](/docs/product/hosts): View `system.*` CPU, memory, disk, and load metrics per Linux server.
+- [Deployments](/docs/product/deployments): Record CI/CD releases so deployment pins appear on metric charts.

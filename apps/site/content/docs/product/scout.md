@@ -1,55 +1,78 @@
 ---
 title: Scout
-description: Investigate telemetry and manage operational workflows with Orvo's AI assistant.
-order: 10
+description: Investigate app telemetry, edit dashboards and alert rules live, and run approval-gated operational actions with Scout.
+order: 12
 previous: product/deployments
 next: guides/investigate-a-production-incident
 ---
 
 # Scout
 
-Scout is Orvo's built-in investigation assistant. Ask a question in plain language and it searches the current app's telemetry and operational data for an answer you can verify.
+**Scout** is Orvo's built-in investigation and operations assistant, scoped to the current app. Ask questions in plain language, inspect evidence with clickable deep links into traces and deployments, edit dashboards and alert rules live in your browser, and approve operational changes inline.
 
-## What Scout can investigate
+## Where to open Scout
 
-Scout can:
+| Entry point | How it opens & what it does |
+| --- | --- |
+| **Scout** sidebar link | Opens the dedicated full-page Scout workspace (`/chat`) with conversation history. |
+| Header sparkle button (**Open Scout**) | Opens the collapsible right rail (`420px` on desktop) and resumes an existing thread for that record or starts a new one with page context. |
+| **Create with Scout** | Available on [Dashboards](/docs/product/dashboards) and [Alerts](/docs/product/alerts); creates a draft and opens the rail connected to the live editor. |
+| **Find (`F`)** | Bottom Scout row runs natural-language navigation across pages, records, and filtered Logs, Traces, or Deployments views. |
+| **Ask Scout** in Slack | Interactive button on Slack alert notifications to investigate an open incident directly from Slack. |
 
-- summarize the current app's telemetry and operational state
-- search logs and inspect individual log records
-- search traces, inspect spans, and read the service graph
-- query metric series
-- inspect incidents and their event history
-- inspect heartbeat monitors and alert rules
+### Supported page contexts
 
-Scout can also create, update, enable, disable, and delete alert rules; create and manage heartbeat monitors; resolve or dismiss incidents; and rename the current app. Scout asks for confirmation before consequential changes.
+The header sparkle button (**Open Scout**) appears on routes that pass record or selection context:
 
-## Start an investigation
+| Page | Context passed automatically |
+| --- | --- |
+| [Logs](/docs/product/logs) *(when a row is selected)* | Selected log ID, message preview, `serviceName`, and `severity`. |
+| [Traces](/docs/product/traces) *(detail page)* | `traceId` and root span name. |
+| [Metrics](/docs/product/metrics) *(when a metric is selected)* | Selected `metricName`. |
+| [Incidents](/docs/product/incidents) *(detail page)* | Incident ID, title, `severity`, and `status`. |
+| [Heartbeats](/docs/product/heartbeats) *(detail page)* | Monitor ID, name, current status, expected interval, grace period, last check-in, and open incident count. |
+| [Deployments](/docs/product/deployments) *(detail page)* | Deployment ID, `service`, `environment`, `version`, `status`, `commitSha`, and `deployedAt`. |
+| [Dashboards](/docs/product/dashboards) *(detail page)* | Dashboard ID, name, panel count, time range, editing state, and live dashboard editor tools. |
+| [Alerts](/docs/product/alerts) *(rule editor)* | Rule ID, condition fields, draft state, and live rule editor tools. |
 
-Open Scout from the sidebar or select **Ask Scout** from a supported product page. When you open it from a page, Scout receives a compact description of what you are viewing, such as the selected time range, filters, or record ID.
+List pages (without a selected record), **Overview**, **Service map**, and **Hosts** do not render the header sparkle button—open **Scout** from the sidebar or press `F` instead.
 
-Describe the symptom, scope, and time window. For example:
+<figure>
+  <img src="/docs/screenshots/product/scout-checkout.png" alt="Scout right rail investigating a failed Cartlane checkout alongside the trace waterfall" loading="lazy" />
+  <figcaption>The Scout rail open beside a checkout trace waterfall, surfacing connection pool wait evidence and links.</figcaption>
+</figure>
 
-```text
-Why did checkout errors increase in production during the last hour?
-```
+## What Scout can do
 
-![Scout investigating a failed Cartlane checkout alongside the trace waterfall](/docs/screenshots/product/scout-checkout.png)
+- **Read-only investigation (no approval required):** Summarize app health (`get_app_overview`), search logs (`search_logs`, `get_log`), search traces and service dependencies (`search_traces`, `get_trace`, `get_service_graph`), query metrics and alert options (`query_metrics`, `get_alert_metric_options`), inspect dashboards and run panel queries (`list_dashboards`, `get_dashboard`, `query_dashboard_panel`), inspect incidents (`list_incidents`, `get_incident`), check deployments (`list_deployments`, `get_deployment_impact`), and inspect alert rules, notification destinations, heartbeat monitors, and check-in history (`list_alert_rules`, `get_alert_rule`, `list_notification_destinations`, `list_heartbeat_monitors`, `get_heartbeat_monitor`, `get_heartbeat_check_in_history`).
+- **Live browser editors:** On [Dashboards](/docs/product/dashboards) and [Alerts](/docs/product/alerts) detail pages, Scout can directly update panels, layouts, conditions, filters, notifications, create email/webhook destinations, and save your draft in the open browser tab.
+- **Operational changes (explicit approval required):** When Scout proposes renaming the app (`update_app`), creating/updating/enabling/disabling/deleting alert rules, creating/updating/pausing/resuming/deleting heartbeat monitors, regenerating a heartbeat secret, sending a heartbeat test alert, or resolving/dismissing an incident, it pauses with an **Approve this action?** card showing the intent and **Approve** / **Deny** buttons.
 
-This checkout returned HTTP 500 after 1.84 seconds. The trace spent 1.80 seconds waiting for a PostgreSQL connection. That makes pool pressure a lead to verify, not proof of the root cause.
+## Navigate with Find (`F`)
 
-Review the evidence and any proposed change before acting on it. Scout is most useful when services, environments, trace context, and other attributes are recorded consistently.
+Press `F` on desktop to open **Find** and type a natural-language navigation prompt (such as `"Logs from last week"` or `"Show the slowest traces from this morning"`). Scout navigation can jump to any dashboard page, resolve named or latest records, or apply up to 8 filters, time ranges, and sorting on [Logs](/docs/product/logs), [Traces](/docs/product/traces), and [Deployments](/docs/product/deployments). Natural-language navigation is rate-limited to **10 requests per 60 seconds** per user.
 
-## Scout and MCP
+## Attachments, credits, and limits
 
-Scout works inside Orvo and can perform approved management actions. The [MCP integration](/docs/integrations/mcp) gives compatible external agents read-only access to organization telemetry and operational data.
+- **Attachments:** Up to **5** files per message, maximum **10 MB** each (`JPEG`, `PNG`, `GIF`, `WebP`, `PDF`, `JSON`, `text/plain`, `Markdown`, and `CSV`).
+- **Credits:** The Pro plan includes **1,200 Scout credits** per billing period, with optional overage at **$1 per 1,000 credits** (and an optional monthly overage cap). For a metered Scout turn, Orvo adds up the reported usage from its model calls. It multiplies `input tokens + 6 × output tokens` by `0.00024`, then rounds up once to a whole credit (minimum one). Output tokens include billed reasoning. A turn with 10,000 input tokens and 1,000 output tokens uses 4 credits.
+- **Run limits:** Up to **12** tool steps per response, a **120,000-character** tool output budget per run, and up to **40** recent messages (`100,000` characters) retained in model context.
 
-## Scout credits
+## Scout vs MCP
 
-The Pro plan includes **1,200 Scout credits** per billing period, with optional overage at **$1 per 1,000 credits** (and an optional monthly overage cap). For a metered Scout turn, Orvo adds up the reported usage from its model calls. It multiplies `input tokens + 6 × output tokens` by `0.00024`, then rounds up once to a whole credit (minimum one). Output tokens include billed reasoning. A turn with 10,000 input tokens and 1,000 output tokens uses 4 credits.
+Scout runs inside Orvo and Slack with live browser editors and approval-gated write actions. The [MCP integration](/docs/integrations/mcp) gives external AI assistants read-only OAuth (`mcp:read`) access to **14** organization tools at `https://app.orvo.sh/api/mcp`.
 
-## Related pages
+## Troubleshooting
 
-- [Investigate a production incident](/docs/guides/investigate-a-production-incident)
-- [Logs](/docs/product/logs)
-- [Traces](/docs/product/traces)
-- [Incidents](/docs/product/incidents)
+- **No sparkle button in the page header.** Select a log row or metric, open a detail page, or open **Scout** directly from the sidebar.
+- **"This organization has used its Scout credits for the current billing period."** Enable Scout overage billing in organization settings or wait for the next billing cycle.
+- **"Tool output budget reached. Use narrower filters or answer from the evidence already collected."** Narrow your prompt to a specific service, environment, or shorter time window.
+- **"Too many Scout requests. Try again in a minute."** **Find** natural-language navigation allows up to 10 requests every 60 seconds.
+- **"The target editor is no longer active. Stop editing this page."** You navigated away from the dashboard or alert rule editor while Scout was connected to that tab; re-open Scout on the new page.
+
+## Next steps
+
+- [MCP integration](/docs/integrations/mcp): Connect external assistants to Orvo's read-only MCP endpoint.
+- [Investigate a production incident](/docs/guides/investigate-a-production-incident): Pair Scout with logs, traces, and deployments.
+- [Custom dashboards](/docs/product/dashboards): Build and rearrange panels with **Create with Scout**.
+- [Alerts](/docs/product/alerts): Draft metric threshold rules with Scout's live rule editor.

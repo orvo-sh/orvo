@@ -42,9 +42,9 @@ If a request moves through `cartlane-web`, `checkout-api`, and `payments-worker`
 
 ## Service map
 
-Open **Telemetry → Service map** to see the connections observed in traces for the selected time range. Click a service to inspect its span count, errors, p95 latency, and upstream and downstream connections in the right panel. **View traces** opens matching traces in the same time window.
+Open **Service map** in the sidebar (see [Service map](/docs/product/service-map)) to see the connections observed in traces for the selected time range. Click a service to inspect its span count, errors, p95 latency, and upstream and downstream connections in the right panel. **View traces** opens matching traces in the same time window.
 
-Outgoing client and producer spans can also reveal external APIs, databases, and messaging systems. Orvo identifies these destinations from attributes such as `peer.service`, `server.address`, `net.peer.name`, `url.full`, and their older equivalents. External nodes have dashed borders. Their latency and errors describe what the calling service observed, rather than the remote system's internal health. A traced receiver is shown as a service instead of a duplicate external node.
+Outgoing client and producer spans can also reveal external APIs, databases, and messaging systems. Orvo identifies these destinations from attributes such as `peer.service`, `server.address`, `net.peer.name`, `url.full`, and their older equivalents. External nodes are labeled **External**. Their latency and errors describe what the calling service observed, rather than the remote system's internal health. A traced receiver is shown as a service instead of a duplicate external node.
 
 Use the page menu to find a service, show or hide external dependencies, or refresh the map. Drag to pan, scroll or pinch to zoom, and use the fit control to bring the map into view. The map shows up to 50 instrumented services, 50 external dependencies, and 100 connections; a notice appears when results are limited. Missing instrumentation and sampling can leave connections absent.
 
@@ -53,5 +53,6 @@ Recognised database and messaging systems show their technology logos. Instrumen
 ## Related pages
 
 - [Environments](/docs/concepts/environments)
+- [Service map](/docs/product/service-map)
 - [Traces](/docs/product/traces)
 - [Production best practices](/docs/guides/production-best-practices)

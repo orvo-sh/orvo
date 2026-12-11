@@ -1,50 +1,71 @@
 ---
 title: Hosts
-description: Monitor Linux servers with Orvo Agent.
-order: 7
+description: Enroll Linux servers with Orvo Agent and track CPU, memory, disk, load, and reporting status.
+order: 9
 previous: product/heartbeats
 next: product/incidents
 ---
+
 # Hosts
 
-Hosts gives you a live inventory of Linux servers monitored by Orvo Agent. Use it to find infrastructure pressure or a server that has stopped reporting.
+The **Hosts** page under **Monitoring → Hosts** shows a live inventory of Linux servers enrolled with Orvo Agent, along with CPU, memory, disk, load, and writable filesystem usage.
+
+## Requirements and what Orvo collects
+
+Orvo Agent supports **Linux** servers running **`systemd`** on **`amd64` (`x86_64`)** or **`arm64` (`aarch64`)** and requires `root` or `sudo` privileges to install.
+
+Orvo Agent is an OpenTelemetry Collector distribution configured with the `host_metrics` receiver scraping every **30 seconds** across `cpu`, `load`, `memory`, `disk`, `filesystem` (excluding `/dev/*`, `/proc/*`, `/sys/*`, `/run/*`, `/var/lib/docker/*`, and `/var/lib/containers/*`), `network`, `paging`, `processes`, and `system`. Samples buffer to disk in `/var/lib/orvo-agent/queue` and export over OTLP HTTP with `entity_kind = 'host'`, `host.id`, `host.name`, `os.type`, `host.arch`, `orvo.agent.version`, and `deployment.environment`.
 
 ## Add a host
 
-1. Open **Hosts** and select **Add host**.
-2. Enter a display name and environment.
-3. Select **Generate command**.
-4. Copy the one-time enrollment command and run it on the Linux server.
+1. Open **Monitoring → Hosts** and click **Add host**.
+2. Enter a **Display name** (up to `80` characters) and **Environment** (up to `64` characters, defaults to `production`).
+3. Click **Generate command**, copy the one-time install command, and run it on the Linux server.
 
-The enrollment command expires at the time shown in the dialog and can be used once. The Hosts page refreshes automatically while it waits for the first metrics.
+Each enrollment token is **single-use** and expires after **15 minutes**. A host appears in the Hosts inventory only after the agent finishes enrolling. Re-enrolling the same server (`host.id`) updates its existing record and automatically revokes its previous ingestion key.
 
-## What Orvo collects
-
-The host list shows:
-
-- reporting status
-- CPU utilization
-- memory utilization
-- filesystem utilization
-- one-minute load average
-- the time the host last reported
-
-Open a host to view these signals over the last hour, 4 hours, 24 hours, or 7 days. The detail page also shows its system hostname, host ID, operating system, architecture, agent version, and reported environment.
+On the server, `orvo-agentctl` provides local diagnostics and lifecycle commands: `status`, `doctor` (validates config, outbound OTLP TCP reachability, and local health at `127.0.0.1:13133`), `upgrade`, and `uninstall --purge`.
 
 ## Reporting status
 
-- **Connecting** means the host is enrolled but has not sent metrics yet.
-- **Active** means the agent is reporting normally.
-- **Not reporting** means Orvo has received data from the host before, but the agent is no longer reporting.
+Both the Hosts list and detail views auto-refresh every **10 seconds**. Filter the list using the **All**, **Reporting**, **Not reporting**, and **No data** tabs (`15` hosts per page, sorted alphabetically):
+
+| List tab | Status badge | Condition |
+| --- | --- | --- |
+| **Reporting** | **Reporting** | Telemetry received within the last **2 minutes** (`≤ 120s`). |
+| **Not reporting** | **Not reporting** | Host previously reported, but last metric is older than **2 minutes**. |
+| **No data** | **Awaiting first data** | Enrolled less than **15 minutes** ago; no metrics received yet. |
+| **No data** | **No recent data** | Enrolled **15+ minutes** ago with no metrics received. |
+| — | **Unavailable** / **Status unavailable** | Temporary failure loading host telemetry. |
+
+When a host runs an older agent release than the current version, Orvo displays an **Agent update available** badge and banner.
+
+## Host list and detail view
+
+- **List view:** While a host is **Reporting**, each row shows live 90-second summaries for **CPU**, **Memory**, **Disk** (with used/total tooltip), and **Load (1m)** alongside its environment, OS/architecture, and relative last-reported time.
+- **Detail view:** Switch between **1h** (default, 1-minute buckets), **4h** (5-minute buckets), **24h** (30-minute buckets), and **7d** (2-hour buckets) to inspect four charts—**CPU utilization**, **Memory utilization**, **Disk space used**, and **1 minute load average**—plus a **Filesystems** table (**Mount point**, **Usage**, **Used / total** for mounted `rw` devices while reporting) and **Host details** (**System hostname**, **Host ID**, **Operating system**, **Architecture**, **Agent version**, **Latest agent version**, **Installed**, **Reported environment**).
 
 ## Edit or delete a host
 
-You can change the display name and environment stored in Orvo from the host detail page. Changing the environment there does not change the installed agent's configuration.
+Open `⋯` (**Manage host**) on a host detail page:
 
-Deleting a host revokes its ingestion key and removes it from Hosts. Existing telemetry remains until the end of its normal retention period. To reconnect a deleted host, enroll the agent again.
+- **Edit:** Updates **Display name** and **Environment** stored in Orvo. As noted in the dialog, the installed agent keeps its locally configured `deployment.environment` in `/etc/orvo-agent/config.yaml`.
+- **Delete:** Revokes the host's dedicated ingestion key and removes it from Hosts while preserving existing telemetry until normal [Retention](/docs/concepts/retention) ends. Deleting a host in Orvo does not uninstall the service from the Linux server—run `sudo orvo-agentctl uninstall --purge` on the host to remove local binaries, config, and queue files.
 
-## Related pages
+## Query host metrics from an assistant
 
-- [Metrics](/docs/product/metrics)
-- [Alerts](/docs/product/alerts)
-- [Production best practices](/docs/guides/production-best-practices)
+The Hosts list and detail pages do not include a header **Open Scout** button or dedicated host inventory MCP tools, but you can query ingested `system.*` metrics through [Scout](/docs/product/scout) or the [MCP server](/docs/integrations/mcp) using `query_metrics`, or plot them with the **Infrastructure monitoring** template in [Custom dashboards](/docs/product/dashboards).
+
+## Troubleshooting
+
+- **"Install command expired"** / **"The enrollment token is invalid, expired, or already used."** Enrollment commands expire after 15 minutes and work once; open **Add host** and generate a fresh command.
+- **Host shows "Awaiting first data", "No recent data", or "Not reporting".** SSH into the server and run `sudo orvo-agentctl status` and `sudo orvo-agentctl doctor` to verify `orvo-agent.service` is running and can reach the OTLP ingest endpoint.
+- **"No writable filesystems are reporting."** The **Filesystems** table only lists mounted `rw` filesystems with a non-empty device name while the host is **Reporting**.
+- **"Host telemetry is unavailable."** Click **Retry** to re-fetch host metrics from ClickHouse.
+
+## Next steps
+
+- [Metrics](/docs/product/metrics): Explore individual `system.*` host metrics over longer presets.
+- [Custom dashboards](/docs/product/dashboards): Create an **Infrastructure monitoring** dashboard across hosts.
+- [Alerts](/docs/product/alerts): Alert on `system.cpu.utilization` or container metrics.
+- [Production best practices](/docs/guides/production-best-practices): Combine host telemetry with service traces and alerts.

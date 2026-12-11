@@ -10,6 +10,7 @@
       label: 'Product',
       items: [
         { label: 'Distributed tracing', href: '/docs/product/traces', external: false },
+        { label: 'Service map', href: '/docs/product/service-map', external: false },
         { label: 'Log management', href: '/docs/product/logs', external: false },
         { label: 'Metrics monitoring', href: '/docs/product/metrics', external: false },
         { label: 'Alerting', href: '/docs/product/alerts', external: false },

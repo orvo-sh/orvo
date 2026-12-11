@@ -235,3 +235,65 @@ test("capture Deployments list and detail screenshots for product docs", async (
     animations: "disabled",
   });
 });
+
+test("capture Service map screenshots for product docs", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await page.goto("/?scene=service-map-docs");
+  await expect(
+    page.getByRole("heading", { name: "Service map", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByTestId("service-map-canvas")).toHaveAttribute(
+    "aria-busy",
+    "false",
+  );
+  await expect(
+    page.locator('[data-service-node="payments-service"]'),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-service-node="external:external:api.stripe.com"]'),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-service-node="external:messaging:kafka"]'),
+  ).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(800);
+  expect(errors).toEqual([]);
+  await page.mouse.move(0, 0);
+  await page.screenshot({
+    path: fileURLToPath(
+      new URL(
+        "../../site/static/docs/screenshots/product/service-map.png",
+        import.meta.url,
+      ),
+    ),
+    animations: "disabled",
+  });
+
+  await page.locator('[data-service-node="payments-service"]').click();
+  const inspector = page.getByTestId("service-inspector");
+  await expect(inspector).toBeVisible();
+  await expect(
+    inspector.getByRole("link", { name: "View traces", exact: true }),
+  ).toBeVisible();
+  await expect(
+    inspector.getByRole("heading", { name: /^Upstream\s*1$/ }),
+  ).toBeVisible();
+  await expect(
+    inspector.getByRole("heading", { name: /^Downstream\s*3$/ }),
+  ).toBeVisible();
+  await page.waitForTimeout(600);
+  expect(errors).toEqual([]);
+  await page.mouse.move(0, 0);
+  await page.screenshot({
+    path: fileURLToPath(
+      new URL(
+        "../../site/static/docs/screenshots/product/service-map-inspector.png",
+        import.meta.url,
+      ),
+    ),
+    animations: "disabled",
+  });
+});

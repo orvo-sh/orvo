@@ -15,6 +15,11 @@
       content: 'Follow requests across services and dependencies.'
     },
     {
+      href: '/docs/product/service-map',
+      title: 'Service map',
+      content: 'See how services, databases, and external APIs connect.'
+    },
+    {
       href: '/docs/product/logs',
       title: 'Log management',
       content: 'Search, filter, and investigate application logs.'

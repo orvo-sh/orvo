@@ -75,4 +75,10 @@ Capture without browser chrome or callouts. The docs images live in `apps/site/s
 
 ## Service map preview
 
-`/?scene=service-map` renders the production service map, header, and right rail with synthetic Cartlane telemetry, including external Stripe, Postgres, and Redis calls. `&empty=1` shows the empty state; `&theme=dark` previews dark mode. This preview uses the same Orvo renderer, D3 gestures, and ELK layout as the authenticated page; only the data and time/refresh transport are fixtures.
+`/?scene=service-map` renders the production service map, header, and right rail with synthetic Cartlane telemetry, including external Stripe, Resend, Postgres, Redis, and Kafka dependencies. `/?scene=service-map-docs` uses the demo user identity for product docs captures (`service-map.png` and `service-map-inspector.png` in `apps/site/static/docs/screenshots/product/`). `&empty=1` shows the empty state; `&theme=dark` previews dark mode. This preview uses the same Orvo renderer, D3 gestures, and ELK layout as the authenticated page; only the data and time/refresh transport are fixtures.
+
+To regenerate only the service map docs screenshots:
+
+```sh
+pnpm --filter app exec playwright test --config playwright.marketing.config.ts -g 'capture Service map'
+```

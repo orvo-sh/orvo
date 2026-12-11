@@ -1,71 +1,81 @@
 ---
 title: Alerts
-description: Create alerts for important production signals.
-order: 5
+description: Create metric threshold alert rules over request and OTLP signals with email, Slack, and webhook notifications.
+order: 7
 previous: product/dashboards
 next: product/heartbeats
 ---
+
 # Alerts
 
-Alerts are the rules that tell Orvo when a signal deserves attention.
+The **Alerts** page under **Monitoring → Alerts** evaluates metric thresholds every minute and opens an [Incident](/docs/product/incidents) when a rule breaches.
 
-## What is it?
+## What data it needs
 
-Orvo supports threshold-based alert rules over application and container signals.
+Every alert rule evaluates a single numeric metric over a rolling window from one of two sources:
 
-Signal types include:
+- **Derived request metrics (`traces`):** Computed automatically from `Server` (`kind = 2`) spans: `$request.count`, `$request.error_count`, `$request.error_rate` (`%`), and `$request.duration` (`ms`).
+- **Ingested OTLP metrics (`POST /v1/metrics`):** Any `gauge`, `sum` (monotonic or non-monotonic), or explicit-bucket `histogram` metric whose type, unit, and monotonicity remain consistent across samples.
 
-- Error rate
-- P95 latency
-- P99 latency
-- Apdex
-- Throughput per minute
-- Availability percent
-- Container CPU
-- Container memory
-- Container reporting stale
+New apps come with two enabled default rules: **High error rate** (`$request.error_rate` average `> 5%` over `5` minutes) and **Slow requests** (`$request.duration` `p95` `> 1000 ms` over `15` minutes).
 
-## When to use it
+## Create an alert rule
 
-Use alerts for issues that need human attention soon, not for every interesting graph movement.
+Open **Monitoring → Alerts** and click **Create rule** (or open the split menu for **Create with Scout**). The editor has three tabs:
 
-## How it works in Orvo
+### Condition
 
-An alert rule defines:
+| Field | Options & limits |
+| --- | --- |
+| **Name** | Required, `1–64` characters. |
+| **Metric** | Any `$request.*` derived metric or ingested OTLP metric. Changing the metric resets existing **Filters**. |
+| **Measure** | Aggregation valid for the metric type (for example `Average` on `$request.error_rate`, `95th percentile (p95)` on histograms, `Events per second` on monotonic sums, `Latest` on gauges). |
+| **Comparator** | **Greater than** (`>`), **Greater than or equal to** (`≥`), **Less than** (`<`), or **Less than or equal to** (`≤`). |
+| **Threshold** | Finite number (`0–100` for `$request.error_rate`; `≥ 0` for counts, monotonic sums, derived metrics, and utilization ratios). Utilization metrics with `unit = "1"` display and edit as `%`. |
+| **Over** | Evaluation window in minutes: `1–1440` (default `5`). |
+| **Repeat notification every** | Nullable re-notification interval in minutes: `1–10080` (up to 7 days, default `15`; leave blank to disable). |
 
-- the signal type
-- a comparator such as greater-than or less-than
-- the threshold
-- the evaluation window
-- optional re-notification timing
-- destinations for delivery
+### Filters
 
-When a rule breaches, Orvo opens an incident and sends notifications through the email, Slack, or webhook destinations attached to the rule.
+Scope the rule using **Only include** and **Exclude** lists (up to `50` values each):
 
-## Common workflows
+- Built-in scopes: `service.name`, `deployment.environment` (with `deployment.environment.name` fallback), `scope.name`, plus `operation.name` (trace-derived metrics only) or `container.name` (ingested metrics only).
+- Custom attributes: up to **20** attribute keys (combining resource and span/metric attributes, up to `50` include and `50` exclude values per key).
 
-### Protect the critical path
+### Notifications
 
-Create a small set of rules around:
+Attach up to **50** destinations configured in **Settings → Notification destinations**:
 
-- checkout error rate
-- checkout latency
-- availability
-- worker or container health
+- **Email:** Up to `5` recipients per destination.
+- **Slack:** Sends Block Kit messages with recent deployment context and interactive **Ask Scout**, **Resolve**, and **View in Orvo** buttons on open incidents.
+- **Webhook:** HTTP `POST` JSON payload with up to `20` encrypted custom headers, a **5-second** timeout, and a required `2xx` status. Target URLs must resolve exclusively to public IP addresses; redirects (`3xx`) are rejected.
 
-### Route the right alerts
+## Evaluation and incident lifecycle
 
-Attach different destinations depending on the team or workflow. For example, use email for direct delivery, Slack for the on-call channel, and webhooks for automation.
+- **Cadence:** Orvo evaluates enabled rules every **1 minute**, aligned to the start of the current minute (`windowEnd = floor(now, 1m)`).
+- **Opening an incident:** When the condition matches, Orvo opens a `critical` [Incident](/docs/product/incidents) (enforcing at most one open incident per rule and entity) and queues notifications. If a deployment occurred in the preceding **2 hours**, Orvo includes it as context in email, Slack, and webhook payloads.
+- **Per-container grouping:** Rules monitoring `container.cpu.utilization` evaluate and open incidents per container (`container_id` / `container_name`). All other metrics evaluate at app scope.
+- **Auto-recovery:** When matching data returns within threshold, Orvo automatically resolves the open incident and sends a recovery notification.
+- **Missing data:** If no matching samples arrive during the window, the rule enters **No data**. Orvo never opens or resolves an incident on missing data—existing open incidents remain open until matching telemetry confirms recovery.
+- **Delivery retries:** Failed notifications retry at `1m`, `5m`, and `15m` (four total attempts) before being marked failed.
+- **Managing rules:** Filter the Alerts list with **All**, **Open incidents**, **Healthy**, and **Disabled** tabs (`15` per page). Disabling or deleting a rule immediately resolves any open incidents it created. Unsaved unnamed drafts older than 24 hours are cleaned up automatically.
 
-## Best practices
+## Manage alerts from an assistant
 
-- Start with a few rules you will actually investigate.
-- Use separate severity expectations for customer-impacting and background signals.
-- Prefer good thresholds and windows over hyper-reactive paging.
-- Review open incidents, not just raw alert firings.
+- **Scout:** Use **Create with Scout** or click the sparkle button (**Open Scout**) inside any rule editor to connect [Scout](/docs/product/scout) to the live rule editor (`get_rule_editor`, `edit_rule_condition`, `edit_rule_filters`, `edit_rule_notifications`, `create_notification_destination`, `save_rule`). From general chat, Scout can also query `list_alert_rules`, `get_alert_rule`, and `get_alert_metric_options`, or create, update, enable/disable, and delete rules with your approval.
+- **MCP:** The external [MCP server](/docs/integrations/mcp) exposes read-only `list_alert_rules` and `get_alert_rule`.
 
-## Related pages
+## Troubleshooting
 
-- [Incidents](/docs/product/incidents)
-- [Create useful alerts](/docs/guides/create-useful-alerts)
-- [Reduce noisy alerts](/docs/guides/reduce-noisy-alerts)
+- **"No matching gauge data was available at the last evaluation..."** No matching points fell inside the evaluation window. Orvo leaves existing incidents open and waits for matching telemetry before resolving or firing.
+- **"Metric not found or its type and unit are inconsistent."** Samples for the selected metric were ingested with conflicting types, units, or monotonicity flags.
+- **"Histogram bucket boundaries differ across matching series. Narrow the scope."** Narrow **Filters** to one service or environment so all matched histogram series share the same explicit bucket bounds.
+- **"Save the draft rule before enabling it."** Click **Save rule** on a newly created draft before toggling it on.
+- **"Webhook redirects are not supported. Use the final URL."** Update the webhook destination URL to the final HTTPS endpoint (returning `2xx` within 5 seconds on a public IP).
+
+## Next steps
+
+- [Incidents](/docs/product/incidents): Inspect timelines, resolve or dismiss active incidents, and jump to telemetry.
+- [Metrics](/docs/product/metrics): Preview metric values and aggregations before creating rules.
+- [Create useful alerts](/docs/guides/create-useful-alerts): Pick thresholds that catch customer-facing regressions.
+- [Reduce noisy alerts](/docs/guides/reduce-noisy-alerts): Tune windows, scope filters, and re-notification intervals.

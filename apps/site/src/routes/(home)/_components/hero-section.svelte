@@ -17,11 +17,11 @@
   <div class="relative flex w-full max-w-6xl flex-col gap-10 px-3 pt-24 md:gap-16 md:px-6 md:pt-28">
     <div class="relative flex flex-col">
       <h1 class="mt-5 max-w-3xl text-4xl text-balance sm:text-5xl lg:text-6xl">
-        Observability for the rest of us.
+        Make sense of production.
       </h1>
       <p class="text-secondary-foreground mt-3 mb-7 max-w-4xl text-lg leading-relaxed text-balance">
-        Keeping an eye on production shouldn't be complicated. Bring your telemetry and
-        infrastructure monitoring together, and investigate issues with Scout AI.
+        Bring your telemetry and infrastructure monitoring together. Understand how your systems
+        behave, detect issues and investigate with Scout AI.
       </p>
 
       <div class="z-10 flex flex-col items-center gap-3 *:w-full sm:flex-row sm:*:w-fit">

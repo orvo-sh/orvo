@@ -1,64 +1,76 @@
 ---
 title: Incidents
-description: Track active and resolved production issues.
-order: 8
+description: Triage alert and missed-heartbeat incidents, inspect timelines and nearby deployments, and jump to telemetry.
+order: 10
 previous: product/hosts
 next: product/deployments
 ---
+
 # Incidents
 
-Incidents give you one place to follow live problems instead of bouncing between alert deliveries and missed-heartbeat notifications.
+**Incidents** in the top-level sidebar tracks active and past production problems opened by threshold alerts or missed heartbeats, connecting notifications, event history, nearby deployments, and time-scoped telemetry links in one place.
 
-## What is it?
+## How incidents are opened
 
-An incident is the product record of a problem opened by either:
+An incident is created automatically whenever:
 
-- an alert threshold breach
-- a missed heartbeat
+- An enabled [Alert](/docs/product/alerts) rule breaches its threshold (`alert_threshold`), or
+- An active [Heartbeat](/docs/product/heartbeats) monitor passes its expected interval plus grace period (`heartbeat_missed`).
 
-## When to use it
+Both open at `critical` severity. Orvo enforces at most **one open incident per source** (alert rule + entity, or heartbeat monitor). Repeated breaches while an incident is open append `Alert triggered` events and honor the rule's re-notification interval instead of opening duplicate incidents.
 
-Use incidents when you need to know:
+## The incidents list
 
-- what is open right now
-- what already resolved
-- what was intentionally dismissed
-- which alerts or heartbeat monitors caused the issue
+The list loads up to the **500** most recent incidents (`15` per page, newest first), while **Overview** displays up to **3** open incidents. Filter by status using the **All**, **Open**, **Resolved**, and **Dismissed** tabs.
 
-## How it works in Orvo
+Each row displays the incident title, severity and status badges, originating Alert or Heartbeat name, affected entity or service, opened/closed timestamps, an outbound link to the source rule or monitor, and inline **Resolve** and **Dismiss** actions for open incidents.
 
-The incidents list groups events by status:
+## Inspect an incident
 
-- open
-- resolved
-- dismissed
+Open an incident to view five sections:
 
-Each incident carries source type, severity, timestamps, and links back to the originating alert rule or heartbeat monitor.
+- **Summary strip:** Live-updating **Duration**, **Started**, **Resolved** or **Dismissed** timestamp, and **Affected** entity.
+- **Timeline:** Chronological merge of incident lifecycle events (**Incident opened**, **Alert triggered**, **Heartbeat missed**, **Heartbeat recovered**, **Incident resolved**, **Incident dismissed**) and notification deliveries (**Notification sent**, **Notification failed**, **Notification queued**).
+- **Details:** Source link to the originating alert or heartbeat, threshold and last observed value (for alerts) or expected interval, grace period, and last check-in (for heartbeats), plus the dismissal reason if dismissed.
+- **Recent deployments:** Up to **5** [Deployments](/docs/product/deployments) recorded within **2 hours before** `openedAt` (prioritizing deployments matching the incident's service, falling back to any deployment in the app).
+- **Notification history:** Table of **Destination**, **Event**, **Status** (`Sent`, `Failed`, or `Queued`), and **Time**.
 
-Incident detail also links outward to related logs, traces, and metrics for the incident window.
+## Jump to related telemetry
 
-## Common workflows
+Every incident detail page provides direct links into Orvo's telemetry views scoped to the incident window:
 
-### Work from open incidents first
+| Link | Time window passed |
+| --- | --- |
+| **Logs**, **Traces**, **Metrics** | `[openedAt − 10 minutes]` to `[closedAt + 10 minutes]` (or `now` while open). |
+| **Deployments** | `[openedAt − 2 hours]` to the end of the incident window. |
 
-That gives you the shortest list of things that still need attention.
+Outbound links pass `start` and `end` timestamps only—add service or environment filters on the destination page when narrowing multi-service apps.
 
-### Resolve when the signal is healthy again
+## Resolve or dismiss an incident
 
-Use resolve when the problem is fixed or has cleared naturally.
+| Action | When to use & behavior |
+| --- | --- |
+| **Resolve** | Marks the incident `resolved` (`Incident resolved` event). Happens automatically when an alert recovers or a heartbeat checks in, or manually from the list, detail page, Slack, or Scout. |
+| **Dismiss** | Opens a confirmation dialog requiring a reason (**Expected**, **False positive**, **Not actionable**, or **Other** with up to `500` characters) and suppresses repeat incidents for the same condition. |
 
-### Dismiss when the signal is expected noise
+Closed (`resolved` or `dismissed`) incidents cannot be reopened. If the underlying condition triggers again after resolution, Orvo opens a new incident record.
 
-Dismissals are useful for false positives, maintenance windows, and clearly non-actionable events.
+## Manage incidents from an assistant
 
-## Best practices
+- **Scout:** Every incident detail page includes the header sparkle button (**Open Scout**), passing the incident ID, title, severity, and status to [Scout](/docs/product/scout). Slack alert notifications also include **Ask Scout** and **Resolve** buttons. Scout exposes `list_incidents`, `get_incident`, and approval-gated `resolve_incident` and `dismiss_incident`.
+- **MCP:** The external [MCP server](/docs/integrations/mcp) exposes read-only `list_incidents` (`status`, `sourceType`, `sourceId`, `entityId`, `limit` 1–25) and `get_incident` (up to 50 events and 20 deliveries).
 
-- Prefer resolving or dismissing with intent instead of letting incidents linger.
-- Review recurring incidents for better thresholds or stronger telemetry.
-- Use incident detail as the entry point into logs, traces, and metrics.
+## Troubleshooting
 
-## Related pages
+- **"No incidents found."** No alert rules or heartbeat monitors have triggered yet, or the active status tab has no matching records.
+- **"No notifications recorded."** No notification destinations were attached to the alert rule or heartbeat monitor when the incident opened.
+- **"Provide a dismissal reason."** Selecting **Other** in the dismiss dialog requires a non-empty explanation.
+- **A dismissed condition does not open a new incident.** Dismissing sets suppression for that source key to avoid re-alerting on expected noise.
+- **Need to reopen a resolved incident.** Closed incidents are immutable; if the alert condition still breaches, the next 1-minute evaluation cycle opens a new incident.
 
-- [Alerts](/docs/product/alerts)
-- [Heartbeats](/docs/product/heartbeats)
-- [Investigate a production incident](/docs/guides/investigate-a-production-incident)
+## Next steps
+
+- [Alerts](/docs/product/alerts): Adjust thresholds, windows, and notification destinations.
+- [Heartbeats](/docs/product/heartbeats): Configure scheduled job monitoring and grace periods.
+- [Deployments](/docs/product/deployments): Send CI/CD release metadata so deployments correlate with incidents.
+- [Investigate a production incident](/docs/guides/investigate-a-production-incident): Follow an incident from page to root cause.
