@@ -35,6 +35,7 @@ let organizationId: string;
 let appId: string;
 let otherAppId: string;
 let deployTime: Date;
+const releaseSha = "9f82c1a4e7b6d5c3a2f1098e7d6c5b4a3f2e1d0c";
 
 beforeAll(async () => {
   [pgContainer, chContainer] = await Promise.all([
@@ -92,7 +93,7 @@ beforeAll(async () => {
       service: "checkout-api",
       environment: "production",
       version: "v2.14.3",
-      commitSha: "9f82c1a4",
+      commitSha: releaseSha,
       commitMessage: "feat: tighten pool timeout",
       repositoryUrl: "https://github.com/acme/checkout",
       author: "Alex Rivera",
@@ -142,7 +143,10 @@ beforeAll(async () => {
       service: "checkout-api",
     }),
     deployment_environment: "",
-    resource_attributes: { "deployment.environment.name": "production" },
+    resource_attributes: {
+      "deployment.environment.name": "production",
+      "service.version": releaseSha,
+    },
     kind: 2,
     status_code: statusCode,
     duration_ns: durationNs,
@@ -176,6 +180,19 @@ beforeAll(async () => {
       durationNs: 400_000_000,
       statusCode: 2,
     }),
+    {
+      ...buildServerSpan({
+        id: "other_version",
+        startTime: new Date(deployTime.getTime() + 25 * 60 * 1000),
+        durationNs: 100_000_000,
+        statusCode: 1,
+      }),
+      kind: 1,
+      resource_attributes: {
+        "deployment.environment.name": "production",
+        "deployment.version": "v2.14.2",
+      },
+    },
     buildServerSpan({
       id: "a2",
       startTime: new Date(deployTime.getTime() + 30 * 60 * 1000),
@@ -244,7 +261,30 @@ test("lists, filters, and enforces tenant & app-access isolation for deployments
   });
 });
 
-test("compares deployment telemetry using stored OpenTelemetry environment tags", async () => {
+test("compares stored environments and scopes telemetry links to the selected release", async () => {
+  const nextDeployTime = new Date(deployTime.getTime() + 45 * 60 * 1000);
+  await db.insert(deployment).values([
+    {
+      id: "dep_next_failed",
+      appId,
+      idempotencyKey: "explicit:4",
+      service: "checkout-api",
+      environment: "production",
+      version: "v2.14.4",
+      status: "failed",
+      deployedAt: new Date(deployTime.getTime() + 10 * 60 * 1000),
+    },
+    {
+      id: "dep_next_success",
+      appId,
+      idempotencyKey: "explicit:5",
+      service: "checkout-api",
+      environment: "production",
+      version: "v2.14.5",
+      status: "success",
+      deployedAt: nextDeployTime,
+    },
+  ]);
   const comparison = await service.getDeploymentComparison(
     { id: "dep_target", window: "1h" },
     { appId },
@@ -253,6 +293,11 @@ test("compares deployment telemetry using stored OpenTelemetry environment tags"
   if (!comparison.success) return;
 
   expect(comparison.data.matchedEnvironment).toBe(true);
+  expect(comparison.data.explore).toEqual({
+    endAtUtc: new Date(nextDeployTime.getTime() - 1).toISOString(),
+    logVersionFilter: null,
+    traceVersionFilter: { attribute: "resource.service.version", value: releaseSha },
+  });
   expect(comparison.data.beforePoints).toBe(2);
   expect(comparison.data.afterPoints).toBe(2);
   expect(comparison.data.errorRate.before).toBe(0);
@@ -263,7 +308,7 @@ test("compares deployment telemetry using stored OpenTelemetry environment tags"
   const time = {
     kind: "range" as const,
     start: comparison.data.afterStartAtUtc,
-    end: comparison.data.afterEndAtUtc,
+    end: comparison.data.explore.endAtUtc,
   };
   await insertLogs(clickhouse, ["production", "staging"].map((environment) =>
     buildLog({
@@ -275,6 +320,15 @@ test("compares deployment telemetry using stored OpenTelemetry environment tags"
     }),
   ));
 
+  await insertLogs(clickhouse, buildLog({
+    app_id: appId,
+    timestamp: nextDeployTime.toISOString(),
+    service_name: "checkout-api",
+    body: "Next release's first log",
+    deployment_environment: "",
+    resource_attributes: { "deployment.environment.name": "production" },
+  }));
+
   const logger = createTestLogger() as never;
   const [traces, logs] = await Promise.all([
     new TracesService(clickhouse, logger).getTraces({
@@ -282,6 +336,7 @@ test("compares deployment telemetry using stored OpenTelemetry environment tags"
       conditions: [
         { attribute: "service.name", operator: "eq", value: "checkout-api" },
         { attribute: "deployment.environment", operator: "eq", value: "production" },
+        { attribute: "resource.service.version", operator: "eq", value: releaseSha },
       ],
     }, { appId }),
     new LogsService(clickhouse, logger).getLogs({
@@ -306,9 +361,33 @@ test("compares deployment telemetry using stored OpenTelemetry environment tags"
     data: { logs: [{ deployment_environment: "production" }] },
   });
 
+  await insertLogs(clickhouse, buildLog({
+    app_id: appId,
+    timestamp: new Date(deployTime.getTime() + 10 * 60 * 1000).toISOString(),
+    service_name: "checkout-api",
+    deployment_environment: "",
+    resource_attributes: {
+      "deployment.environment.name": "production",
+      "deployment.version": "v2.14.3",
+    },
+  }));
+  const tagged = await service.getDeploymentComparison(
+    { id: "dep_target", window: "1h" },
+    { appId },
+  );
+  expect(tagged).toMatchObject({
+    success: true,
+    data: {
+      explore: {
+        logVersionFilter: { attribute: "resource.deployment.version", value: "v2.14.3" },
+        traceVersionFilter: { attribute: "resource.service.version", value: releaseSha },
+      },
+    },
+  });
+
   const recent = await service.getRecentDeployments(
     {
-      before: new Date(deployTime.getTime() + 30 * 60 * 1000),
+      before: new Date(deployTime.getTime() + 5 * 60 * 1000),
       windowMinutes: 120,
       services: ["checkout-api"],
     },

@@ -127,25 +127,33 @@
     return `${Math.floor(diffHours / 24)}d ago`;
   };
 
-  const telemetryWindow = $derived.by(() => {
-    const deployedMs = new Date(deployment.deployedAt).getTime();
-    return {
-      start: comparison?.afterStartAtUtc ?? new Date(deployedMs).toISOString(),
-      end:
-        comparison?.afterEndAtUtc ??
-        new Date(deployedMs + 60 * 60_000).toISOString(),
-    };
-  });
+  const telemetryHref = (signal: "traces" | "logs", errorsOnly = false) => {
+    const deployedAt = new Date(deployment.deployedAt);
+    const query = new URLSearchParams({
+      start: comparison?.afterStartAtUtc ?? deployedAt.toISOString(),
+      end: comparison?.explore.endAtUtc ??
+        new Date(deployedAt.getTime() + 60 * 60_000).toISOString(),
+    });
+    const addFilter = (attribute: string, value: string) =>
+      query.append("filter", JSON.stringify({ attribute, operator: "eq", value }));
 
-  const tracesHref = $derived(
-    `/a/${page.params.app_id}/traces?start=${encodeURIComponent(telemetryWindow.start)}&end=${encodeURIComponent(telemetryWindow.end)}&filter=${encodeURIComponent(JSON.stringify({ attribute: "service.name", operator: "eq", value: deployment.service }))}&filter=${encodeURIComponent(JSON.stringify({ attribute: "deployment.environment", operator: "eq", value: deployment.environment }))}`,
-  );
-  const errorTracesHref = $derived(
-    `${tracesHref}&filter=${encodeURIComponent(JSON.stringify({ attribute: "trace.status", operator: "eq", value: "error" }))}`,
-  );
-  const logsHref = $derived(
-    `/a/${page.params.app_id}/logs?start=${encodeURIComponent(telemetryWindow.start)}&end=${encodeURIComponent(telemetryWindow.end)}&filter=${encodeURIComponent(JSON.stringify({ attribute: "service", operator: "eq", value: deployment.service }))}&filter=${encodeURIComponent(JSON.stringify({ attribute: "environment", operator: "eq", value: deployment.environment }))}`,
-  );
+    addFilter(signal === "traces" ? "service.name" : "service", deployment.service);
+    addFilter(signal === "traces" ? "deployment.environment" : "environment", deployment.environment);
+    const version = signal === "traces"
+      ? comparison?.explore.traceVersionFilter
+      : comparison?.explore.logVersionFilter;
+    if (version) addFilter(version.attribute, version.value);
+    if (errorsOnly) addFilter("trace.status", "error");
+
+    const route = signal === "traces"
+      ? resolve("/(dashboard)/a/[app_id]/traces", { app_id: deployment.appId })
+      : resolve("/(dashboard)/a/[app_id]/logs", { app_id: deployment.appId });
+    return `${route}?${query}`;
+  };
+
+  const tracesHref = $derived(telemetryHref("traces"));
+  const errorTracesHref = $derived(telemetryHref("traces", true));
+  const logsHref = $derived(telemetryHref("logs"));
 
   const errorDelta = $derived(
     comparison
@@ -476,8 +484,17 @@
       <section class="space-y-3" aria-label="Explore telemetry">
         <h2 class="text-sm font-medium">Explore after deployment</h2>
         <p class="text-[0.8rem] text-muted-foreground">
-          Open {deployment.service} in {deployment.environment} for the comparison’s
-          after window.
+          {#if comparison?.explore.logVersionFilter && comparison.explore.traceVersionFilter}
+            Logs and traces are filtered to {deployment.version}.
+          {:else if comparison?.explore.traceVersionFilter}
+            Traces are filtered to {deployment.version}. Logs use the service, environment, and time window.
+          {:else if comparison?.explore.logVersionFilter}
+            Logs are filtered to {deployment.version}. Traces use the service, environment, and time window.
+          {:else if comparison}
+            No matching version tag. Links use the service, environment, and time window.
+          {:else}
+            Open {deployment.service} in {deployment.environment} after this deployment.
+          {/if}
         </p>
         <div class="flex flex-wrap gap-2">
           <Button href={tracesHref} variant="outline">

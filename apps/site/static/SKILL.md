@@ -1,13 +1,13 @@
 ---
 name: orvo-onboard
-description: Set up OpenTelemetry in a project and send traces, logs, and metrics to Orvo.
+description: Send OpenTelemetry traces, logs, and metrics to Orvo, and optionally set up deployment tracking.
 ---
 
 # Set up Orvo observability
 
 ## 1. Inspect the project
 
-Identify the runtime services, frameworks, package manager, startup commands, and any existing OpenTelemetry SDK, Collector, or telemetry vendor. Start with the service the user named. If they did not name one, start with the main backend or worker and explain the choice. Reuse existing instrumentation and preserve existing exporters. If the project already routes telemetry through a Collector, add Orvo to the relevant Collector pipelines rather than adding another SDK.
+Identify the runtime services, frameworks, package manager, startup commands, and any existing OpenTelemetry SDK, Collector, or telemetry vendor. Start with the service the user named. If they did not name one, start with the main backend or worker and explain the choice. Reuse existing instrumentation and preserve existing exporters. If the project already routes telemetry through a Collector, add Orvo to the relevant Collector pipelines rather than adding another SDK. Identify the pipeline or command that actually rolls out the service, and where it gets the deployed artifact’s immutable version.
 
 Check installed instrumentation versions, context propagation, sampling, and the actual startup path. Use maintained OpenTelemetry runtime and framework integrations with their standard semantic conventions. Consult the official documentation for the installed versions before choosing SDK options or hooks; configuring an exporter alone does not produce telemetry.
 
@@ -31,6 +31,8 @@ The standard base endpoint appends `/v1/traces`, `/v1/logs`, or `/v1/metrics`. S
 
 Preserve the service's stable `service.name` and actual deployment environment. The current environment resource attribute is `deployment.environment.name`; older integrations use `deployment.environment`. Verify support in the target Orvo deployment and preserve compatibility with existing pipelines rather than silently changing identity or inventing Orvo-specific replacements.
 
+Set `service.version` on the OpenTelemetry **resource** to the immutable build actually running, preferably its full Git commit SHA. Pass the value into the runtime at deploy time or bake it into the artifact; do not use the branch, commit subject, or the CI runner’s checkout SHA unless it identifies that exact build. For SDKs that honor `OTEL_RESOURCE_ATTRIBUTES`, add `service.version=<deployed-build-id>` to the existing attributes; otherwise set it in the SDK’s resource configuration. Share the resource across the trace, log, and metric providers so exported spans, logs, and metric points all inherit it. If a Collector supplies the version, preserve existing source attributes and apply it only to the matching service; one Collector can receive multiple services and versions at once. If you cannot determine the deployed version, leave it unset and say what is missing.
+
 ## 3. Instrument the service
 
 Use the OpenTelemetry SDK or framework integration for the service's runtime. Initialize it before the framework or other modules it needs to instrument, using the project's existing startup conventions. Configure traces, logs, and metrics as supported by the runtime and project. Reuse the existing logger and add trace correlation where supported. Keep payloads, credentials, and personal data out of telemetry attributes.
@@ -51,11 +53,20 @@ Follow the [OpenTelemetry HTTP span conventions](https://opentelemetry.io/docs/s
 - Use standard metric instruments, units, and resource attributes for metrics the application actually measures. Host CPU, memory, disk, and network panels require a host metrics receiver or Orvo agent; application tracing alone cannot provide them.
 - For AI panels, prefer the provider/framework's OpenTelemetry integration and supported GenAI conventions. Include actual model/provider metadata and reported token usage, including failed calls where available. Never fabricate usage, prices, costs, or availability.
 - Incident and heartbeat panels use Orvo alert rules and monitors. Explain missing configuration; do not emit fake incident/heartbeat metrics or write directly to Orvo's database.
-- To record CI/CD deployments in Orvo, use `orvo-sh/deploy-action@v1` in GitHub Actions or `POST /v1/deployments` on the ingest endpoint (`Authorization: Bearer YOUR_INGESTION_KEY`, JSON `{ service, environment, version, commitSha, commitMessage, repositoryUrl, author, authorAvatarUrl, status }`, optional `Idempotency-Key` header). See [Deployments](https://orvo.sh/docs/product/deployments).
 
 Consult the relevant [Orvo OpenTelemetry guide](https://orvo.sh/docs/opentelemetry/overview) for runtime-specific setup and [Send your first telemetry](https://orvo.sh/docs/getting-started/send-your-first-telemetry) for the end-to-end flow.
 
-## 4. Verify and hand off
+## 4. Offer deployment tracking
+
+If you can identify the actual rollout workflow, ask whether the user wants deployment tracking unless they already requested it. Name the service, environment, and workflow you would change. If you cannot find the rollout or it lives in another repository or platform, ask where it is; do not add a marker to a build or image-publish job just because one exists.
+
+After opt-in:
+
+1. Record the deployment only once the rollout succeeds. Use [the Orvo GitHub Action](https://orvo.sh/docs/integrations/github) (`orvo-sh/deploy-action@v1`) after the actual deploy step, or wire `POST /v1/deployments` into the provider’s successful rollout hook. Send `service`, `environment`, `version`, and `status: success`, plus `commitSha` when known. Authenticate with the target app’s ingestion key through a secret reference, and use an idempotency key unique to the rollout, service, and environment so delivery retries update the same marker.
+2. Use the exact emitted `service.name` and `deployment.environment.name` as the marker’s `service` and `environment`. When the runtime emits a full SHA as `service.version`, explicitly send that same deployed SHA as `commitSha` (`commit-sha` in the action), especially if the workflow is deploying an artifact built from a different checkout. If the runtime emits a non-SHA release version, set the marker’s `version` to that exact value. A friendly marker label is not a substitute for an exact SHA match.
+3. Validate the workflow and version wiring locally. Do not trigger a real deploy or send a production marker just to test setup without specific approval. In an authorized staging rollout, confirm that one marker appears for the intended service and environment and that its release matches `service.version` on a real exported log, span, and metric point where supported. Then check that the deployment’s telemetry links show matching data. Untagged data can only be correlated by its time window. See [Track a deployment](https://orvo.sh/docs/guides/track-a-deployment).
+
+## 5. Verify and hand off
 
 Run the project's usual checks, start the instrumented service, and trigger a recognizable test request or job in a development environment. With a valid key, check exporter diagnostics and confirm the expected signals in Orvo under the correct service and environment if you have dashboard access. See [Verify your setup](https://orvo.sh/docs/getting-started/verify-your-setup) for troubleshooting.
 
@@ -63,4 +74,4 @@ Inspect captured/exported spans, not just whether export returned success. For H
 
 Check sampling and filtering before comparing requests with panel counts. Trace-based request counts count retained server spans; they are not complete traffic totals when spans are sampled or dropped. Report that limitation and do not silently change production sampling. Verify required logs and metrics independently; a successful trace export does not prove they exist.
 
-Report what you instrumented, how you tested it, and which signals you confirmed in Orvo. For a dashboard manifest, map each required panel to the verified signal and attributes. Clearly list anything that remains unverified or requires deployment access, a Collector/agent, Orvo configuration, or user input.
+Report what you instrumented, how you tested it, and which signals you confirmed in Orvo. For a dashboard manifest, map each required panel to the verified signal and attributes. For deployment tracking, distinguish a configured workflow from a verified rollout and state what you checked. Clearly list anything that remains unverified or requires deployment access, a Collector/agent, Orvo configuration, or user input.

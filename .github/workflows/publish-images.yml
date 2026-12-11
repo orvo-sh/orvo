@@ -52,6 +52,7 @@ jobs:
           file: ${{ matrix.file }}
           platforms: linux/arm64
           push: true
+          build-args: ORVO_BUILD_SHA=${{ github.sha }}
           tags: ghcr.io/orvo-sh/${{ matrix.image }}:${{ github.sha }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}

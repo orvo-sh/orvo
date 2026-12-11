@@ -102,7 +102,7 @@ If you prefer not to reference a third-party action step, post directly to `POST
 
 ## Correlate releases with OpenTelemetry
 
-To filter logs and traces by release in addition to recording deployment events, attach `deployment.environment` and `deployment.version` resource attributes to your OpenTelemetry SDK configuration.
+Set `service.version` on the running service’s OpenTelemetry resource, using the exact deployed build SHA. Set the action’s `commit-sha` input to that same SHA, even if the deploy job checks out a different commit. Also make sure the marker’s service and environment match the resource’s `service.name` and `deployment.environment.name`. If you use a non-SHA release version, set `service.version` and the action’s `version` input to the same value. Put the version on the shared resource so logs, spans, and metric points inherit it.
 
 ## Related pages
 

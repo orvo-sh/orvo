@@ -38,6 +38,9 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 
 FROM base AS runner
 
+ARG ORVO_BUILD_SHA
+ENV ORVO_BUILD_SHA=$ORVO_BUILD_SHA
+
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000

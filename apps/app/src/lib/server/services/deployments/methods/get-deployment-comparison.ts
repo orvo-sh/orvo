@@ -4,13 +4,86 @@ import type { DB } from "@repo/db";
 import { deployment } from "@repo/db/schema";
 import type { Logger } from "@repo/logger";
 import { err, ok } from "@repo/utils";
-import { and, asc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, lte } from "drizzle-orm";
 import { z } from "zod";
 import { queryMetric, type MetricScope } from "../../metrics/metric-query";
+import { deploymentEnvironmentColumn } from "../../shared/query-builders";
 import { getDeploymentComparisonInputSchema } from "../schema";
 import { buildCommitUrl, computeComparisonWindows } from "./shared";
 
 const SERIES_BUCKET_COUNT = 40;
+
+const buildExploreScope = async (
+  db: DB,
+  clickhouse: ClickHouse,
+  row: typeof deployment.$inferSelect,
+  afterEnd: Date,
+) => {
+  const next = await db.query.deployment.findFirst({
+    columns: { deployedAt: true },
+    where: and(
+      eq(deployment.appId, row.appId),
+      eq(deployment.service, row.service),
+      eq(deployment.environment, row.environment),
+      inArray(deployment.status, ["success", "rolled_back"]),
+      gt(deployment.deployedAt, row.deployedAt),
+      lte(deployment.deployedAt, afterEnd),
+    ),
+    orderBy: asc(deployment.deployedAt),
+  });
+  // The log and trace explorers use inclusive end timestamps.
+  const end = next ? new Date(next.deployedAt.getTime() - 1) : afterEnd;
+  const where = `
+    app_id = {appId:String}
+    AND service_name = {service:String}
+    AND ${deploymentEnvironmentColumn()} = {environment:String}
+  `;
+  const rank = `max(multiIf(
+    {sha:String} != '' AND resource_attributes['service.version'] = {sha:String}, 3,
+    resource_attributes['service.version'] = {version:String}, 2,
+    resource_attributes['deployment.version'] = {version:String}, 1,
+    0
+  ))`;
+  const result = await clickhouse.query({
+    format: "JSONEachRow",
+    query: `
+      SELECT 'logs' AS signal, ${rank} AS match_rank FROM logs_raw
+      WHERE ${where} AND timestamp BETWEEN parseDateTime64BestEffort({start:String})
+        AND parseDateTime64BestEffort({end:String})
+      UNION ALL
+      SELECT 'traces' AS signal, ${rank} AS match_rank FROM traces_raw
+      WHERE ${where} AND start_time BETWEEN parseDateTime64BestEffort({start:String})
+        AND parseDateTime64BestEffort({end:String})
+    `,
+    query_params: {
+      appId: row.appId,
+      service: row.service,
+      environment: row.environment,
+      sha: row.commitSha ?? "",
+      version: row.version,
+      start: row.deployedAt.toISOString(),
+      end: end.toISOString(),
+    },
+  });
+  const ranks = new Map(
+    (await result.json<{ signal: "logs" | "traces"; match_rank: number }>()).map(
+      ({ signal, match_rank }) => [signal, match_rank],
+    ),
+  );
+  const versionFilter = (signal: "logs" | "traces") => {
+    const match = ranks.get(signal);
+    if (!match) return null;
+    return {
+      attribute: match === 1 ? "resource.deployment.version" : "resource.service.version",
+      value: match === 3 ? (row.commitSha ?? row.version) : row.version,
+    };
+  };
+  return {
+    endAtUtc: end.toISOString(),
+    logVersionFilter: versionFilter("logs"),
+    traceVersionFilter: versionFilter("traces"),
+  };
+};
 
 const buildDenseBuckets = (
   rows: { bucket_index: number; value: number | null; points: number }[],
@@ -255,15 +328,19 @@ const createGetDeploymentComparison =
       );
 
       let matchedEnvironment = true;
-      let metrics = await runScopedComparison(
-        clickhouse,
-        context.appId,
-        {
-          services: { include: [row.service], exclude: [] },
-          environments: { include: [row.environment], exclude: [] },
-        },
-        windows,
-      );
+      const [environmentMetrics, explore] = await Promise.all([
+        runScopedComparison(
+          clickhouse,
+          context.appId,
+          {
+            services: { include: [row.service], exclude: [] },
+            environments: { include: [row.environment], exclude: [] },
+          },
+          windows,
+        ),
+        buildExploreScope(db, clickhouse, row, windows.afterEnd),
+      ]);
+      let metrics = environmentMetrics;
 
       if (metrics.totalPoints === 0) {
         const serviceOnly = await runScopedComparison(
@@ -312,6 +389,7 @@ const createGetDeploymentComparison =
       return ok({
         window: validated.data.window,
         matchedEnvironment,
+        explore,
         isPartialWindow: windows.isPartialWindow,
         requestedWindowSeconds: windows.requestedWindowSeconds,
         effectiveWindowSeconds: windows.effectiveWindowSeconds,

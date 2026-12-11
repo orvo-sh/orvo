@@ -22,6 +22,7 @@ type Config struct {
 	PostgresURL          string
 	ClickHouseURL        string
 	Environment          string
+	BuildSHA             string
 	OTELEndpoint         string
 	OTELIngestionKey     string
 	HTTPHost             string
@@ -42,6 +43,7 @@ func ConfigFromEnv() Config {
 		PostgresURL:        env.MustString("POSTGRES_URL"),
 		ClickHouseURL:      env.MustString("CLICKHOUSE_URL"),
 		Environment:        env.GetString("ENVIRONMENT", "development"),
+		BuildSHA:           env.GetString("ORVO_BUILD_SHA", ""),
 		OTELEndpoint:       env.GetString("OTEL_ENDPOINT", ""),
 		OTELIngestionKey:   env.GetString("OTEL_INGESTION_KEY", ""),
 		HTTPHost:           env.GetString("INGEST_HTTP_HOST", "0.0.0.0"),
@@ -66,6 +68,7 @@ func Run(ctx context.Context, config Config) error {
 	shutdownOTEL, err := appotel.Init(ctx, appotel.Config{
 		ServiceName:  "orvo-ingest",
 		Environment:  config.Environment,
+		Version:      config.BuildSHA,
 		Endpoint:     config.OTELEndpoint,
 		IngestionKey: config.OTELIngestionKey,
 	})

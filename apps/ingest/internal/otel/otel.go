@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
 	"go.opentelemetry.io/otel/log/global"
@@ -20,6 +21,7 @@ import (
 type Config struct {
 	ServiceName  string
 	Environment  string
+	Version      string
 	Endpoint     string
 	IngestionKey string
 }
@@ -27,13 +29,14 @@ type Config struct {
 type selfTelemetryContextKey struct{}
 
 func Init(ctx context.Context, config Config) (func(context.Context) error, error) {
-	resource, err := resource.New(
-		ctx,
-		resource.WithAttributes(
-			semconv.ServiceName(config.ServiceName),
-			semconv.DeploymentEnvironmentName(config.Environment),
-		),
-	)
+	attributes := []attribute.KeyValue{
+		semconv.ServiceName(config.ServiceName),
+		semconv.DeploymentEnvironmentName(config.Environment),
+	}
+	if config.Version != "" {
+		attributes = append(attributes, semconv.ServiceVersion(config.Version))
+	}
+	resource, err := resource.New(ctx, resource.WithAttributes(attributes...))
 	if err != nil {
 		return nil, fmt.Errorf("create otel resource: %w", err)
 	}
@@ -51,7 +54,7 @@ func Init(ctx context.Context, config Config) (func(context.Context) error, erro
 		}
 		if config.IngestionKey != "" {
 			traceExporterOptions = append(traceExporterOptions, otlptracehttp.WithHeaders(map[string]string{
-				"Authorization":     "Bearer " + config.IngestionKey,
+				"Authorization":         "Bearer " + config.IngestionKey,
 				"X-Orvo-Self-Telemetry": "true",
 			}))
 		}
@@ -67,7 +70,7 @@ func Init(ctx context.Context, config Config) (func(context.Context) error, erro
 		}
 		if config.IngestionKey != "" {
 			logExporterOptions = append(logExporterOptions, otlploghttp.WithHeaders(map[string]string{
-				"Authorization":     "Bearer " + config.IngestionKey,
+				"Authorization":         "Bearer " + config.IngestionKey,
 				"X-Orvo-Self-Telemetry": "true",
 			}))
 		}

@@ -18,6 +18,7 @@ import { NodeSDK, tracing } from "@opentelemetry/sdk-node";
 import {
   ATTR_DEPLOYMENT_ENVIRONMENT_NAME,
   ATTR_SERVICE_NAME,
+  ATTR_SERVICE_VERSION,
 } from "@opentelemetry/semantic-conventions";
 import { createAddHookMessageChannel } from "import-in-the-middle";
 import { register } from "node:module";
@@ -46,9 +47,11 @@ if (orvoOtlpBaseUrl && orvoIngestKey && !telemetryGlobal.__orvoTelemetryInitiali
 
   register("import-in-the-middle/hook.mjs", import.meta.url, registerOptions);
 
+  const version = process.env.ORVO_BUILD_SHA;
   const resource = defaultResource().merge(
     resourceFromAttributes({
       [ATTR_SERVICE_NAME]: "orvo-app-server",
+      ...(version ? { [ATTR_SERVICE_VERSION]: version } : {}),
       [ATTR_DEPLOYMENT_ENVIRONMENT_NAME]: dev ? "development" : "production",
     }),
   );

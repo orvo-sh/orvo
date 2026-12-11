@@ -14,6 +14,9 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 FROM gcr.io/distroless/base-debian12
 
+ARG ORVO_BUILD_SHA
+ENV ORVO_BUILD_SHA=$ORVO_BUILD_SHA
+
 COPY --from=builder /out/ingest /ingest
 
 EXPOSE 4318

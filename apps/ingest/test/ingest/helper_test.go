@@ -74,6 +74,7 @@ func buildLogsRequest() *collectorlogspb.ExportLogsServiceRequest {
 					Attributes: []*commonpb.KeyValue{
 						stringAttr("service.name", "checkout"),
 						stringAttr("deployment.environment.name", "production"),
+						stringAttr("service.version", "checkout-build-v1"),
 					},
 				},
 				ScopeLogs: []*logspb.ScopeLogs{
@@ -150,6 +151,7 @@ func buildTracesRequest() *collectortracepb.ExportTraceServiceRequest {
 					Attributes: []*commonpb.KeyValue{
 						stringAttr("service.name", "checkout"),
 						stringAttr("deployment.environment.name", "production"),
+						stringAttr("service.version", "checkout-build-v1"),
 					},
 				},
 				ScopeSpans: []*tracepb.ScopeSpans{
@@ -223,6 +225,7 @@ func buildMetricsRequest() *collectormetricspb.ExportMetricsServiceRequest {
 					Attributes: []*commonpb.KeyValue{
 						stringAttr("service.name", "infra-agent"),
 						stringAttr("deployment.environment.name", "production"),
+						stringAttr("service.version", "checkout-build-v1"),
 						stringAttr("host.name", "host-1"),
 						stringAttr("host.id", "host-id-1"),
 					},

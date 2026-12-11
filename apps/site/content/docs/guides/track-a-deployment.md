@@ -58,8 +58,7 @@ curl -fsS -X POST "https://ingest.orvo.sh/v1/deployments" \
 From the deployment detail page:
 
 - Check **Related incidents** opened around the release window.
-- Use the pre-filtered **Traces**, **Error traces**, and **Logs** shortcuts scoped to that service and rollout window to inspect failing spans or error messages.
-- If your telemetry also carries `deployment.version`, filter logs and traces directly by version to isolate whether failures belong exclusively to the new release.
+- Use **Traces**, **Error traces**, and **Logs** to open the matching service and environment after the rollout. The links stop before the next successful deployment or rollback. When logs or traces carry a `service.version` resource attribute matching the marker’s commit SHA or version, the links add that filter for the matching signal. Existing `deployment.version` tags matching the marker’s version still work. Without it, the links show a time window, not proof that the release emitted every record.
 
 ## Step 4: verify correlation with Scout
 
