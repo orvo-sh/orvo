@@ -31,7 +31,8 @@
           external: false,
           app: true
         },
-        { label: 'Roadmap', href: 'https://feedback.orvo.sh/roadmap', external: true }
+        { label: 'Roadmap', href: 'https://feedback.orvo.sh/roadmap', external: true },
+        { label: 'Changelog', href: 'https://feedback.orvo.sh/updates', external: true }
       ]
     },
     {

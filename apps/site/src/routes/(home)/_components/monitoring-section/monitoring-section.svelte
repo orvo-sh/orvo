@@ -38,10 +38,16 @@
         >
           <HostMonitoringCard />
         </Carousel.Item>
-        <Carousel.Item aria-label="Heartbeats" class="flex basis-[var(--monitoring-slide-width)] flex-col py-1">
+        <Carousel.Item
+          aria-label="Heartbeats"
+          class="flex basis-[var(--monitoring-slide-width)] flex-col py-1"
+        >
           <HeartbeatsCard />
         </Carousel.Item>
-        <Carousel.Item aria-label="Deployments" class="flex basis-[var(--monitoring-slide-width)] flex-col py-1">
+        <Carousel.Item
+          aria-label="Deployments"
+          class="flex basis-[var(--monitoring-slide-width)] flex-col py-1"
+        >
           <DeploymentsCard />
         </Carousel.Item>
         <Carousel.Item
