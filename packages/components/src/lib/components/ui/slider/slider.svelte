@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Slider as SliderPrimitive } from 'bits-ui';
+  import type { HTMLAttributes } from 'svelte/elements';
   import { cn, type WithoutChildrenOrChild } from '../../../utils.js';
 
   let {
@@ -7,8 +8,17 @@
     value = $bindable(),
     orientation = 'horizontal',
     class: className,
+    getThumbAriaProps,
     ...restProps
-  }: WithoutChildrenOrChild<SliderPrimitive.RootProps> = $props();
+  }: WithoutChildrenOrChild<SliderPrimitive.RootProps> & {
+    getThumbAriaProps?: (
+      value: number,
+      index: number
+    ) => Pick<
+      HTMLAttributes<HTMLElement>,
+      'aria-label' | 'aria-labelledby' | 'aria-describedby' | 'aria-valuetext'
+    >;
+  } = $props();
 </script>
 
 <!--
@@ -43,6 +53,7 @@ get along, so we shut typescript up by casting `value` to `never`.
       <SliderPrimitive.Thumb
         data-slot="slider-thumb"
         index={thumb.index}
+        {...getThumbAriaProps?.(thumb.value, thumb.index)}
         class="border-ring ring-ring/50 relative block size-3 shrink-0 rounded-full border bg-white transition-[color,box-shadow] select-none after:absolute after:-inset-2 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50"
       />
     {/each}

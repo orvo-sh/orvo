@@ -8,4 +8,11 @@ const PRO_PLAN = {
   trialDays: 14
 } as const;
 
-export { PRO_PLAN };
+const CUSTOM_QUOTE_AT = { ingestGb: 10_000, scoutCredits: 100_000 } as const;
+
+const SCOUT_CREDIT_METER = {
+  multiplier: 0.00024,
+  outputWeight: 6
+} as const;
+
+export { CUSTOM_QUOTE_AT, PRO_PLAN, SCOUT_CREDIT_METER };

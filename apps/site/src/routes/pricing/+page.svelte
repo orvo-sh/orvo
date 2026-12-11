@@ -1,26 +1,54 @@
 <script lang="ts">
-  import { PRO_PLAN } from '$lib/pricing';
+  import { CUSTOM_QUOTE_AT, PRO_PLAN, SCOUT_CREDIT_METER } from '$lib/pricing';
   import * as Accordion from '@repo/components/ui/accordion';
-  import { Badge } from '@repo/components/ui/badge';
   import { Button } from '@repo/components/ui/button';
-  import * as Card from '@repo/components/ui/card';
+  import { PixelBackground } from '@repo/components/ui/pixel-background';
   import { Slider } from '@repo/components/ui/slider';
-  import {
-    IconArrowRight,
-    IconCheck,
-    IconCoin,
-    IconDatabase,
-    IconSparkles
-  } from '@tabler/icons-svelte';
+  import { IconAsterisk, IconCheck, IconChevronRight } from '@tabler/icons-svelte';
 
-  const ingestSteps = [0, 25, 50, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000];
-  const scoutSteps = [0, 250, 500, 750, 1200, 1500, 2000, 3000, 5000, 7500, 10000, 15000, 20000];
+  const ingestSteps = [
+    0,
+    25,
+    50,
+    100,
+    150,
+    200,
+    300,
+    500,
+    750,
+    1000,
+    1500,
+    2000,
+    3000,
+    5000,
+    CUSTOM_QUOTE_AT.ingestGb
+  ];
+  const scoutSteps = [
+    0,
+    250,
+    500,
+    750,
+    PRO_PLAN.includedScoutCredits,
+    2_500,
+    5_000,
+    7_500,
+    10_000,
+    15_000,
+    20_000,
+    30_000,
+    50_000,
+    75_000,
+    CUSTOM_QUOTE_AT.scoutCredits
+  ];
 
-  let ingestValue = $state(4);
-  let scoutValue = $state(4);
+  let ingestValue = $state(ingestSteps.indexOf(PRO_PLAN.includedIngestGb));
+  let scoutValue = $state(scoutSteps.indexOf(PRO_PLAN.includedScoutCredits));
 
   let ingestGb = $derived(ingestSteps[ingestValue]);
   let scoutCredits = $derived(scoutSteps[scoutValue]);
+  let needsCustomQuote = $derived(
+    ingestGb >= CUSTOM_QUOTE_AT.ingestGb || scoutCredits >= CUSTOM_QUOTE_AT.scoutCredits
+  );
   let ingestOverage = $derived(
     Math.max(0, ingestGb - PRO_PLAN.includedIngestGb) * PRO_PLAN.ingestOveragePerGb
   );
@@ -34,7 +62,7 @@
     new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
-      minimumFractionDigits: value % 1 === 0 ? 0 : 2,
+      minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
       maximumFractionDigits: 2
     }).format(value);
 
@@ -46,10 +74,17 @@
   const formatScout = (value: number) => value.toLocaleString('en-US');
 
   const proFeatures = [
+    `${PRO_PLAN.includedIngestGb} GB of telemetry and ${formatScout(PRO_PLAN.includedScoutCredits)} Scout credits per month`,
     'Logs, traces, metrics, alerts, and heartbeats',
     'Unlimited dashboards, hosts, seats, and queries',
     'Scout investigations and MCP server',
-    '30-day retention and full API access'
+    `${PRO_PLAN.retentionDays}-day retention and full API access`
+  ];
+
+  const enterpriseFeatures = [
+    'Custom ingest and retention',
+    'Security review and procurement support',
+    'Priority support'
   ];
 </script>
 
@@ -61,288 +96,297 @@
   />
 </svelte:head>
 
+{#snippet featureList(features: string[])}
+  <ul class="space-y-2.5 text-sm">
+    {#each features as feature (feature)}
+      <li class="flex gap-2.5">
+        <IconCheck class="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        {feature}
+      </li>
+    {/each}
+  </ul>
+{/snippet}
+
+{#snippet meter(
+  id: string,
+  label: string,
+  rate: string,
+  steps: number[],
+  value: number,
+  format: (value: number) => string,
+  change: (value: number) => void
+)}
+  <div class="p-5 sm:p-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <p class="font-medium" id={`${id}-label`}>{label}</p>
+      <span class="text-lg font-medium tabular-nums">
+        <span class="sr-only">Selected usage: </span>{format(steps[value])}
+      </span>
+    </div>
+    <p class="text-muted-foreground mt-1 text-sm" id={`${id}-rate`}>{rate}</p>
+    <Slider
+      type="single"
+      min={0}
+      max={steps.length - 1}
+      step={1}
+      {value}
+      onValueChange={change}
+      getThumbAriaProps={(step) => ({
+        'aria-labelledby': `${id}-label`,
+        'aria-describedby': `${id}-rate`,
+        'aria-valuetext': format(steps[step])
+      })}
+      class="[&_[data-slot=slider-track]]:bg-border mt-2 h-11 [&_[data-slot=slider-thumb]]:size-4 [&_[data-slot=slider-track]]:h-1.5"
+    />
+    <div aria-hidden="true" class="text-muted-foreground flex justify-between text-xs tabular-nums">
+      <span>{format(steps[0])}</span>
+      <span>{format(steps[steps.length - 1])}</span>
+    </div>
+  </div>
+{/snippet}
+
 <main>
   <section
-    class="border-foreground/10 from-muted/70 to-background border-b bg-linear-to-b pt-28 pb-16 md:pt-36 md:pb-24"
+    class="via-secondary/70 to-background from-secondary border-foreground/20 relative isolate overflow-hidden border-b bg-linear-to-t"
+    aria-labelledby="pricing-heading"
   >
-    <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
-      <Badge variant="outline" class="rounded-full">Predictable by design</Badge>
-      <h1
-        class="mt-5 max-w-3xl text-4xl font-medium tracking-tight text-balance sm:text-5xl lg:text-6xl"
-      >
-        Observability pricing without the spreadsheet.
+    <div class="relative mx-auto w-full max-w-6xl px-3 pt-24 pb-10 md:px-6 md:pt-28 md:pb-14">
+      <h1 id="pricing-heading" class="mt-5 max-w-4xl text-4xl text-balance sm:text-5xl lg:text-6xl">
+        One price for the whole team.
       </h1>
-      <p class="text-secondary-foreground mt-5 max-w-2xl text-lg leading-relaxed text-balance">
-        One product, one base plan, and two usage meters. No per-host, per-seat, or per-query fees
-        hiding in the total.
+      <p class="text-secondary-foreground mt-3 max-w-2xl text-lg leading-relaxed">
+        No per-host, per-seat, or per-query fees. Add telemetry ingest or Scout credits when you
+        need more.
       </p>
-      <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-        <Button href="https://app.orvo.sh/sign-up" data-analytics-signup="pricing_header" size="lg">
-          Start {PRO_PLAN.trialDays}-day free trial
-          <IconArrowRight data-slot="button-icon" />
-        </Button>
-        <Button href="#estimate" size="lg" variant="outline">Estimate your bill</Button>
-      </div>
 
-      <div class="mt-12 grid max-w-3xl grid-cols-3 gap-4 border-t pt-6">
-        {#each ['host', 'seat', 'query'] as unit (unit)}
-          <div>
-            <p class="text-2xl font-medium tabular-nums">$0</p>
-            <p class="text-muted-foreground mt-1 text-xs tracking-wide uppercase">per {unit}</p>
-          </div>
-        {/each}
-      </div>
-    </div>
-  </section>
-
-  <section
-    id="estimate"
-    class="border-foreground/10 bg-muted/20 scroll-mt-20 border-b py-16 md:py-24"
-  >
-    <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
-      <div class="max-w-2xl">
-        <p class="text-primary text-xs font-medium tracking-[0.16em] uppercase">Cost estimator</p>
-        <h2 class="mt-3 text-3xl font-medium tracking-tight text-balance lg:text-5xl">
-          Model a normal month.
-        </h2>
-        <p class="text-muted-foreground mt-4 leading-relaxed">
-          Move the two inputs Orvo bills on. The estimate updates immediately and shows exactly
-          where every dollar comes from.
-        </p>
-      </div>
-
-      <div class="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
-        <Card.Root class="gap-0 p-0 shadow-none">
-          <div class="border-b p-6">
-            <div class="flex items-start justify-between gap-5">
-              <div class="flex items-center gap-3">
-                <span
-                  class="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg"
-                >
-                  <IconDatabase class="size-4" />
-                </span>
-                <div>
-                  <p class="font-medium">Monthly telemetry ingest</p>
-                  <p class="text-muted-foreground mt-1 text-sm">
-                    Logs, traces, and metrics combined
-                  </p>
-                </div>
-              </div>
-              <p class="font-mono text-xl font-medium tabular-nums">{formatIngest(ingestGb)}</p>
-            </div>
-
-            <Slider
-              bind:value={ingestValue}
-              type="single"
-              min={0}
-              max={ingestSteps.length - 1}
-              step={1}
-              aria-label="Monthly telemetry ingest"
-              class="mt-10 [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-track]]:h-2"
-            />
-            <div class="text-muted-foreground mt-3 flex justify-between text-xs tabular-nums">
-              <span>0 GB</span>
-              <span class="text-primary">{PRO_PLAN.includedIngestGb} GB included</span>
-              <span>5 TB</span>
-            </div>
-          </div>
-
-          <div class="p-6">
-            <div class="flex items-start justify-between gap-5">
-              <div class="flex items-center gap-3">
-                <span
-                  class="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg"
-                >
-                  <IconSparkles class="size-4" />
-                </span>
-                <div>
-                  <p class="font-medium">Monthly Scout credits</p>
-                  <p class="text-muted-foreground mt-1 text-sm">
-                    AI investigations across your telemetry
-                  </p>
-                </div>
-              </div>
-              <p class="font-mono text-xl font-medium tabular-nums">{formatScout(scoutCredits)}</p>
-            </div>
-
-            <Slider
-              bind:value={scoutValue}
-              type="single"
-              min={0}
-              max={scoutSteps.length - 1}
-              step={1}
-              aria-label="Monthly Scout credits"
-              class="mt-10 [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-track]]:h-2"
-            />
-            <div class="text-muted-foreground mt-3 flex justify-between text-xs tabular-nums">
-              <span>0</span>
-              <span class="text-primary">1,200 included</span>
-              <span>20,000</span>
-            </div>
-          </div>
-        </Card.Root>
-
-        <Card.Root class="gap-0 p-0 shadow-none lg:sticky lg:top-24">
-          <div class="border-b p-5">
-            <div class="flex items-center gap-2">
-              <IconCoin class="text-primary size-4" />
-              <p class="font-medium">Estimated monthly bill</p>
-            </div>
-            <p class="mt-5 text-4xl font-semibold tracking-tight tabular-nums">
-              {formatMoney(estimatedTotal)}
-            </p>
-            <p class="text-muted-foreground mt-2 text-sm">before applicable taxes</p>
-          </div>
-
-          <div class="space-y-3 p-5 text-sm">
-            <div class="flex items-center justify-between gap-4">
-              <span class="text-muted-foreground">Pro plan</span>
-              <span class="font-mono tabular-nums">{formatMoney(PRO_PLAN.priceUsd)}</span>
-            </div>
-            <div class="flex items-center justify-between gap-4">
-              <span class="text-muted-foreground">Ingest overage</span>
-              <span class="font-mono tabular-nums">{formatMoney(ingestOverage)}</span>
-            </div>
-            <div class="flex items-center justify-between gap-4">
-              <span class="text-muted-foreground">Scout overage</span>
-              <span class="font-mono tabular-nums">{formatMoney(scoutOverage)}</span>
-            </div>
-          </div>
-
-          <div class="bg-muted/35 border-t p-5">
-            <p class="text-muted-foreground text-xs leading-relaxed">
-              This estimate uses ${PRO_PLAN.ingestOveragePerGb.toFixed(2)} per GB above
-              {PRO_PLAN.includedIngestGb} GB and ${PRO_PLAN.scoutOveragePerThousandCredits} per 1,000
-              Scout credits above 1,200.
-            </p>
-            <Button
-              href="https://app.orvo.sh/sign-up"
-              data-analytics-signup="pricing_card"
-              class="mt-4 w-full"
-            >
-              Start free trial
-              <IconArrowRight data-slot="button-icon" />
-            </Button>
-          </div>
-        </Card.Root>
-      </div>
-    </div>
-  </section>
-
-  <section class="border-foreground/10 border-b py-16 md:py-24">
-    <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
-      <div class="max-w-2xl">
-        <p class="text-primary text-xs font-medium tracking-[0.16em] uppercase">Choose your path</p>
-        <h2 class="mt-3 text-3xl font-medium tracking-tight text-balance lg:text-4xl">
-          Managed or custom.
-        </h2>
-      </div>
-
-      <div class="mt-10 grid gap-5 lg:grid-cols-2">
-        <Card.Root class="ring-primary/20 border-primary/30 relative shadow-none ring-2">
-          <Badge class="absolute -top-3 left-5 rounded-full">Most teams</Badge>
-          <Card.Header>
-            <span
-              class="bg-primary/10 text-primary mb-4 flex size-9 items-center justify-center rounded-lg"
-            >
-              <IconDatabase class="size-4" />
-            </span>
-            <Card.Title class="text-lg">Pro</Card.Title>
-            <Card.Description
-              >Managed observability for teams shipping production software.</Card.Description
-            >
-            <p class="pt-4 text-3xl font-semibold">
-              ${PRO_PLAN.priceUsd}<span class="text-muted-foreground ml-1 text-sm font-normal"
-                >/ month</span
+      <div class="relative mt-6 md:mt-8">
+        <PixelBackground
+          colorScale={[0.5, 0.72, 1]}
+          class="pricing-pixels text-highlight"
+          density={0.72}
+          maxOpacity={0.43}
+          valleyOffset={-1}
+          accentRatio={0.3}
+          vShapeIntensity={0}
+          fadeStart={-1}
+          fadeEnd={0}
+        />
+        <div
+          class="border-foreground/20 bg-background relative grid overflow-hidden rounded-xl border md:grid-cols-[1.2fr_1fr]"
+        >
+          <article class="flex flex-col p-5 sm:p-7 md:p-8" aria-labelledby="plan-pro">
+            <h2 id="plan-pro" class="text-lg font-medium">Pro</h2>
+            <p class="text-muted-foreground mt-1 text-sm">Managed observability for production.</p>
+            <p class="mt-5 flex flex-wrap items-baseline gap-x-2">
+              <span class="text-5xl tracking-tighter tabular-nums"
+                >{formatMoney(PRO_PLAN.priceUsd)}</span
               >
+              <span class="text-muted-foreground text-sm">/ month</span>
             </p>
-          </Card.Header>
-          <Card.Content class="flex-1 space-y-3 text-sm">
-            {#each proFeatures as feature (feature)}
-              <p class="flex gap-2">
-                <IconCheck class="text-primary mt-0.5 size-4 shrink-0" />{feature}
+            <div class="mt-5 md:min-h-[4.5rem]">
+              <Button
+                href="https://app.orvo.sh/sign-up"
+                data-analytics-signup="pricing_header"
+                size="lg"
+                class="pricing-action w-full sm:w-fit"
+              >
+                Start {PRO_PLAN.trialDays}-day free trial
+                <IconChevronRight data-slot="button-icon" />
+              </Button>
+              <p class="text-muted-foreground mt-2 flex items-center gap-0.5 text-sm">
+                <IconAsterisk class="size-3" aria-hidden="true" />
+                <span>No card required</span>
               </p>
-            {/each}
-          </Card.Content>
-          <Card.Footer>
-            <Button
-              href="https://app.orvo.sh/sign-up"
-              data-analytics-signup="pricing_footer"
-              class="w-full">Start free trial</Button
-            >
-          </Card.Footer>
-        </Card.Root>
+            </div>
+            <div class="border-foreground/10 mt-5 border-t pt-5">
+              {@render featureList(proFeatures)}
+            </div>
+          </article>
 
-        <Card.Root class="shadow-none">
-          <Card.Header>
-            <span
-              class="bg-muted text-muted-foreground mb-4 flex size-9 items-center justify-center rounded-lg"
-            >
-              <IconSparkles class="size-4" />
-            </span>
-            <Card.Title class="text-lg">Enterprise</Card.Title>
-            <Card.Description
-              >Custom scale, controls, procurement, and priority support.</Card.Description
-            >
-            <p class="pt-4 text-3xl font-semibold">Custom</p>
-          </Card.Header>
-          <Card.Content class="flex-1 space-y-3 text-sm">
-            <p class="flex gap-2">
-              <IconCheck class="text-primary mt-0.5 size-4" />Custom ingest and retention
-            </p>
-            <p class="flex gap-2">
-              <IconCheck class="text-primary mt-0.5 size-4" />Security review support
-            </p>
-            <p class="flex gap-2">
-              <IconCheck class="text-primary mt-0.5 size-4" />Priority support
-            </p>
-          </Card.Content>
-          <Card.Footer>
-            <Button href="mailto:team@orvo.sh" variant="outline" class="w-full">Contact us</Button>
-          </Card.Footer>
-        </Card.Root>
+          <article
+            class="border-foreground/15 bg-secondary/40 flex flex-col border-t p-5 sm:p-7 md:border-t-0 md:border-l md:p-8"
+            aria-labelledby="plan-enterprise"
+          >
+            <h2 id="plan-enterprise" class="text-lg font-medium">Enterprise</h2>
+            <p class="text-muted-foreground mt-1 text-sm">For teams with custom requirements.</p>
+            <p class="mt-5 text-5xl tracking-tighter">Custom</p>
+            <div class="mt-5 md:min-h-[4.5rem]">
+              <Button
+                href="mailto:team@orvo.sh"
+                variant="outline"
+                size="lg"
+                class="pricing-action w-full sm:w-fit"
+              >
+                Contact us
+                <IconChevronRight data-slot="button-icon" />
+              </Button>
+            </div>
+            <div class="border-foreground/10 mt-5 border-t pt-5">
+              {@render featureList(enterpriseFeatures)}
+            </div>
+          </article>
+        </div>
       </div>
     </div>
   </section>
 
-  <section class="py-16 md:py-24">
-    <div class="mx-auto grid w-full max-w-6xl gap-10 px-3 md:px-6 lg:grid-cols-[0.65fr_1fr]">
-      <div>
-        <p class="text-primary text-xs font-medium tracking-[0.16em] uppercase">Questions</p>
-        <h2 class="mt-3 text-3xl font-medium tracking-tight text-balance lg:text-4xl">
-          Pricing, without the fine print.
-        </h2>
-      </div>
+  <section id="estimate" class="border-foreground/15 scroll-mt-20 border-b py-12 md:py-16">
+    <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
+      <h2 class="text-3xl text-balance sm:text-4xl">Estimate your monthly bill.</h2>
+      <p class="text-muted-foreground mt-3 max-w-2xl leading-relaxed">
+        Choose approximate monthly usage. The estimate assumes overages are enabled for each meter
+        that exceeds its allowance.
+      </p>
 
-      <Accordion.Root type="single" class="w-full">
+      <div
+        class="border-foreground/20 mt-7 grid overflow-hidden rounded-xl border md:mt-9 md:grid-cols-[1.45fr_1fr]"
+      >
+        <div class="bg-background divide-foreground/10 min-w-0 divide-y">
+          {@render meter(
+            'telemetry-usage',
+            'Telemetry ingest',
+            `${PRO_PLAN.includedIngestGb} GB included, then ${formatMoney(PRO_PLAN.ingestOveragePerGb)} per GB`,
+            ingestSteps,
+            ingestValue,
+            formatIngest,
+            (value) => (ingestValue = value)
+          )}
+          {@render meter(
+            'scout-usage',
+            'Scout credits',
+            `${formatScout(PRO_PLAN.includedScoutCredits)} included, then ${formatMoney(PRO_PLAN.scoutOveragePerThousandCredits)} per 1,000 credits`,
+            scoutSteps,
+            scoutValue,
+            formatScout,
+            (value) => (scoutValue = value)
+          )}
+        </div>
+
+        <div
+          class="border-foreground/15 bg-secondary/40 border-t p-5 sm:p-6 md:border-t-0 md:border-l"
+        >
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 md:block">
+            <p id="estimate-label" class="font-medium">Estimated monthly bill</p>
+            <output
+              for="telemetry-usage scout-usage"
+              aria-labelledby="estimate-label"
+              class="block text-4xl tracking-tighter tabular-nums md:mt-3"
+            >
+              {needsCustomQuote ? 'Custom' : formatMoney(estimatedTotal)}
+            </output>
+          </div>
+          {#if needsCustomQuote}
+            <p class="text-muted-foreground mt-2 text-sm">Get a quote for this level of usage.</p>
+            <Button href="mailto:team@orvo.sh" variant="outline" class="pricing-action mt-4">
+              Contact sales
+              <IconChevronRight data-slot="button-icon" />
+            </Button>
+          {:else}
+            <p class="text-muted-foreground mt-1 text-sm">Before applicable taxes</p>
+
+            <dl class="border-foreground/10 mt-5 space-y-2.5 border-t pt-4 text-sm">
+              <div class="flex justify-between gap-4">
+                <dt class="text-muted-foreground">Pro plan</dt>
+                <dd class="tabular-nums">{formatMoney(PRO_PLAN.priceUsd)}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-muted-foreground">Ingest overage</dt>
+                <dd class="tabular-nums">{formatMoney(ingestOverage)}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-muted-foreground">Scout overage</dt>
+                <dd class="tabular-nums">{formatMoney(scoutOverage)}</dd>
+              </div>
+            </dl>
+          {/if}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="pricing-faq-heading" class="py-14 md:py-20">
+    <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
+      <h2 id="pricing-faq-heading" class="mb-5 text-3xl font-medium tracking-tight lg:text-4xl">
+        Pricing questions
+      </h2>
+
+      <Accordion.Root type="single" class="w-full max-w-5xl">
         <Accordion.Item value="ingest">
-          <Accordion.Trigger>What counts as telemetry ingest?</Accordion.Trigger>
-          <Accordion.Content>
-            Logs, traces, and metrics sent to your Orvo organization count toward the shared monthly
-            ingest allowance. The estimator treats them as one combined volume.
+          <Accordion.Trigger class="gap-3 py-4 text-base md:text-lg"
+            >What counts as telemetry ingest?</Accordion.Trigger
+          >
+          <Accordion.Content
+            class="text-muted-foreground max-w-[70ch] pb-4 text-base leading-relaxed"
+          >
+            The logs, traces, and metrics you send to your Orvo organization share one monthly
+            ingest allowance.
+          </Accordion.Content>
+        </Accordion.Item>
+        <Accordion.Item value="scout-credits">
+          <Accordion.Trigger class="gap-3 py-4 text-base md:text-lg"
+            >How are Scout credits counted?</Accordion.Trigger
+          >
+          <Accordion.Content
+            class="text-muted-foreground max-w-[70ch] pb-4 text-base leading-relaxed"
+          >
+            For each metered Scout turn, Orvo adds up tokens across its model calls. Input tokens
+            count once; output tokens, including billed reasoning, count
+            {SCOUT_CREDIT_METER.outputWeight} times. Orvo multiplies that total by
+            {SCOUT_CREDIT_METER.multiplier} and rounds up once, with a minimum of one credit. One credit
+            covers up to
+            {formatScout(Math.floor(1 / SCOUT_CREDIT_METER.multiplier))} input-only tokens or
+            {formatScout(
+              Math.floor(1 / (SCOUT_CREDIT_METER.multiplier * SCOUT_CREDIT_METER.outputWeight))
+            )} output-only tokens. The same calculation applies across models.
           </Accordion.Content>
         </Accordion.Item>
         <Accordion.Item value="overage">
-          <Accordion.Trigger>What happens after the included usage?</Accordion.Trigger>
-          <Accordion.Content>
-            Pro includes {PRO_PLAN.includedIngestGb} GB of ingest and 1,200 Scout credits. Usage above
-            those amounts is added at the rates shown in the estimator.
+          <Accordion.Trigger class="gap-3 py-4 text-base md:text-lg"
+            >What happens after the included usage?</Accordion.Trigger
+          >
+          <Accordion.Content
+            class="text-muted-foreground max-w-[70ch] pb-4 text-base leading-relaxed"
+          >
+            Ingest and Scout overages are enabled separately. If overage is disabled for a meter,
+            usage stops at the included amount. If enabled, extra usage is billed at the rates shown
+            above.
           </Accordion.Content>
         </Accordion.Item>
         <Accordion.Item value="retention">
-          <Accordion.Trigger>How long is telemetry retained?</Accordion.Trigger>
-          <Accordion.Content>
+          <Accordion.Trigger class="gap-3 py-4 text-base md:text-lg"
+            >How long is telemetry retained?</Accordion.Trigger
+          >
+          <Accordion.Content
+            class="text-muted-foreground max-w-[70ch] pb-4 text-base leading-relaxed"
+          >
             Pro retains logs, traces, and metrics for {PRO_PLAN.retentionDays} days. Enterprise retention
             can be customized.
-          </Accordion.Content>
-        </Accordion.Item>
-        <Accordion.Item value="self-hosting">
-          <Accordion.Trigger>Can I self-host Orvo?</Accordion.Trigger>
-          <Accordion.Content>
-            Orvo is currently available as a managed cloud service.
           </Accordion.Content>
         </Accordion.Item>
       </Accordion.Root>
     </div>
   </section>
 </main>
+
+<style>
+  :global(.pricing-pixels) {
+    inset: -16% -8% -15%;
+    width: 116%;
+    height: 131%;
+    mask-image: radial-gradient(ellipse at center, black 38%, transparent 73%);
+  }
+
+  :global(.pricing-action) {
+    transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  :global(.pricing-action:active) {
+    transform: scale(0.98);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.pricing-action) {
+      transition: none;
+    }
+  }
+</style>
