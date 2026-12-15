@@ -9,7 +9,6 @@
   } from "@tabler/icons-svelte";
   import {
     siClickhouse,
-    siPostgresql,
     siMysql,
     siMariadb,
     siMongodb,
@@ -64,6 +63,8 @@
     siNeon,
     siUpstash,
   } from "simple-icons";
+  // Official three-colour elephant: https://wiki.postgresql.org/wiki/Logo
+  import postgresqlLogo from "./assets/postgresql.svg";
   import { technologyNames, type Technology } from "./technology";
   let {
     technology,
@@ -71,7 +72,7 @@
   }: { technology: Technology; class?: string } = $props();
   const icons = {
     clickhouse: siClickhouse,
-    postgresql: siPostgresql,
+    postgresql: { hex: "336791", image: postgresqlLogo },
     mysql: siMysql,
     mariadb: siMariadb,
     mongodb: siMongodb,
@@ -141,7 +142,9 @@
   class={cn("technology-icon inline-flex size-4 shrink-0", className)}
   style:--technology-color={`#${icon.hex}`}
 >
-  {#if "path" in icon}
+  {#if "image" in icon}
+    <img src={icon.image} class="size-full" alt="" aria-hidden="true" />
+  {:else if "path" in icon}
     <svg
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 24 24"
