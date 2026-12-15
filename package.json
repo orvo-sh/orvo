@@ -10,7 +10,9 @@
     "test": "turbo run test",
     "db:migrate": "pnpm --filter app run db:migrate",
     "local:heartbeat": "pnpm --filter app exec vite-node ../../scripts/orvo-local-heartbeat.ts",
-    "local:metrics": "node scripts/orvo-local-metrics.mjs"
+    "local:metrics": "node scripts/orvo-local-metrics.mjs",
+    "dev:screenshots": "pnpm --filter @orvo/screenshots run dev",
+    "capture:screenshots": "pnpm --filter @orvo/screenshots run capture"
   },
   "devDependencies": {
     "prettier": "^3.8.1",

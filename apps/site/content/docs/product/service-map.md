@@ -11,7 +11,7 @@ next: product/metrics
 The **Service map** page builds a live dependency graph from your OpenTelemetry traces so you can see how services call each other, which databases, queues, and external APIs they depend on, and where errors or latency are concentrating.
 
 <figure>
-  <img src="/docs/screenshots/product/service-map.png" alt="Cartlane service map showing instrumented services, databases, Kafka, Stripe, and Resend dependencies with elevated errors on payments-service" loading="lazy" />
+  <img src="/docs/screenshots/product/service-map.webp" alt="Cartlane service map showing instrumented services, databases, Kafka, Stripe, and Resend dependencies with elevated errors on payments-service" loading="lazy" />
   <figcaption>The Service map showing instrumented services alongside external databases, queues, and third-party APIs.</figcaption>
 </figure>
 
@@ -35,7 +35,7 @@ Open **Service map** in the top-level sidebar to inspect observed connections:
 Click any node—or click **Find service** (the search icon in the page header)—to open the right-hand inspector and highlight that node's direct upstream and downstream connections while dimming unrelated paths.
 
 <figure>
-  <img src="/docs/screenshots/product/service-map-inspector.png" alt="Service inspector open on payments-service showing latency, error rate, upstream and downstream connections, and View traces" loading="lazy" />
+  <img src="/docs/screenshots/product/service-map-inspector.webp" alt="Service inspector open on payments-service showing latency, error rate, upstream and downstream connections, and View traces" loading="lazy" />
   <figcaption>The service inspector displaying p95 latency, error rate, upstream and downstream traffic, and the View traces button.</figcaption>
 </figure>
 

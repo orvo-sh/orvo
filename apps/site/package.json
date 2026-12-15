@@ -11,7 +11,7 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check-types": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "lint": "eslint .",
-    "capture:screenshots": "pnpm --filter app run capture:dashboards"
+    "capture:screenshots": "pnpm --filter @orvo/screenshots run capture"
   },
   "dependencies": {
     "@repo/analytics": "workspace:*",

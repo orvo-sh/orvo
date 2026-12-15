@@ -38,7 +38,7 @@ The header sparkle button (**Open Scout**) appears on routes that pass record or
 List pages (without a selected record), **Overview**, **Service map**, and **Hosts** do not render the header sparkle button—open **Scout** from the sidebar or press `F` instead.
 
 <figure>
-  <img src="/docs/screenshots/product/scout-checkout.png" alt="Scout right rail investigating a failed Cartlane checkout alongside the trace waterfall" loading="lazy" />
+  <img src="/docs/screenshots/product/scout-checkout.webp" alt="Scout right rail investigating a failed Cartlane checkout alongside the trace waterfall" loading="lazy" />
   <figcaption>The Scout rail open beside a checkout trace waterfall, surfacing connection pool wait evidence and links.</figcaption>
 </figure>
 

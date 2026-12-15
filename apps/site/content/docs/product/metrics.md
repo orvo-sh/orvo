@@ -10,6 +10,11 @@ next: product/dashboards
 
 The **Metrics** explorer under **Telemetry → Metrics** lets you search numeric time series, switch aggregations, compare services, and overlay recent deployments.
 
+<figure>
+  <img src="/docs/screenshots/product/metrics.webp" alt="Metrics explorer showing the metric catalog sidebar, $request.duration p95 summary cards, per-service time-series chart, and deployment markers" loading="lazy" />
+  <figcaption>The Metrics explorer comparing p95 request duration across services with the Deploys overlay active.</figcaption>
+</figure>
+
 ## What data it needs
 
 Orvo populates **Metrics** from two sources:

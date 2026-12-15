@@ -30,7 +30,7 @@ The default time range is **Last 24 hours** (`last_24_hours`). Choose from nine 
 Above the table, the severity volume histogram (visible on viewports `768px` and wider) stacks counts for **error** (`error` + `fatal`), **warning**, **info**, and **debug/trace** across 24 to 120 auto-sized time buckets. Hover any bar for per-severity counts, or click (or press `Enter` / `Space` on) a non-empty bar to zoom the time range to that bucket.
 
 <figure>
-  <img src="/docs/screenshots/product/logs-explore.png" alt="Logs explorer showing the severity volume histogram and Checkout and Payment failure records" loading="lazy" />
+  <img src="/docs/screenshots/product/logs-explore.webp" alt="Logs explorer showing the severity volume histogram and Checkout and Payment failure records" loading="lazy" />
   <figcaption>The Logs explorer with its severity volume histogram, filter toolbar, and inline attribute chips.</figcaption>
 </figure>
 
@@ -82,7 +82,7 @@ Dynamic attribute filters (`attribute.*`, `resource.*`, `scope.*`) require that 
 Click any row (or press `Enter` / `Space`) to open its detail panel on the right. Use `ArrowUp` and `ArrowDown` to step through loaded rows, and press `Escape` (or click the selected row again) to close the panel.
 
 <figure>
-  <img src="/docs/screenshots/product/logs-record.png" alt="Log detail panel open on a payment timeout error showing Meta, Trace link, and Log attributes" loading="lazy" />
+  <img src="/docs/screenshots/product/logs-record.webp" alt="Log detail panel open on a payment timeout error showing Meta, Trace link, and Log attributes" loading="lazy" />
   <figcaption>The log detail drawer with Message copy action, Meta fields, Trace link, and structured attributes.</figcaption>
 </figure>
 

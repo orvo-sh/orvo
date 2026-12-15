@@ -10,6 +10,11 @@ next: product/incidents
 
 The **Hosts** page under **Monitoring → Hosts** shows a live inventory of Linux servers enrolled with Orvo Agent, along with CPU, memory, disk, load, and writable filesystem usage.
 
+<figure>
+  <img src="/docs/screenshots/product/hosts.webp" alt="Hosts inventory listing enrolled Linux servers with Reporting and Not reporting statuses plus live CPU, Memory, Disk, and Load metrics" loading="lazy" />
+  <figcaption>The Hosts inventory showing enrolled Linux hosts, reporting states, and live resource summaries.</figcaption>
+</figure>
+
 ## Requirements and what Orvo collects
 
 Orvo Agent supports **Linux** servers running **`systemd`** on **`amd64` (`x86_64`)** or **`arm64` (`aarch64`)** and requires `root` or `sudo` privileges to install.

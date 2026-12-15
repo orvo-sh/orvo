@@ -11,7 +11,7 @@ next: product/alerts
 **Dashboards** in the top-level sidebar brings traces, logs, metrics, incidents, and heartbeat status together on a 24-column grid. Start from an empty canvas, pick a built-in template, duplicate an existing dashboard, or open **Create with Scout**.
 
 <figure>
-  <img src="/docs/screenshots/product/dashboards-api-monitoring.png" alt="Cartlane API monitoring dashboard showing request volume, error rate, p95 latency, and slowest endpoints" loading="lazy" />
+  <img src="/docs/screenshots/product/dashboards-api-monitoring.webp" alt="Cartlane API monitoring dashboard showing request volume, error rate, p95 latency, and slowest endpoints" loading="lazy" />
   <figcaption>The API monitoring dashboard template displaying request volume, error rate, p95 latency, and endpoint tables.</figcaption>
 </figure>
 

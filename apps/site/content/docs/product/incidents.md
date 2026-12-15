@@ -10,6 +10,11 @@ next: product/deployments
 
 **Incidents** in the top-level sidebar tracks active and past production problems opened by threshold alerts or missed heartbeats, connecting notifications, event history, nearby deployments, and time-scoped telemetry links in one place.
 
+<figure>
+  <img src="/docs/screenshots/product/incidents.webp" alt="Incident detail page for High checkout error rate showing the summary strip, telemetry deep links, timeline, recent deployments, and notifications" loading="lazy" />
+  <figcaption>An open incident detail view connecting alert timeline events, nearby deployments, notification deliveries, and scoped telemetry links.</figcaption>
+</figure>
+
 ## How incidents are opened
 
 An incident is created automatically whenever:

@@ -85,8 +85,8 @@ When `Idempotency-Key` is omitted, Orvo derives one automatically from `(service
 Filter the list using status tabs (**All**, **Success**, **Failed**, **In progress**, **Rolled back**), **Service** and **Environment** dropdowns, and the time range picker (defaults to **All time**; click **Clear filters** to reset). Results paginate at `15` per page, auto-refresh every `10` seconds, and persist filters in the URL.
 
 <figure>
-  <img src="/docs/screenshots/product/deployments.png" alt="Deployments list showing Cartlane releases with status badges, service, environment, and author metadata" loading="lazy" />
-  <figcaption>The Deployments list filtered across services, environments, statuses, and time ranges.</figcaption>
+  <img src="/docs/screenshots/product/deployments.webp" alt="Deployments list showing Cartlane releases across payments-service, checkout-api, inventory-service, cart-service, and shipping-service with status badges and author metadata" loading="lazy" />
+  <figcaption>The Deployments list with status, service, environment, and time-range filters.</figcaption>
 </figure>
 
 ## Inspect release impact
@@ -98,20 +98,25 @@ Open any deployment to inspect:
 - **Related incidents:** Up to **10** [Incidents](/docs/product/incidents) opened between **30 minutes before and 2 hours after** `deployedAt` (prioritizing matching service names).
 
 <figure>
-  <img src="/docs/screenshots/product/deployment-detail.png" alt="Deployment detail view for v2.14.3 showing before and after Error rate, p95 latency, and Throughput charts" loading="lazy" />
-  <figcaption>The deployment detail page comparing error rate, p95 latency, and throughput before and after v2.14.3.</figcaption>
+  <img src="/docs/screenshots/product/deployment-detail.webp" alt="Deployment detail page for payments-service v2.14.3 showing release metadata alongside before/after Error rate, p95 latency, and Throughput charts" loading="lazy" />
+  <figcaption>Deployment detail for v2.14.3 comparing error rate, p95 latency, and throughput before and after rollout.</figcaption>
 </figure>
 
 ## Chart annotations
 
-Deployments automatically appear as pins across four chart surfaces (persisted via your browser preference):
+Orvo renders deployment markers intentionally on **time-series charts where release timing helps diagnose a shift**, instead of cluttering log lists or static tables:
 
-- **Overview:** `⋯ → Deployment markers`
-- **Metrics:** **Deploys (`N`)** toggle button
-- **Custom dashboards:** `⋯ → Deployment markers` on `traces`, `metrics`, and `logs` time-series panels
-- **Deployment detail:** Always shown on the three comparison charts
+- **Overview:** `⋯ → Deployment markers` across the **Error rate** and **p95 latency** charts
+- **Metrics:** **Deploys (`N`)** toggle button on metric time-series charts
+- **Custom dashboards:** `⋯ → Deployment markers` on time-series panels (`traces`, `metrics`, `logs`, and `ai`), automatically scoped to each panel's **Service** and **Environment** filters when set
+- **Deployment detail:** Always shown on the three before/after comparison charts
 
-Pins within 20 px cluster together using the highest-priority status color (`failed` > `rolled_back` > `in_progress` > `success`). Hover or focus any pin to see release metadata and open the deployment detail.
+Your toggle preference is persisted via browser cookie across **Overview**, **Metrics**, and **Dashboards**. Pins within 20 px cluster together using the highest-priority status color (`failed` > `rolled_back` > `in_progress` > `success`). Hover or focus any pin to inspect the release version, status, service, environment, commit message, author, and timestamp—or click straight through to the deployment detail page.
+
+<figure>
+  <img src="/docs/screenshots/product/deployment-marker-hover.webp" alt="Overview Error rate chart with the v2.14.3 deployment marker focused, showing the release popover anchored to the inflection point" loading="lazy" />
+  <figcaption>Hovering or focusing a deployment marker pin reveals release metadata right where error rate or latency shifted.</figcaption>
+</figure>
 
 ## Query deployments from an assistant or Find
 

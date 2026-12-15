@@ -10,6 +10,11 @@ next: product/heartbeats
 
 The **Alerts** page under **Monitoring → Alerts** evaluates metric thresholds every minute and opens an [Incident](/docs/product/incidents) when a rule breaches.
 
+<figure>
+  <img src="/docs/screenshots/product/alerts.webp" alt="Alerts rules list showing High checkout error rate in Triggered state alongside healthy and paused threshold rules" loading="lazy" />
+  <figcaption>The Alerts list displaying rule status, metric conditions, evaluation windows, and destination counts.</figcaption>
+</figure>
+
 ## What data it needs
 
 Every alert rule evaluates a single numeric metric over a rolling window from one of two sources:

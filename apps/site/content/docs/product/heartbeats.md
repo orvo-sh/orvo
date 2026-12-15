@@ -10,6 +10,11 @@ next: product/hosts
 
 The **Heartbeats** page under **Monitoring → Heartbeats** tracks scheduled jobs and recurring workers that ping a unique check-in URL on completion. If a check-in misses both its expected interval and grace period, Orvo opens an [Incident](/docs/product/incidents) and notifies your destinations.
 
+<figure>
+  <img src="/docs/screenshots/product/heartbeats.webp" alt="Heartbeat monitor detail for Nightly billing sync showing healthy status, next check-in countdown, Check-in history chart, and recent activity" loading="lazy" />
+  <figcaption>A heartbeat monitor detail page showing the check-in URL, 30-interval history chart, and recent incident activity.</figcaption>
+</figure>
+
 ## Check-in endpoint
 
 Send an HTTP `GET` or `POST` request when your job finishes:

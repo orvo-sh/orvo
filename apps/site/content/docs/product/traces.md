@@ -75,7 +75,7 @@ Span-level filters narrow which spans enter the trace list grouping (so the row'
 Opening a trace (by clicking a row, following a link from Logs or Scout, or visiting `/traces/<trace_id>` with either an OTLP 32-hex `trace_id` or internal `trc_...` ID) displays the **Span** waterfall with a 5-point duration ruler (`0` to total trace duration), expand/collapse toggles on parent spans, and red bars on error spans.
 
 <figure>
-  <img src="/docs/screenshots/product/traces-checkout.png" alt="Cartlane checkout waterfall with the PostgreSQL connection wait span selected under payments.confirm" loading="lazy" />
+  <img src="/docs/screenshots/product/traces-checkout.webp" alt="Cartlane checkout waterfall with the PostgreSQL connection wait span selected under payments.confirm" loading="lazy" />
   <figcaption>A checkout trace waterfall with a PostgreSQL span selected and its attributes open in the right drawer.</figcaption>
 </figure>
 

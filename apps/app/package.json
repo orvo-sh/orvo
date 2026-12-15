@@ -28,9 +28,7 @@
     "db:migrate": "pnpm --filter @repo/db run db:migrate",
     "db:studio": "pnpm --filter @repo/db run db:studio",
     "stripe:listen": "stripe listen --forward-to localhost:5173/api/auth/stripe/webhook --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted",
-    "auth:schema": "better-auth generate --config src/lib/server/auth.ts --output ../../packages/db/src/schema/auth.schema.ts --yes",
-    "dev:marketing": "vite --config vite.marketing.config.ts",
-    "capture:dashboards": "playwright test --config playwright.marketing.config.ts"
+    "auth:schema": "better-auth generate --config src/lib/server/auth.ts --output ../../packages/db/src/schema/auth.schema.ts --yes"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.43",
@@ -74,6 +72,7 @@
     "drizzle-kit": "^0.31.10",
     "drizzle-orm": "^0.45.2",
     "elkjs": "^0.12.2",
+    "html-to-image": "^1.11.13",
     "import-in-the-middle": "^3.0.1",
     "layerchart": "2.0.0-next.48",
     "mermaid": "^11.16.1",
