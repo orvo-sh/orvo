@@ -251,8 +251,8 @@ const benchInsert = (app: string, traces: number, startIso: string, days: number
         k,
         s,
         toDateTime64('${base}', 3)
-          + toIntervalMillisecond((if(k % 10 = 1, k - 1, k)) * ${spacing}
-          + if(s = 0, 0, if(k % 9 = 4 AND s = 1, -5, s * 3))) AS start_at,
+          + toIntervalMillisecond((toInt64(k) - if(k % 10 = 1, 1, 0)) * ${spacing}
+          + if(s = 0, 0, if(k % 9 = 4 AND s = 1, -5, toInt64(s) * 3))) AS start_at,
         toInt64(if(s = 0, 20 + intDiv((k * 7919) % 3000, 10) * 10, 1 + (k * 31 + s * 17) % 400)) AS dur_ms,
         toUInt8(if(k % 23 = 0 AND s = k % 12, 2, if(s = 0, 1, 0))) AS status
       FROM (SELECT number AS k, arrayJoin(range(1 + number % 12)) AS s FROM numbers(${traces}))
@@ -274,7 +274,7 @@ const benchLateInsert = (app: string, traces: number, startIso: string, days: nu
       toUInt8(if(k % 194 = 0, 2, 0)), map(), map(), 'scope-late', 'svc-late', 'production', '[]', '[]'
     FROM (
       SELECT number AS k,
-        toDateTime64('${base}', 3) + toIntervalMillisecond((if(k % 10 = 1, k - 1, k)) * ${spacing} + 700) AS start_at
+        toDateTime64('${base}', 3) + toIntervalMillisecond((toInt64(k) - if(k % 10 = 1, 1, 0)) * ${spacing} + 700) AS start_at
       FROM numbers(${traces}) WHERE k % 97 = 0
     )`;
 };
