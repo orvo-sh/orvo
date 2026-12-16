@@ -19,6 +19,7 @@
   import MapViewport from "./map-viewport.svelte";
   import ServiceInspector from "./service-inspector.svelte";
   import type { ServiceGraph, ServiceMapLayout } from "../types";
+  import { getVisibleEdges } from "../visible-edges";
 
   let {
     graph,
@@ -64,11 +65,7 @@
     graph.nodes.filter((node) => showExternals || node.kind === "service"),
   );
   const visibleIds = $derived(new Set(visibleServices.map((node) => node.id)));
-  const visibleEdges = $derived(
-    graph.edges.filter(
-      (edge) => visibleIds.has(edge.source) && visibleIds.has(edge.target),
-    ),
-  );
+  const visibleEdges = $derived(getVisibleEdges(graph.edges, visibleIds));
   const topology = $derived(
     JSON.stringify({
       nodes: visibleServices.map((node) => node.id).sort(),

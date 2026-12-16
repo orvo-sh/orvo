@@ -110,10 +110,13 @@
       </p>{/if}
     {#each ["Upstream", "Downstream"] as direction}
       {@const connections = graph.edges
-        .filter((edge) =>
-          direction === "Upstream"
-            ? edge.target === service.id
-            : edge.source === service.id,
+        .filter(
+          (edge) =>
+            // Queue traffic is listed via the queue node, not as a direct link.
+            !edge.via &&
+            (direction === "Upstream"
+              ? edge.target === service.id
+              : edge.source === service.id),
         )
         .sort((a, b) => b.total - a.total)}
       {#if connections.length}

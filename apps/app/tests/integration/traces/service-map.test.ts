@@ -437,3 +437,99 @@ test("database calls without endpoint metadata and single-label hosts keep their
   }
   expect(JSON.stringify(result)).not.toMatch(/secret|private|token/);
 });
+
+test("a consumed queue sits on the path between publisher and reader, with the direct link kept for collapsed views", async () => {
+  const appId = "service-map-queue-path";
+  const queue = "external:messaging:172.31.25.46";
+  const broker = {
+    "messaging.system": "nats",
+    "messaging.destination.name": "orvo.telemetry.v1",
+    "server.address": "172.31.25.46",
+  };
+  const span = (
+    traceId: string,
+    spanId: string,
+    service: string,
+    kind: number,
+    extra: Partial<ReturnType<typeof buildSpan>> = {},
+    parentSpanId = "",
+  ) => ({
+    ...buildSpan({
+      appId,
+      traceId,
+      spanId,
+      parentSpanId,
+      name: spanId,
+      startTime,
+      service,
+    }),
+    kind,
+    ...extra,
+  });
+  await insertSpans(clickhouse, [
+    // Consumed publish: the reader failed processing it.
+    span("q1", "publish-1", "orvo-ingest", 4, { span_attributes: broker }),
+    span(
+      "q1",
+      "process-1",
+      "orvo-telemetry-writer",
+      5,
+      { status_code: 2 },
+      "publish-1",
+    ),
+    // Not yet consumed: still a publish to the queue.
+    span("q2", "publish-2", "orvo-ingest", 4, { span_attributes: broker }),
+    // Unrelated synchronous call between the same services stays a plain edge.
+    span("h1", "call", "orvo-ingest", 3, {
+      span_attributes: { "server.address": "writer.local" },
+    }),
+    span("h1", "serve", "orvo-telemetry-writer", 2, {}, "call"),
+  ]);
+
+  const result = await traces.getServiceGraph({ time }, { appId });
+  if (!result.success) throw new Error(result.error);
+  expect(result.data.nodes.find((node) => node.id === queue)).toMatchObject({
+    kind: "messaging",
+    technology: "nats",
+    total: 2,
+    errors: 0,
+  });
+  expect(result.data.edges).toContainEqual({
+    source: "orvo-ingest",
+    target: queue,
+    total: 2,
+    errors: 0,
+    errorRate: 0,
+  });
+  expect(result.data.edges).toContainEqual({
+    source: queue,
+    target: "orvo-telemetry-writer",
+    total: 1,
+    errors: 1,
+    errorRate: 1,
+  });
+  expect(result.data.edges).toContainEqual({
+    source: "orvo-ingest",
+    target: "orvo-telemetry-writer",
+    total: 1,
+    errors: 1,
+    errorRate: 1,
+    via: queue,
+  });
+  expect(result.data.edges).toContainEqual({
+    source: "orvo-ingest",
+    target: "orvo-telemetry-writer",
+    total: 1,
+    errors: 0,
+    errorRate: 0,
+  });
+  const ids = new Set(result.data.nodes.map((node) => node.id));
+  expect(
+    result.data.edges.every(
+      (edge) =>
+        ids.has(edge.source) &&
+        ids.has(edge.target) &&
+        (!edge.via || ids.has(edge.via)),
+    ),
+  ).toBe(true);
+});
