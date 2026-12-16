@@ -21,6 +21,7 @@ Service map reads spans ingested at `POST /v1/traces` (`kind` and parent-child r
 
 - **Instrumented services:** Built from `service.name` and cross-service `parent_span_id` links. Each node displays its span count, error rate (highlighted in red at `1%` or above), and p95 latency.
 - **External dependencies:** Outgoing `Client` (`kind = 3`) and `Producer` (`kind = 4`) spans without an instrumented downstream receiver appear as **External** nodes categorized as databases, messaging systems, or external APIs. Orvo derives destination names in precedence order from `peer.service`, `server.address`, `net.peer.name`, `http.host`, the hostname of `url.full` or `http.url` (paths, query strings, and credentials are never included), `db.system.name`, `db.system`, and `messaging.system`.
+- **Destination identity:** Single-label hosts such as `postgres` and `localhost` are supported. When endpoint metadata is absent, the database or messaging system name is used as a fallback. Addresses reflect the endpoint reported by the caller, which may be a local proxy; Orvo does not infer a remote database address from loopback IPs. Older spans without endpoints cannot identify separate instances of the same database system.
 - **Technology logos:** Instrumented services show runtime logos (`process.runtime.name` / `telemetry.sdk.language`) and external dependencies show database, queue, or API logos when metadata identifies them consistently; unknown or mixed technologies keep a generic icon.
 
 ## How the map is built

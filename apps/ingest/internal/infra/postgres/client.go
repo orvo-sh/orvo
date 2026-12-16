@@ -8,6 +8,7 @@ import (
 	"github.com/exaring/otelpgx"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	semconv "go.opentelemetry.io/otel/semconv/v1.34.0"
 
 	"github.com/orvo-sh/orvo/apps/ingest/internal/infra/postgres/db"
 )
@@ -34,7 +35,10 @@ func New(ctx context.Context, connectionString string) (*Client, error) {
 		return nil, fmt.Errorf("postgres: parse config: %w", err)
 	}
 
-	poolConfig.ConnConfig.Tracer = otelpgx.NewTracer()
+	poolConfig.ConnConfig.Tracer = otelpgx.NewTracer(otelpgx.WithTracerAttributes(
+		semconv.ServerAddress(poolConfig.ConnConfig.Host),
+		semconv.ServerPort(int(poolConfig.ConnConfig.Port)),
+	))
 	if singleUse {
 		poolConfig.MaxConns = 1
 		poolConfig.AfterRelease = func(*pgx.Conn) bool { return false }

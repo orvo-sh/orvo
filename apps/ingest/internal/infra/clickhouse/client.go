@@ -5,13 +5,16 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 
 	ch "github.com/ClickHouse/clickhouse-go/v2"
 	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 	semconv "go.opentelemetry.io/otel/semconv/v1.34.0"
 	"go.opentelemetry.io/otel/trace"
 
@@ -19,18 +22,34 @@ import (
 )
 
 type Client struct {
-	conn       driver.Conn
-	queries    *chdb.Queries
-	tracer     trace.Tracer
-	httpURL    string
-	httpClient *http.Client
+	conn               driver.Conn
+	queries            *chdb.Queries
+	tracer             trace.Tracer
+	httpURL            string
+	httpClient         *http.Client
+	endpointAttributes []attribute.KeyValue
 }
 
 func NewHTTPBridge(ctx context.Context, baseURL string) (*Client, error) {
+	endpoint, err := url.Parse(baseURL)
+	if err != nil {
+		return nil, fmt.Errorf("clickhouse: parse bridge URL: %w", err)
+	}
+	port := 80
+	if endpoint.Scheme == "https" {
+		port = 443
+	}
+	if endpoint.Port() != "" {
+		port, err = strconv.Atoi(endpoint.Port())
+		if err != nil {
+			return nil, fmt.Errorf("clickhouse: parse bridge port: %w", err)
+		}
+	}
 	client := &Client{
-		httpURL:    strings.TrimRight(baseURL, "/"),
-		httpClient: http.DefaultClient,
-		tracer:     otel.Tracer("github.com/orvo-sh/orvo/apps/ingest/internal/infra/clickhouse"),
+		endpointAttributes: []attribute.KeyValue{semconv.ServerAddress(endpoint.Hostname()), semconv.ServerPort(port)},
+		httpURL:            strings.TrimRight(baseURL, "/"),
+		httpClient:         http.DefaultClient,
+		tracer:             otel.Tracer("github.com/orvo-sh/orvo/apps/ingest/internal/infra/clickhouse"),
 	}
 	if err := client.Ping(ctx); err != nil {
 		return nil, err
@@ -54,10 +73,21 @@ func New(ctx context.Context, url string) (*Client, error) {
 		return nil, fmt.Errorf("clickhouse: ping failed: %w", err)
 	}
 
+	var endpointAttributes []attribute.KeyValue
+	if len(options.Addr) == 1 {
+		host, portValue, err := net.SplitHostPort(options.Addr[0])
+		if err == nil {
+			port, err := strconv.Atoi(portValue)
+			if err == nil {
+				endpointAttributes = []attribute.KeyValue{semconv.ServerAddress(host), semconv.ServerPort(port)}
+			}
+		}
+	}
 	return &Client{
-		conn:    conn,
-		queries: chdb.New(conn),
-		tracer:  otel.Tracer("github.com/orvo-sh/orvo/apps/ingest/internal/infra/clickhouse"),
+		endpointAttributes: endpointAttributes,
+		conn:               conn,
+		queries:            chdb.New(conn),
+		tracer:             otel.Tracer("github.com/orvo-sh/orvo/apps/ingest/internal/infra/clickhouse"),
 	}, nil
 }
 
@@ -191,7 +221,7 @@ func (client *Client) queryContext(ctx context.Context) context.Context {
 }
 
 func (client *Client) startSpan(ctx context.Context, name string, table string, rowCount int) (context.Context, trace.Span) {
-	return client.tracer.Start(ctx, name, trace.WithSpanKind(trace.SpanKindClient), trace.WithAttributes(
+	return client.tracer.Start(ctx, name, trace.WithSpanKind(trace.SpanKindClient), trace.WithAttributes(client.endpointAttributes...), trace.WithAttributes(
 		semconv.DBSystemNameClickHouse,
 		semconv.DBOperationName("INSERT"),
 		semconv.DBCollectionName(table),

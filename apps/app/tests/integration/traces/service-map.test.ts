@@ -371,3 +371,69 @@ test("database HTTP transport is counted once, while a different port remains a 
   ).toEqual([1, 3]);
   expect(JSON.stringify(result)).not.toMatch(/password|secret|hidden/);
 });
+
+test("database calls without endpoint metadata and single-label hosts keep their nodes, ingest links and trace drill-downs", async () => {
+  const appId = "service-map-database-identities";
+  const dependencies: { name: string; attrs: Record<string, string> }[] = [
+    { name: "postgresql", attrs: { "db.system": "postgresql" } },
+    { name: "clickhouse", attrs: { "db.system.name": "clickhouse" } },
+    {
+      name: "localhost",
+      attrs: { "db.system": "clickhouse", "server.address": "localhost" },
+    },
+    {
+      name: "postgres",
+      attrs: {
+        "db.system": "postgresql",
+        "url.full": "http://user:secret@postgres:5432/private?token=secret",
+      },
+    },
+    {
+      name: "127.0.0.1",
+      attrs: { "db.system": "clickhouse", "server.address": "127.0.0.1" },
+    },
+  ];
+  await insertSpans(
+    clickhouse,
+    dependencies.map(({ name, attrs }) => ({
+      ...buildSpan({
+        appId,
+        traceId: `database-${name}`,
+        spanId: `call-${name}`,
+        name: "database call",
+        startTime,
+        service: "orvo-ingest",
+      }),
+      kind: 3,
+      span_attributes: attrs,
+    })),
+  );
+  const result = await traces.getServiceGraph({ time }, { appId });
+  if (!result.success) throw new Error(result.error);
+  expect(result.data.nodes.map((node) => node.name).sort()).toEqual(
+    ["orvo-ingest", ...dependencies.map(({ name }) => name)].sort(),
+  );
+  for (const { name } of dependencies) {
+    expect(result.data.edges).toContainEqual({
+      source: "orvo-ingest",
+      target: `external:database:${name}`,
+      total: 1,
+      errors: 0,
+      errorRate: 0,
+    });
+    const drilldown = await traces.getTraces(
+      {
+        time,
+        conditions: [
+          { attribute: "dependency.name", operator: "eq", value: name },
+        ],
+      },
+      { appId },
+    );
+    if (!drilldown.success) throw new Error(drilldown.error);
+    expect(drilldown.data.traces.map((trace) => trace.trace_id)).toEqual([
+      `database-${name}`,
+    ]);
+  }
+  expect(JSON.stringify(result)).not.toMatch(/secret|private|token/);
+});
