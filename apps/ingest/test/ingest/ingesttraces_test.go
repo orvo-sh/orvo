@@ -44,8 +44,8 @@ func TestIngestTraces(t *testing.T) {
 						},
 					},
 					Validators: []test.Validator{
-						test.HttpStatusCodeValidator(202),
-						test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+						test.HttpStatusCodeValidator(200),
+						test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 							Name:  "traces usage is reserved",
 							Query: "SELECT traces_ingested_bytes FROM organization_usage WHERE organization_id = $1",
 							Args:  []any{tracesApp.OrganizationID},
@@ -53,7 +53,7 @@ func TestIngestTraces(t *testing.T) {
 								"traces_ingested_bytes": int64(len(tracesBody)),
 							}},
 						}),
-						test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+						test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 							Name:  "traces first received is marked",
 							Query: "SELECT COUNT(*) AS count FROM app WHERE id = $1 AND traces_first_received_at IS NOT NULL",
 							Args:  []any{tracesApp.AppID},
@@ -120,7 +120,7 @@ func TestIngestTraces(t *testing.T) {
 						},
 					},
 					Validators: []test.Validator{
-						test.HttpStatusCodeValidator(202),
+						test.HttpStatusCodeValidator(200),
 						test.EventuallyClickhouseDBValidator(test.NewClickhouseDBValidatorInput{
 							Name:  "json trace row keeps 32-char trace id and 16-char span id",
 							Query: "SELECT trace_id, span_id, name FROM traces_raw WHERE app_id = ? AND name = 'GET /checkout'",

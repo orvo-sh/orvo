@@ -138,7 +138,7 @@ func WriteOTLPResponse(writer http.ResponseWriter, requestContentType string, me
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		writer.WriteHeader(http.StatusAccepted)
+		writer.WriteHeader(http.StatusOK)
 		_, _ = writer.Write(bytes)
 		return
 	}
@@ -150,6 +150,6 @@ func WriteOTLPResponse(writer http.ResponseWriter, requestContentType string, me
 	}
 
 	writer.Header().Set("Content-Type", "application/x-protobuf")
-	writer.WriteHeader(http.StatusAccepted)
+	writer.WriteHeader(http.StatusOK)
 	_, _ = writer.Write(bytes)
 }

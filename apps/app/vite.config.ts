@@ -4,6 +4,9 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
 export default defineConfig({
+  // This lazy chart export dependency otherwise triggers a mid-navigation
+  // optimizer reload during a fresh browser test session.
+  optimizeDeps: { include: ["html-to-image"] },
   resolve: {
     alias: {
       "@repo/storage": fileURLToPath(

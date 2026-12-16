@@ -95,7 +95,7 @@ func (client *Client) Close() error {
 	return client.conn.Close()
 }
 
-func (client *Client) InsertHeartbeatCheckIns(ctx context.Context, rows []chdb.InsertHeartbeatCheckInsParams) error {
+func (client *Client) insertHeartbeatCheckIns(ctx context.Context, rows []chdb.InsertHeartbeatCheckInsParams) error {
 	ctx, span := client.startSpan(ctx, "clickhouse.insert_heartbeat_checkins", "heartbeat_checkins", len(rows))
 	defer span.End()
 
@@ -109,7 +109,7 @@ func (client *Client) InsertHeartbeatCheckIns(ctx context.Context, rows []chdb.I
 	return client.queries.InsertHeartbeatCheckIns(client.queryContext(ctx), rows)
 }
 
-func (client *Client) InsertLogsRaw(ctx context.Context, rows []chdb.InsertLogsRawParams) error {
+func (client *Client) insertLogsRaw(ctx context.Context, rows []chdb.InsertLogsRawParams) error {
 	ctx, span := client.startSpan(ctx, "clickhouse.insert_logs_raw", "logs_raw", len(rows))
 	defer span.End()
 
@@ -123,7 +123,7 @@ func (client *Client) InsertLogsRaw(ctx context.Context, rows []chdb.InsertLogsR
 	return client.queries.InsertLogsRaw(client.queryContext(ctx), rows)
 }
 
-func (client *Client) InsertMetricsRaw(ctx context.Context, rows []chdb.InsertMetricsRawParams) error {
+func (client *Client) insertMetricsRaw(ctx context.Context, rows []chdb.InsertMetricsRawParams) error {
 	ctx, span := client.startSpan(ctx, "clickhouse.insert_metrics_raw", "metrics_raw", len(rows))
 	defer span.End()
 
@@ -137,7 +137,7 @@ func (client *Client) InsertMetricsRaw(ctx context.Context, rows []chdb.InsertMe
 	return client.queries.InsertMetricsRaw(client.queryContext(ctx), rows)
 }
 
-func (client *Client) InsertTracesRaw(ctx context.Context, rows []chdb.InsertTracesRawParams) error {
+func (client *Client) insertTracesRaw(ctx context.Context, rows []chdb.InsertTracesRawParams) error {
 	ctx, span := client.startSpan(ctx, "clickhouse.insert_traces_raw", "traces_raw", len(rows))
 	defer span.End()
 
@@ -163,6 +163,9 @@ func (client *Client) insertHTTP(ctx context.Context, table string, rows [][]any
 		}
 	}
 	endpoint := client.httpURL + "/?query=" + url.QueryEscape("INSERT INTO "+table+" FORMAT JSONCompactEachRow")
+	if token, ok := ctx.Value(insertTokenKey{}).(string); ok {
+		endpoint += "&insert_deduplicate=1&insert_deduplication_token=" + url.QueryEscape(token)
+	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, &body)
 	if err != nil {
 		return fmt.Errorf("clickhouse: create %s insert request: %w", table, err)

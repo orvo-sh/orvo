@@ -6,8 +6,8 @@ import (
 
 	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/models"
 	chdb "github.com/orvo-sh/orvo/apps/ingest/internal/infra/clickhouse/db"
+	"github.com/orvo-sh/orvo/apps/ingest/internal/telemetry"
 	"github.com/orvo-sh/orvo/apps/ingest/pkg/chutil"
-	"github.com/orvo-sh/orvo/apps/ingest/pkg/util"
 )
 
 func (service *service) flushHeartbeatCheckIns(ctx context.Context, batch []models.HeartbeatCheckIn) error {
@@ -15,7 +15,7 @@ func (service *service) flushHeartbeatCheckIns(ctx context.Context, batch []mode
 
 	for _, checkIn := range batch {
 		rows = append(rows, chdb.InsertHeartbeatCheckInsParams{
-			ID:                 util.GenerateID("hchk"),
+			ID:                 telemetry.RecordID(checkIn.ID, "hchk", 0),
 			AppID:              checkIn.AppID,
 			HeartbeatMonitorID: checkIn.HeartbeatMonitorID,
 			CheckedInAt:        chutil.NormalizeTime(checkIn.CheckedInAt, time.Now().UTC()),

@@ -43,8 +43,8 @@ func TestIngestMetrics(t *testing.T) {
 						},
 					},
 					Validators: []test.Validator{
-						test.HttpStatusCodeValidator(202),
-						test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+						test.HttpStatusCodeValidator(200),
+						test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 							Name:  "metrics usage is reserved",
 							Query: "SELECT metrics_ingested_bytes FROM organization_usage WHERE organization_id = $1",
 							Args:  []any{metricsApp.OrganizationID},
@@ -52,7 +52,7 @@ func TestIngestMetrics(t *testing.T) {
 								"metrics_ingested_bytes": int64(len(metricsBody)),
 							}},
 						}),
-						test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+						test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 							Name:  "metrics first received is marked",
 							Query: "SELECT COUNT(*) AS count FROM app WHERE id = $1 AND metrics_first_received_at IS NOT NULL",
 							Args:  []any{metricsApp.AppID},

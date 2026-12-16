@@ -10,6 +10,9 @@ import (
 )
 
 func main() {
+	if ingestruntime.Healthcheck("4318") {
+		return
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 

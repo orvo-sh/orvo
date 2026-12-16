@@ -6,8 +6,8 @@ import (
 
 	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/models"
 	chdb "github.com/orvo-sh/orvo/apps/ingest/internal/infra/clickhouse/db"
+	"github.com/orvo-sh/orvo/apps/ingest/internal/telemetry"
 	"github.com/orvo-sh/orvo/apps/ingest/pkg/chutil"
-	"github.com/orvo-sh/orvo/apps/ingest/pkg/util"
 )
 
 func (service *service) flushTraces(ctx context.Context, batch []models.TracesMessage) error {
@@ -15,7 +15,7 @@ func (service *service) flushTraces(ctx context.Context, batch []models.TracesMe
 
 	for _, message := range batch {
 		receivedAt := chutil.NormalizeTime(message.ReceivedAt, time.Now().UTC())
-		for _, span := range message.Spans {
+		for index, span := range message.Spans {
 			startTime := chutil.NormalizeTime(span.StartTime, receivedAt)
 			endTime := chutil.NormalizeTime(span.EndTime, startTime)
 			expiresAt := computeExpiresAt(startTime, receivedAt, message.RetentionDays)
@@ -24,7 +24,7 @@ func (service *service) flushTraces(ctx context.Context, batch []models.TracesMe
 			}
 
 			rows = append(rows, chdb.InsertTracesRawParams{
-				ID:                    util.GenerateID("trc"),
+				ID:                    telemetry.RecordID(message.ID, "trc", index),
 				AppID:                 message.AppID,
 				IngestionKeyID:        message.IngestionKeyID,
 				ReceivedAt:            receivedAt,

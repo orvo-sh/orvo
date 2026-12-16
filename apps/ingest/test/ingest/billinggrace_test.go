@@ -47,7 +47,7 @@ func TestBillingGraceAcrossSignals(t *testing.T) {
 				}
 				expected := 402
 				if scenario.allowed {
-					expected = 202
+					expected = 200
 				}
 				cases := []test.Test{}
 				for _, signal := range []struct {
@@ -60,7 +60,11 @@ func TestBillingGraceAcrossSignals(t *testing.T) {
 				} {
 					cases = append(cases, test.Test{Name: signal.path, Input: test.HttpRequest{Method: "POST", URL: "/v1/" + signal.path, Body: signal.body, Headers: map[string]string{"Authorization": "Bearer " + seeded.IngestionKey, "Content-Type": "application/x-protobuf"}}, Validators: []test.Validator{test.HttpStatusCodeValidator(expected)}})
 				}
-				cases = append(cases, test.Test{Name: "heartbeat", Input: test.HttpRequest{Method: "GET", URL: "/v1/heartbeats/" + heartbeat.Token}, Validators: []test.Validator{test.HttpStatusCodeValidator(expected)}})
+				heartbeatExpected := expected
+				if heartbeatExpected == 200 {
+					heartbeatExpected = 202
+				}
+				cases = append(cases, test.Test{Name: "heartbeat", Input: test.HttpRequest{Method: "GET", URL: "/v1/heartbeats/" + heartbeat.Token}, Validators: []test.Validator{test.HttpStatusCodeValidator(heartbeatExpected)}})
 				test.Run(t, test.RunConfig{Addr: addr, PostgresDB: postgresDB, ClickhouseDB: clickhouseDB, ClickhouseRaw: clickhouseRaw, Tests: cases})
 				if !scenario.allowed {
 					var used int64

@@ -80,9 +80,9 @@ func TestIngestLogs(t *testing.T) {
 						},
 					},
 					Validators: []test.Validator{
-						test.HttpStatusCodeValidator(202),
+						test.HttpStatusCodeValidator(200),
 						test.HttpHeaderExistsValidator("X-Request-Id"),
-						test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+						test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 							Name:  "logs usage is reserved",
 							Query: "SELECT logs_ingested_bytes FROM organization_usage WHERE organization_id = $1",
 							Args:  []any{logsApp.OrganizationID},
@@ -90,7 +90,7 @@ func TestIngestLogs(t *testing.T) {
 								"logs_ingested_bytes": int64(len(logsBody)),
 							}},
 						}),
-						test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+						test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 							Name:  "logs first received is marked",
 							Query: "SELECT COUNT(*) AS count FROM app WHERE id = $1 AND logs_first_received_at IS NOT NULL",
 							Args:  []any{logsApp.AppID},
@@ -124,7 +124,7 @@ func TestIngestLogs(t *testing.T) {
 						},
 					},
 					Validators: []test.Validator{
-						test.HttpStatusCodeValidator(202),
+						test.HttpStatusCodeValidator(200),
 						test.EventuallyClickhouseDBValidator(test.NewClickhouseDBValidatorInput{
 							Name:  "json log row keeps 32-char trace id and 16-char span id",
 							Query: "SELECT trace_id, span_id, body FROM logs_raw WHERE app_id = ? AND body = 'hello from json logs'",
@@ -155,7 +155,7 @@ func TestIngestLogs(t *testing.T) {
 								t.Fatalf("expected billing_required, got %v", body["error"])
 							}
 						}),
-						test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+						test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 							Name:  "expired trial rejection leaves logs usage unchanged",
 							Query: "SELECT logs_ingested_bytes FROM organization_usage WHERE organization_id = $1",
 							Args:  []any{expiredTrialApp.OrganizationID},
@@ -183,7 +183,7 @@ func TestIngestLogs(t *testing.T) {
 								t.Fatalf("expected billing_quota_exceeded, got %v", body["error"])
 							}
 						}),
-						test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+						test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 							Name:  "quota rejection leaves logs usage unchanged",
 							Query: "SELECT logs_ingested_bytes FROM organization_usage WHERE organization_id = $1",
 							Args:  []any{quotaApp.OrganizationID},
@@ -214,7 +214,7 @@ func TestIngestLogs(t *testing.T) {
 					},
 					Validators: []test.Validator{
 						test.HttpStatusCodeValidator(402),
-						test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+						test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 							Name:  "budget rejection leaves logs usage unchanged",
 							Query: "SELECT logs_ingested_bytes FROM organization_usage WHERE organization_id = $1",
 							Args:  []any{budgetApp.OrganizationID},

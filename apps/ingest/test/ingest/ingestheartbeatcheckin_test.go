@@ -93,7 +93,7 @@ func TestIngestHeartbeatCheckIn(t *testing.T) {
 								t.Fatalf("expected ok true, got %v", body["ok"])
 							}
 						}),
-						test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+						test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 							Name:  "heartbeat monitor is marked healthy",
 							Query: "SELECT status FROM heartbeat_monitor WHERE id = $1",
 							Args:  []any{successHeartbeat.MonitorID},
@@ -120,7 +120,7 @@ func TestIngestHeartbeatCheckIn(t *testing.T) {
 					},
 					Validators: []test.Validator{
 						test.HttpStatusCodeValidator(202),
-						test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+						test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 							Name:  "heartbeat monitor is marked healthy",
 							Query: "SELECT status FROM heartbeat_monitor WHERE id = $1",
 							Args:  []any{missedHeartbeat.MonitorID},
@@ -128,7 +128,7 @@ func TestIngestHeartbeatCheckIn(t *testing.T) {
 								"status": "healthy",
 							}},
 						}),
-						test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+						test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 							Name:  "heartbeat incident is resolved",
 							Query: "SELECT status FROM incident WHERE id = $1",
 							Args:  []any{missedHeartbeat.IncidentID},
@@ -136,7 +136,7 @@ func TestIngestHeartbeatCheckIn(t *testing.T) {
 								"status": "resolved",
 							}},
 						}),
-						test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+						test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 							Name:  "heartbeat recovery events are recorded",
 							Query: "SELECT event_type FROM incident_event WHERE incident_id = $1 ORDER BY occurred_at, event_type",
 							Args:  []any{missedHeartbeat.IncidentID},
@@ -145,7 +145,7 @@ func TestIngestHeartbeatCheckIn(t *testing.T) {
 								{"event_type": "heartbeat.recovered"},
 							},
 						}),
-						test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+						test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 							Name:  "heartbeat recovery notification is queued",
 							Query: "SELECT event_type, status FROM notification_delivery WHERE source_id = $1",
 							Args:  []any{missedHeartbeat.MonitorID},

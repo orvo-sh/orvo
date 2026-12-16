@@ -50,7 +50,7 @@ func TestOTLPRequestContract(t *testing.T) {
 				}
 				usage := func(want int64) test.Validator {
 					column := signal.name + "_ingested_bytes"
-					return test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+					return test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 						Name: "accepted decoded bytes only", Query: "SELECT " + column + " AS bytes FROM organization_usage WHERE organization_id = $1",
 						Args: []any{app.OrganizationID}, Expected: []test.Row{{"bytes": want}},
 					})
@@ -83,7 +83,7 @@ func TestOTLPRequestContract(t *testing.T) {
 					Name:  "valid gzip reaches ClickHouse in its tenant and meters decoded bytes",
 					Input: request(app.IngestionKey, "gzip", gzipBody(t, body)),
 					Validators: []test.Validator{
-						test.HttpStatusCodeValidator(http.StatusAccepted),
+						test.HttpStatusCodeValidator(http.StatusOK),
 						usage(int64(len(body))),
 						test.EventuallyClickhouseDBValidator(test.NewClickhouseDBValidatorInput{
 							Name:     "written to requested app with its declared environment and version",

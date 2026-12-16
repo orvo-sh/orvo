@@ -5,7 +5,8 @@ import {
 
 const TEST_BUCKET = "orvo-test";
 
-const startMinioContainer = (image = "minio/minio:latest") =>
+// Upstream withdrew the Docker Hub image; keep the S3 fixture runnable in CI.
+const startMinioContainer = (image = "cgr.dev/chainguard/minio:latest") =>
   new MinioContainer(image)
     .withUsername("minioadmin")
     .withPassword("minioadmin")

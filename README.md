@@ -49,6 +49,7 @@ Orvo is an observability platform built as a Turborepo monorepo. Orvo ingests lo
 - Go for `ingest` and `agent` (see their `go.mod` files)
 - PostgreSQL
 - ClickHouse
+- NATS Server 2.12.15 with JetStream file storage
 - (Optional) S3-compatible storage, Stripe, Resend
 
 ## Getting Started
@@ -69,10 +70,20 @@ cp apps/app/.env.example apps/app/.env
 cp apps/ingest/.env.example apps/ingest/.env
 ```
 
-After applying the database migrations below, run:
+After applying the database migrations below, start a durable local broker:
+
+```sh
+docker run --name orvo-nats -d -p 127.0.0.1:4222:4222 \
+  -v orvo-nats:/data \
+  -v "$PWD/apps/ingest/config/nats.local.conf:/etc/nats/nats.conf:ro" \
+  nats:2.12.15-alpine -c /etc/nats/nats.conf
+```
+
+Run the writer before the API; it initializes the stream and shared consumer:
 
 ```sh
 pnpm dev                      # App and site, or use --filter app / --filter site
+(cd apps/ingest && make run-writer) # Telemetry writer in a separate terminal
 (cd apps/ingest && make run)   # Go ingest in a separate terminal
 ```
 
@@ -100,7 +111,7 @@ pnpm test
 ## CI and releases
 
 Pull requests run the relevant project checks. Passing builds on `main` publish
-app and ingest images tagged with the tested commit SHA. Agent releases use their
+app, ingest, and telemetry-writer images tagged with the tested commit SHA. Agent releases use their
 own version tags. Deployment configuration for the hosted Orvo service is
 maintained separately and is not required for local development.
 

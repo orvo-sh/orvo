@@ -1,6 +1,9 @@
 package ingestservice
 
-import "context"
+import (
+	"context"
+	"github.com/jackc/pgx/v5"
+)
 
 type writableAppsInput struct {
 	AppIDs []string
@@ -11,6 +14,13 @@ type writableAppsInput struct {
 // takes conflicting locks before cleaning up, so an accepted batch either
 // finishes before deletion commits or drops rows whose app no longer exists.
 func (service *service) withWritableApps(ctx context.Context, input writableAppsInput) error {
+	if _, ok := ctx.Value(deliveryTxKey{}).(pgx.Tx); ok {
+		allowed := make(map[string]bool, len(input.AppIDs))
+		for _, id := range input.AppIDs {
+			allowed[id] = true
+		}
+		return input.Write(allowed)
+	}
 	tx, err := service.postgres.Pool().Begin(ctx)
 	if err != nil {
 		return err

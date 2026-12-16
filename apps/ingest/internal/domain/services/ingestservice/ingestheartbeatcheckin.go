@@ -24,7 +24,7 @@ func (service *service) IngestHeartbeatCheckIn(ctx context.Context, token string
 	tx, err := service.postgres.Pool().BeginTx(ctx, pgx.TxOptions{})
 	if err != nil {
 		service.logger.ErrorContext(ctx, "IngestHeartbeatCheckIn: failed to begin transaction", "error", err)
-		return time.Time{}, errs.ErrInternal
+		return time.Time{}, errs.ErrDependencyUnavailable
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
@@ -35,13 +35,13 @@ func (service *service) IngestHeartbeatCheckIn(ctx context.Context, token string
 			return time.Time{}, errs.ErrHeartbeatMonitorNotFound
 		}
 		service.logger.ErrorContext(ctx, "IngestHeartbeatCheckIn: failed to load heartbeat monitor", "error", err)
-		return time.Time{}, errs.ErrInternal
+		return time.Time{}, errs.ErrDependencyUnavailable
 	}
 
 	billingState, err := queries.GetBillingState(ctx, monitor.OrganizationID)
 	if err != nil {
 		service.logger.ErrorContext(ctx, "IngestHeartbeatCheckIn: failed to load billing state", slog.Any("error", err))
-		return time.Time{}, errs.ErrInternal
+		return time.Time{}, errs.ErrDependencyUnavailable
 	}
 	if !billingservice.HasBillingAccess(billingState) {
 		return time.Time{}, errs.ErrBillingRequired
@@ -53,7 +53,7 @@ func (service *service) IngestHeartbeatCheckIn(ctx context.Context, token string
 		LastCheckInAt: pgutil.Timestamp(checkedInAt),
 	}); err != nil {
 		service.logger.ErrorContext(ctx, "IngestHeartbeatCheckIn: failed to update heartbeat monitor", "error", err)
-		return time.Time{}, errs.ErrInternal
+		return time.Time{}, errs.ErrDependencyUnavailable
 	}
 
 	incidentID, err := queries.ResolveOpenHeartbeatIncident(ctx, pgdb.ResolveOpenHeartbeatIncidentParams{
@@ -63,7 +63,7 @@ func (service *service) IngestHeartbeatCheckIn(ctx context.Context, token string
 	})
 	if err != nil && !pgutil.IsNoRows(err) {
 		service.logger.ErrorContext(ctx, "IngestHeartbeatCheckIn: failed to resolve heartbeat incident", "error", err)
-		return time.Time{}, errs.ErrInternal
+		return time.Time{}, errs.ErrDependencyUnavailable
 	}
 
 	if incidentID != "" {
@@ -72,7 +72,7 @@ func (service *service) IngestHeartbeatCheckIn(ctx context.Context, token string
 		})
 		if marshalErr != nil {
 			service.logger.ErrorContext(ctx, "IngestHeartbeatCheckIn: failed to marshal incident event metadata", "error", marshalErr)
-			return time.Time{}, errs.ErrInternal
+			return time.Time{}, errs.ErrDependencyUnavailable
 		}
 
 		for _, eventType := range []pgdb.IncidentEventType{
@@ -92,7 +92,7 @@ func (service *service) IngestHeartbeatCheckIn(ctx context.Context, token string
 				Metadata:   metadata,
 			}); err != nil {
 				service.logger.ErrorContext(ctx, "IngestHeartbeatCheckIn: failed to insert incident recovery event", "error", err)
-				return time.Time{}, errs.ErrInternal
+				return time.Time{}, errs.ErrDependencyUnavailable
 			}
 		}
 
@@ -119,13 +119,13 @@ func (service *service) IngestHeartbeatCheckIn(ctx context.Context, token string
 		})
 		if marshalErr != nil {
 			service.logger.ErrorContext(ctx, "IngestHeartbeatCheckIn: failed to marshal recovery notification payload", "error", marshalErr)
-			return time.Time{}, errs.ErrInternal
+			return time.Time{}, errs.ErrDependencyUnavailable
 		}
 
 		destinationIDs, err := queries.ListHeartbeatDestinationIDs(ctx, monitor.ID)
 		if err != nil {
 			service.logger.ErrorContext(ctx, "IngestHeartbeatCheckIn: failed to load heartbeat destinations", "error", err)
-			return time.Time{}, errs.ErrInternal
+			return time.Time{}, errs.ErrDependencyUnavailable
 		}
 		for _, destinationID := range destinationIDs {
 			if err := queries.InsertHeartbeatRecoveryDelivery(ctx, pgdb.InsertHeartbeatRecoveryDeliveryParams{
@@ -138,17 +138,18 @@ func (service *service) IngestHeartbeatCheckIn(ctx context.Context, token string
 				NextAttemptAt: pgutil.Timestamp(checkedInAt),
 			}); err != nil {
 				service.logger.ErrorContext(ctx, "IngestHeartbeatCheckIn: failed to queue recovery notification", "error", err)
-				return time.Time{}, errs.ErrInternal
+				return time.Time{}, errs.ErrDependencyUnavailable
 			}
 		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {
 		service.logger.ErrorContext(ctx, "IngestHeartbeatCheckIn: failed to commit heartbeat check-in", "error", err)
-		return time.Time{}, errs.ErrInternal
+		return time.Time{}, errs.ErrDependencyUnavailable
 	}
 
 	if err := service.enqueueHeartbeatCheckIn(ctx, models.HeartbeatCheckIn{
+		ID:                 util.GenerateID("hchk"),
 		AppID:              monitor.AppID,
 		HeartbeatMonitorID: monitor.ID,
 		CheckedInAt:        checkedInAt,
@@ -158,6 +159,7 @@ func (service *service) IngestHeartbeatCheckIn(ctx context.Context, token string
 			slog.String("heartbeat_monitor_id", monitor.ID),
 			"error", err,
 		)
+		return time.Time{}, errs.ErrQueueUnavailable
 	}
 
 	return checkedInAt, nil

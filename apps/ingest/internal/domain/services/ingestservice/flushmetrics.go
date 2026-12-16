@@ -6,8 +6,8 @@ import (
 
 	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/models"
 	chdb "github.com/orvo-sh/orvo/apps/ingest/internal/infra/clickhouse/db"
+	"github.com/orvo-sh/orvo/apps/ingest/internal/telemetry"
 	"github.com/orvo-sh/orvo/apps/ingest/pkg/chutil"
-	"github.com/orvo-sh/orvo/apps/ingest/pkg/util"
 )
 
 func (service *service) flushMetrics(ctx context.Context, batch []models.MetricsMessage) error {
@@ -15,7 +15,7 @@ func (service *service) flushMetrics(ctx context.Context, batch []models.Metrics
 
 	for _, message := range batch {
 		receivedAt := chutil.NormalizeTime(message.ReceivedAt, time.Now().UTC())
-		for _, point := range message.Points {
+		for index, point := range message.Points {
 			pointTime := chutil.NormalizeTime(point.Time, receivedAt)
 			startTime := chutil.NormalizeTime(point.StartTime, pointTime)
 			expiresAt := computeExpiresAt(pointTime, receivedAt, message.RetentionDays)
@@ -26,7 +26,7 @@ func (service *service) flushMetrics(ctx context.Context, batch []models.Metrics
 			identity := resolveMetricIdentity(point)
 
 			rows = append(rows, chdb.InsertMetricsRawParams{
-				ID:                      util.GenerateID("met"),
+				ID:                      telemetry.RecordID(message.ID, "met", index),
 				AppID:                   message.AppID,
 				IngestionKeyID:          message.IngestionKeyID,
 				ReceivedAt:              receivedAt,

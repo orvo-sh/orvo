@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { GenericContainer } from "testcontainers";
 
 import { stopAppServer, waitForServer } from "./app-server";
 
@@ -36,39 +37,70 @@ const startIngestServer = async () => {
     process.platform === "win32" ? "ingest.exe" : "ingest",
   );
   const port = await findPort();
+  const writerPort = await findPort();
   const origin = `http://127.0.0.1:${port}`;
   try {
-    await promisify(execFile)("go", ["build", "-o", binary, "./cmd/ingest"], {
-      cwd: fileURLToPath(new URL("../../../ingest", import.meta.url)),
-      timeout: 90_000,
-    });
+    await promisify(execFile)(
+      "go",
+      ["build", "-o", scratch + "/", "./cmd/ingest", "./cmd/telemetry-writer"],
+      {
+        cwd: fileURLToPath(new URL("../../../ingest", import.meta.url)),
+        timeout: 90_000,
+      },
+    );
   } catch (error) {
     await rm(scratch, { recursive: true, force: true });
     throw error;
   }
 
-  const child = spawn(binary, [], {
-    env: {
-      ...process.env,
-      POSTGRES_URL: postgres,
-      CLICKHOUSE_URL: clickhouse,
-      ENVIRONMENT: "test",
-      INGEST_HTTP_HOST: "127.0.0.1",
-      INGEST_HTTP_PORT: String(port),
-      INGEST_WORKER_LOGS_BATCH_SIZE: "1",
-      INGEST_WORKER_FLUSH_INTERVAL: "50ms",
-      OTEL_ENDPOINT: "",
-      OTEL_INGESTION_KEY: "",
+  const broker = await new GenericContainer("nats:2.12.15-alpine")
+    .withExposedPorts(4222)
+    .withCommand(["-js", "-sd", "/data"])
+    .start();
+  const env = {
+    ...process.env,
+    POSTGRES_URL: postgres,
+    CLICKHOUSE_URL: clickhouse,
+    ENVIRONMENT: "test",
+    INGEST_HTTP_HOST: "127.0.0.1",
+    INGEST_HTTP_PORT: String(port),
+    NATS_URL: `nats://${broker.getHost()}:${broker.getMappedPort(4222)}`,
+    NATS_TELEMETRY_MAX_BYTES: String(1024 * 1024 * 1024),
+    WRITER_HTTP_ADDR: `127.0.0.1:${writerPort}`,
+    OTEL_ENDPOINT: "",
+    OTEL_INGESTION_KEY: "",
+  };
+  const writer = spawn(
+    join(
+      scratch,
+      process.platform === "win32"
+        ? "telemetry-writer.exe"
+        : "telemetry-writer",
+    ),
+    [],
+    {
+      env,
+      stdio: ["ignore", "ignore", "pipe"],
     },
+  );
+  writer.stderr?.on("data", (chunk) => process.stderr.write(chunk));
+  const child = spawn(binary, [], {
+    env,
     stdio: ["ignore", "ignore", "pipe"],
   });
   child.stderr?.on("data", (chunk) => process.stderr.write(chunk));
   const stop = async () => {
     await stopAppServer(child);
+    await stopAppServer(writer);
+    await broker.stop();
     await rm(scratch, { recursive: true, force: true });
   };
 
   try {
+    await Promise.race([
+      waitForServer(`http://127.0.0.1:${writerPort}/ready`, writer),
+      new Promise<never>((_, reject) => writer.once("error", reject)),
+    ]);
     await Promise.race([
       waitForServer(`${origin}/health`, child),
       new Promise<never>((_, reject) => child.once("error", reject)),
