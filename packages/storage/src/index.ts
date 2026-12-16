@@ -42,18 +42,22 @@ class Storage {
     key: string,
     options: {
       contentType: string;
+      contentLength: number;
       expiresIn?: number;
     }
   ) {
+    // Signing Content-Length makes the store reject a body of any other size.
     const url = await awsGetSignedUrl(
       this.client,
       new PutObjectCommand({
         Bucket: this.bucket,
         Key: key,
-        ContentType: options?.contentType
+        ContentType: options.contentType,
+        ContentLength: options.contentLength
       }),
       {
-        expiresIn: options?.expiresIn || 900
+        expiresIn: options.expiresIn || 900,
+        signableHeaders: new Set(['content-length'])
       }
     );
     return url;

@@ -57,6 +57,7 @@ const createCreateUploadUrl =
     try {
       const presignedUrl = await storage.getPresignedUploadUrl(key, {
         contentType: validated.data.contentType,
+        contentLength: validated.data.fileSizeBytes,
         expiresIn: config.defaultExpiresInSeconds ?? 3600,
       });
 

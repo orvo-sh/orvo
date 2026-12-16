@@ -10,6 +10,8 @@ const startMinioContainer = (image = "cgr.dev/chainguard/minio:latest") =>
   new MinioContainer(image)
     .withUsername("minioadmin")
     .withPassword("minioadmin")
+    // Presigned URLs address the bucket by host, as production S3 does.
+    .withEnvironment({ MINIO_DOMAIN: "localhost" })
     .start();
 
 const ensureTestBucket = async (container: StartedMinioContainer) => {
