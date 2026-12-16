@@ -1,0 +1,169 @@
+{
+  "samples": 15,
+  "report": {
+    "hist hist.counter current": {
+      "medianMs": 152.1
+    },
+    "hist hist.counter grouped": {
+      "medianMs": 69.7
+    },
+    "hist hist.counter output": {
+      "type": "sum",
+      "unit": "1",
+      "monotonic": true,
+      "description": "history hist.counter"
+    },
+    "hist hist.gauge current": {
+      "medianMs": 113.9
+    },
+    "hist hist.gauge grouped": {
+      "medianMs": 42
+    },
+    "hist hist.gauge output": {
+      "type": "gauge",
+      "unit": "1",
+      "monotonic": false,
+      "description": "history hist.gauge"
+    },
+    "hist conflict.unit current": {
+      "medianMs": 106.9
+    },
+    "hist conflict.unit grouped": {
+      "medianMs": 48.1
+    },
+    "hist conflict.unit output": null,
+    "hist conflict.monotonic current": {
+      "medianMs": 7.5
+    },
+    "hist conflict.monotonic grouped": {
+      "medianMs": 6.6
+    },
+    "hist conflict.monotonic output": null,
+    "hist missing current": {
+      "medianMs": 5.7
+    },
+    "hist missing grouped": {
+      "medianMs": 5.6
+    },
+    "hist missing output": null,
+    "other hist.counter current": {
+      "medianMs": 5.4
+    },
+    "other hist.counter grouped": {
+      "medianMs": 5.1
+    },
+    "other hist.counter output": {
+      "type": "gauge",
+      "unit": "s",
+      "monotonic": false,
+      "description": ""
+    },
+    "other hist.gauge current": {
+      "medianMs": 5.5
+    },
+    "other hist.gauge grouped": {
+      "medianMs": 4.8
+    },
+    "other hist.gauge output": null
+  },
+  "log": [
+    {
+      "log_comment": "def|hist|conflict.monotonic|current",
+      "server_ms": 5,
+      "read_rows": 8193,
+      "read_bytes": 65552,
+      "memory": 3547396
+    },
+    {
+      "log_comment": "def|hist|conflict.monotonic|grouped",
+      "server_ms": 4,
+      "read_rows": 8193,
+      "read_bytes": 65552,
+      "memory": 5630438
+    },
+    {
+      "log_comment": "def|hist|conflict.unit|current",
+      "server_ms": 104,
+      "read_rows": 3000002,
+      "read_bytes": 105000020,
+      "memory": 3697564
+    },
+    {
+      "log_comment": "def|hist|conflict.unit|grouped",
+      "server_ms": 45,
+      "read_rows": 3000002,
+      "read_bytes": 105000020,
+      "memory": 5829154
+    },
+    {
+      "log_comment": "def|hist|hist.counter|current",
+      "server_ms": 150,
+      "read_rows": 6087415,
+      "read_bytes": 207011442,
+      "memory": 4871611
+    },
+    {
+      "log_comment": "def|hist|hist.counter|grouped",
+      "server_ms": 67,
+      "read_rows": 6087415,
+      "read_bytes": 207011442,
+      "memory": 5594772
+    },
+    {
+      "log_comment": "def|hist|hist.gauge|current",
+      "server_ms": 111,
+      "read_rows": 3038835,
+      "read_bytes": 97320390,
+      "memory": 5403788
+    },
+    {
+      "log_comment": "def|hist|hist.gauge|grouped",
+      "server_ms": 39,
+      "read_rows": 3038835,
+      "read_bytes": 97320390,
+      "memory": 5458592
+    },
+    {
+      "log_comment": "def|hist|missing|current",
+      "server_ms": 3,
+      "read_rows": 0,
+      "read_bytes": 0,
+      "memory": 3341979
+    },
+    {
+      "log_comment": "def|hist|missing|grouped",
+      "server_ms": 3,
+      "read_rows": 0,
+      "read_bytes": 0,
+      "memory": 3416781
+    },
+    {
+      "log_comment": "def|other|hist.counter|current",
+      "server_ms": 3,
+      "read_rows": 3,
+      "read_bytes": 63,
+      "memory": 4434475
+    },
+    {
+      "log_comment": "def|other|hist.counter|grouped",
+      "server_ms": 3,
+      "read_rows": 3,
+      "read_bytes": 63,
+      "memory": 4399252
+    },
+    {
+      "log_comment": "def|other|hist.gauge|current",
+      "server_ms": 3,
+      "read_rows": 0,
+      "read_bytes": 0,
+      "memory": 3369396
+    },
+    {
+      "log_comment": "def|other|hist.gauge|grouped",
+      "server_ms": 2,
+      "read_rows": 0,
+      "read_bytes": 0,
+      "memory": 3326928
+    }
+  ]
+}

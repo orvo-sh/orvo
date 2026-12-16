@@ -1,0 +1,1222 @@
+{
+  "label": "before-moving",
+  "clickhouse": "26.10.4.207",
+  "node": "v22.23.2",
+  "warmup": 2,
+  "samples": 7,
+  "coldSamples": 3,
+  "movingWarmWindows": true,
+  "concurrency": 8,
+  "concurrencyRounds": 3,
+  "storage": [
+    {
+      "parts": 31,
+      "rows": 24635038,
+      "compressed": "152.23 MiB",
+      "uncompressed": "9.15 GiB"
+    }
+  ],
+  "volume": [
+    {
+      "app_id": "adv",
+      "metric_name": "adv.conflict",
+      "rows": 2,
+      "series": 1,
+      "first": "2026-12-01T10:10:00.000Z",
+      "last": "2026-12-01T10:20:00.000Z"
+    },
+    {
+      "app_id": "adv",
+      "metric_name": "adv.counter",
+      "rows": 1541,
+      "series": 24,
+      "first": "2026-11-01T00:00:00.000Z",
+      "last": "2026-12-01T23:30:00.000Z"
+    },
+    {
+      "app_id": "adv",
+      "metric_name": "adv.gauge",
+      "rows": 3,
+      "series": 1,
+      "first": "2026-12-01T10:10:00.000Z",
+      "last": "2026-12-01T10:30:00.000Z"
+    },
+    {
+      "app_id": "adv",
+      "metric_name": "adv.hist",
+      "rows": 24,
+      "series": 11,
+      "first": "2026-11-03T00:00:00.000Z",
+      "last": "2026-12-01T11:00:00.000Z"
+    },
+    {
+      "app_id": "adv",
+      "metric_name": "adv.hist.bounds",
+      "rows": 26,
+      "series": 12,
+      "first": "2026-11-03T00:00:00.000Z",
+      "last": "2026-12-01T11:00:00.000Z"
+    },
+    {
+      "app_id": "adv",
+      "metric_name": "adv.updown",
+      "rows": 2,
+      "series": 1,
+      "first": "2026-12-01T10:10:00.000Z",
+      "last": "2026-12-01T10:20:00.000Z"
+    },
+    {
+      "app_id": "adv-other",
+      "metric_name": "adv.counter",
+      "rows": 1541,
+      "series": 24,
+      "first": "2026-11-01T00:00:00.000Z",
+      "last": "2026-12-01T23:30:00.000Z"
+    },
+    {
+      "app_id": "adv-other",
+      "metric_name": "adv.hist",
+      "rows": 24,
+      "series": 11,
+      "first": "2026-11-03T00:00:00.000Z",
+      "last": "2026-12-01T11:00:00.000Z"
+    },
+    {
+      "app_id": "hist",
+      "metric_name": "hist.card",
+      "rows": 3456000,
+      "series": 6000,
+      "first": "2026-11-29T00:00:00.000Z",
+      "last": "2026-11-30T23:55:00.000Z"
+    },
+    {
+      "app_id": "hist",
+      "metric_name": "hist.churn",
+      "rows": 3024600,
+      "series": 340,
+      "first": "2026-11-17T00:00:00.000Z",
+      "last": "2026-11-30T23:58:00.000Z"
+    },
+    {
+      "app_id": "hist",
+      "metric_name": "hist.counter",
+      "rows": 6048000,
+      "series": 300,
+      "first": "2026-11-17T00:00:00.000Z",
+      "last": "2026-11-30T23:59:00.000Z"
+    },
+    {
+      "app_id": "hist",
+      "metric_name": "hist.gappy",
+      "rows": 3031275,
+      "series": 305,
+      "first": "2026-11-17T00:00:00.000Z",
+      "last": "2026-11-30T23:58:00.000Z"
+    },
+    {
+      "app_id": "hist",
+      "metric_name": "hist.gauge",
+      "rows": 6048000,
+      "series": 300,
+      "first": "2026-11-17T00:00:00.000Z",
+      "last": "2026-11-30T23:59:00.000Z"
+    },
+    {
+      "app_id": "hist",
+      "metric_name": "hist.hist",
+      "rows": 3024000,
+      "series": 300,
+      "first": "2026-11-17T00:00:00.000Z",
+      "last": "2026-11-30T23:58:00.000Z"
+    }
+  ],
+  "correctnessScenarios": 751,
+  "unstable": [],
+  "mismatched": [],
+  "perf": {
+    "counter rate_per_min by service 15m (14d history)": {
+      "appId": "hist",
+      "kind": "explorer",
+      "input": {
+        "metricName": "hist.counter",
+        "aggregation": "rate_per_min",
+        "groupBy": "service",
+        "time": {
+          "kind": "range",
+          "start": "2026-11-30T23:45:00.000Z",
+          "end": "2026-12-01T00:00:00.000Z"
+        },
+        "bucketCount": 60
+      },
+      "queries": 4,
+      "warm": {
+        "n": 7,
+        "median": 5878.2,
+        "p95": 10428.5,
+        "min": 4634.1,
+        "max": 10428.5
+      },
+      "cold": {
+        "n": 3,
+        "median": 12731.7,
+        "p95": 13815.8,
+        "min": 9723,
+        "max": 13815.8
+      },
+      "throughput": null,
+      "warmServer": {
+        "requests": 7,
+        "queries": 4,
+        "readRows": 18281812,
+        "readBytes": 3647763906,
+        "maxQueryMemory": 2026837799,
+        "sumQueryMemory": 4052446884,
+        "serverMs": 10837,
+        "cpuMs": 43052.954
+      },
+      "coldServer": {
+        "requests": 3,
+        "queries": 4,
+        "readRows": 18281812,
+        "readBytes": 3647764338,
+        "maxQueryMemory": 1864691974,
+        "sumQueryMemory": 3731040393,
+        "serverMs": 24762,
+        "cpuMs": 58181.758
+      },
+      "warmQueries": [
+        {
+          "scenario": "counter rate_per_min by service 15m (14d history)",
+          "kind": "definition lookup",
+          "ms": 241,
+          "read_rows": 6091916,
+          "read_bytes": 207036928,
+          "memory_usage": 5605251
+        },
+        {
+          "scenario": "counter rate_per_min by service 15m (14d history)",
+          "kind": "cumulative (all history)",
+          "ms": 5013,
+          "read_rows": 6091916,
+          "read_bytes": 1720308577,
+          "memory_usage": 2025808818
+        },
+        {
+          "scenario": "counter rate_per_min by service 15m (14d history)",
+          "kind": "cumulative (all history)",
+          "ms": 5130,
+          "read_rows": 6091916,
+          "read_bytes": 1720308577,
+          "memory_usage": 2028936553
+        },
+        {
+          "scenario": "counter rate_per_min by service 15m (14d history)",
+          "kind": "view metadata",
+          "ms": 15,
+          "read_rows": 6064,
+          "read_bytes": 108960,
+          "memory_usage": 4388048
+        }
+      ]
+    },
+    "counter rate_per_min by service 60m (14d history)": {
+      "appId": "hist",
+      "kind": "explorer",
+      "input": {
+        "metricName": "hist.counter",
+        "aggregation": "rate_per_min",
+        "groupBy": "service",
+        "time": {
+          "kind": "range",
+          "start": "2026-11-30T23:00:00.000Z",
+          "end": "2026-12-01T00:00:00.000Z"
+        },
+        "bucketCount": 60
+      },
+      "queries": 4,
+      "warm": {
+        "n": 7,
+        "median": 5505.9,
+        "p95": 6969.9,
+        "min": 4628.1,
+        "max": 6969.9
+      },
+      "cold": {
+        "n": 3,
+        "median": 7877.2,
+        "p95": 8194.2,
+        "min": 6012.8,
+        "max": 8194.2
+      },
+      "throughput": {
+        "concurrency": 8,
+        "requests": 24,
+        "requestsPerSecond": 0.23,
+        "latency": {
+          "n": 24,
+          "median": 21907.6,
+          "p95": 42948.1,
+          "min": 5386.3,
+          "max": 43226
+        }
+      },
+      "warmServer": {
+        "requests": 7,
+        "queries": 4,
+        "readRows": 18298196,
+        "readBytes": 3648060114,
+        "maxQueryMemory": 1770186148,
+        "sumQueryMemory": 3541564548,
+        "serverMs": 10558,
+        "cpuMs": 20089.409
+      },
+      "coldServer": {
+        "requests": 3,
+        "queries": 4,
+        "readRows": 18298196,
+        "readBytes": 3648058818,
+        "maxQueryMemory": 2029652530,
+        "sumQueryMemory": 4061012908,
+        "serverMs": 14189,
+        "cpuMs": 49542.272
+      },
+      "concServer": {
+        "requests": 24,
+        "queries": 4,
+        "readRows": 18289028,
+        "readBytes": 3647921442,
+        "maxQueryMemory": 1770008353,
+        "sumQueryMemory": 3348259903,
+        "serverMs": 23939,
+        "cpuMs": 39431.863
+      },
+      "warmQueries": [
+        {
+          "scenario": "counter rate_per_min by service 60m (14d history)",
+          "kind": "definition lookup",
+          "ms": 722,
+          "read_rows": 6091916,
+          "read_bytes": 207038224,
+          "memory_usage": 4820619
+        },
+        {
+          "scenario": "counter rate_per_min by service 60m (14d history)",
+          "kind": "cumulative (all history)",
+          "ms": 6204,
+          "read_rows": 6091916,
+          "read_bytes": 1720309441,
+          "memory_usage": 1762304193
+        },
+        {
+          "scenario": "counter rate_per_min by service 60m (14d history)",
+          "kind": "cumulative (all history)",
+          "ms": 6232,
+          "read_rows": 6091916,
+          "read_bytes": 1720309441,
+          "memory_usage": 1770323271
+        },
+        {
+          "scenario": "counter rate_per_min by service 60m (14d history)",
+          "kind": "view metadata",
+          "ms": 5,
+          "read_rows": 22448,
+          "read_bytes": 403872,
+          "memory_usage": 4386784
+        }
+      ]
+    },
+    "counter rate_per_min by service 1440m (14d history)": {
+      "appId": "hist",
+      "kind": "explorer",
+      "input": {
+        "metricName": "hist.counter",
+        "aggregation": "rate_per_min",
+        "groupBy": "service",
+        "time": {
+          "kind": "range",
+          "start": "2026-11-30T00:00:00.000Z",
+          "end": "2026-12-01T00:00:00.000Z"
+        },
+        "bucketCount": 60
+      },
+      "queries": 4,
+      "warm": {
+        "n": 7,
+        "median": 3866.1,
+        "p95": 4053.5,
+        "min": 3581.5,
+        "max": 4053.5
+      },
+      "cold": {
+        "n": 3,
+        "median": 3724.8,
+        "p95": 4029.5,
+        "min": 3605.7,
+        "max": 4029.5
+      },
+      "throughput": null,
+      "warmServer": {
+        "requests": 7,
+        "queries": 4,
+        "readRows": 18707796,
+        "readBytes": 3655426866,
+        "maxQueryMemory": 2374976030,
+        "sumQueryMemory": 4795603716,
+        "serverMs": 7431,
+        "cpuMs": 53105.064
+      },
+      "coldServer": {
+        "requests": 3,
+        "queries": 4,
+        "readRows": 18708344,
+        "readBytes": 3655441482,
+        "maxQueryMemory": 2433671972,
+        "sumQueryMemory": 4900737866,
+        "serverMs": 7116,
+        "cpuMs": 51664.858
+      },
+      "warmQueries": [
+        {
+          "scenario": "counter rate_per_min by service 1440m (14d history)",
+          "kind": "definition lookup",
+          "ms": 147,
+          "read_rows": 6091916,
+          "read_bytes": 207034768,
+          "memory_usage": 13487542
+        },
+        {
+          "scenario": "counter rate_per_min by service 1440m (14d history)",
+          "kind": "cumulative (all history)",
+          "ms": 3407,
+          "read_rows": 6091916,
+          "read_bytes": 1720306417,
+          "memory_usage": 2445363869
+        },
+        {
+          "scenario": "counter rate_per_min by service 1440m (14d history)",
+          "kind": "cumulative (all history)",
+          "ms": 3532,
+          "read_rows": 6091916,
+          "read_bytes": 1720306849,
+          "memory_usage": 2423883226
+        },
+        {
+          "scenario": "counter rate_per_min by service 1440m (14d history)",
+          "kind": "view metadata",
+          "ms": 16,
+          "read_rows": 432048,
+          "read_bytes": 7776672,
+          "memory_usage": 33075903
+        }
+      ]
+    },
+    "counter increase mid-history 60m (7d before end)": {
+      "appId": "hist",
+      "kind": "explorer",
+      "input": {
+        "metricName": "hist.counter",
+        "aggregation": "increase",
+        "groupBy": "none",
+        "time": {
+          "kind": "range",
+          "start": "2026-11-23T23:00:00.000Z",
+          "end": "2026-11-24T00:00:00.000Z"
+        },
+        "bucketCount": 60
+      },
+      "queries": 4,
+      "warm": {
+        "n": 7,
+        "median": 1927,
+        "p95": 2051.3,
+        "min": 1764.5,
+        "max": 2051.3
+      },
+      "cold": {
+        "n": 3,
+        "median": 1670.9,
+        "p95": 1926.6,
+        "min": 1662.7,
+        "max": 1926.6
+      },
+      "throughput": null,
+      "warmServer": {
+        "requests": 7,
+        "queries": 4,
+        "readRows": 12243540,
+        "readBytes": 1928499542,
+        "maxQueryMemory": 1484932227,
+        "sumQueryMemory": 2943397928,
+        "serverMs": 3576,
+        "cpuMs": 22710.853
+      },
+      "coldServer": {
+        "requests": 3,
+        "queries": 4,
+        "readRows": 12209796,
+        "readBytes": 1927807318,
+        "maxQueryMemory": 1537744259,
+        "sumQueryMemory": 3072760958,
+        "serverMs": 3147,
+        "cpuMs": 22435.54
+      },
+      "warmQueries": [
+        {
+          "scenario": "counter increase mid-history 60m (7d before end)",
+          "kind": "definition lookup",
+          "ms": 108,
+          "read_rows": 6091916,
+          "read_bytes": 207035632,
+          "memory_usage": 10540814
+        },
+        {
+          "scenario": "counter increase mid-history 60m (7d before end)",
+          "kind": "cumulative (all history)",
+          "ms": 1758,
+          "read_rows": 3057404,
+          "read_bytes": 860412399,
+          "memory_usage": 1562285595
+        },
+        {
+          "scenario": "counter increase mid-history 60m (7d before end)",
+          "kind": "cumulative (all history)",
+          "ms": 1806,
+          "read_rows": 3057404,
+          "read_bytes": 860412399,
+          "memory_usage": 1454224610
+        },
+        {
+          "scenario": "counter increase mid-history 60m (7d before end)",
+          "kind": "view metadata",
+          "ms": 8,
+          "read_rows": 36816,
+          "read_bytes": 640408,
+          "memory_usage": 4585108
+        }
+      ]
+    },
+    "alert-style queryMetric counter 5m": {
+      "appId": "hist",
+      "kind": "query",
+      "input": {
+        "name": "hist.counter",
+        "aggregation": "increase",
+        "start": "2026-11-30T23:55:00.000Z",
+        "end": "2026-12-01T00:00:00.000Z",
+        "groupBy": "none"
+      },
+      "queries": 2,
+      "warm": {
+        "n": 7,
+        "median": 2808.2,
+        "p95": 3122.8,
+        "min": 2478.2,
+        "max": 3122.8
+      },
+      "cold": {
+        "n": 3,
+        "median": 2394.5,
+        "p95": 2466.5,
+        "min": 2174.5,
+        "max": 2466.5
+      },
+      "throughput": {
+        "concurrency": 8,
+        "requests": 24,
+        "requestsPerSecond": 0.52,
+        "latency": {
+          "n": 24,
+          "median": 15234.7,
+          "p95": 16714.1,
+          "min": 9787.7,
+          "max": 16995.7
+        }
+      },
+      "warmServer": {
+        "requests": 7,
+        "queries": 2,
+        "readRows": 12183832,
+        "readBytes": 1927342913,
+        "maxQueryMemory": 2353911985,
+        "sumQueryMemory": 2366139575,
+        "serverMs": 2802,
+        "cpuMs": 20456.129
+      },
+      "coldServer": {
+        "requests": 3,
+        "queries": 2,
+        "readRows": 12183832,
+        "readBytes": 1927344641,
+        "maxQueryMemory": 2283221492,
+        "sumQueryMemory": 2295488546,
+        "serverMs": 2390,
+        "cpuMs": 16396.445
+      },
+      "concServer": {
+        "requests": 24,
+        "queries": 2,
+        "readRows": 12183832,
+        "readBytes": 1927345937,
+        "maxQueryMemory": 2096115714,
+        "sumQueryMemory": 2114834952,
+        "serverMs": 15232,
+        "cpuMs": 33390.592
+      },
+      "warmQueries": [
+        {
+          "scenario": "alert-style queryMetric counter 5m",
+          "kind": "definition lookup",
+          "ms": 131,
+          "read_rows": 6091916,
+          "read_bytes": 207035632,
+          "memory_usage": 10540206
+        },
+        {
+          "scenario": "alert-style queryMetric counter 5m",
+          "kind": "cumulative (all history)",
+          "ms": 2982,
+          "read_rows": 6091916,
+          "read_bytes": 1720307281,
+          "memory_usage": 2186271861
+        }
+      ]
+    },
+    "churn counter increase 60m (40 new series)": {
+      "appId": "hist",
+      "kind": "explorer",
+      "input": {
+        "metricName": "hist.churn",
+        "aggregation": "increase",
+        "groupBy": "service",
+        "time": {
+          "kind": "range",
+          "start": "2026-11-30T23:00:00.000Z",
+          "end": "2026-12-01T00:00:00.000Z"
+        },
+        "bucketCount": 60
+      },
+      "queries": 4,
+      "warm": {
+        "n": 7,
+        "median": 1694.5,
+        "p95": 1851.5,
+        "min": 1525.5,
+        "max": 1851.5
+      },
+      "cold": {
+        "n": 3,
+        "median": 1685.5,
+        "p95": 2198.1,
+        "min": 1601.4,
+        "max": 2198.1
+      },
+      "throughput": null,
+      "warmServer": {
+        "requests": 7,
+        "queries": 4,
+        "readRows": 9120064,
+        "readBytes": 1817763546,
+        "maxQueryMemory": 1622729527,
+        "sumQueryMemory": 3180176016,
+        "serverMs": 3060,
+        "cpuMs": 23606.709
+      },
+      "coldServer": {
+        "requests": 3,
+        "queries": 4,
+        "readRows": 9120064,
+        "readBytes": 1817771754,
+        "maxQueryMemory": 1644183413,
+        "sumQueryMemory": 3209238608,
+        "serverMs": 3154,
+        "cpuMs": 24758.224
+      },
+      "warmQueries": [
+        {
+          "scenario": "churn counter increase 60m (40 new series)",
+          "kind": "definition lookup",
+          "ms": 71,
+          "read_rows": 3036072,
+          "read_bytes": 97139232,
+          "memory_usage": 19220652
+        },
+        {
+          "scenario": "churn counter increase 60m (40 new series)",
+          "kind": "cumulative (all history)",
+          "ms": 1348,
+          "read_rows": 3036072,
+          "read_bytes": 860205621,
+          "memory_usage": 1516619288
+        },
+        {
+          "scenario": "churn counter increase 60m (40 new series)",
+          "kind": "cumulative (all history)",
+          "ms": 1441,
+          "read_rows": 3036072,
+          "read_bytes": 860207349,
+          "memory_usage": 1514062268
+        },
+        {
+          "scenario": "churn counter increase 60m (40 new series)",
+          "kind": "view metadata",
+          "ms": 6,
+          "read_rows": 11848,
+          "read_bytes": 213072,
+          "memory_usage": 4387296
+        }
+      ]
+    },
+    "gappy counter increase 60m (5 series 10d gap)": {
+      "appId": "hist",
+      "kind": "explorer",
+      "input": {
+        "metricName": "hist.gappy",
+        "aggregation": "increase",
+        "groupBy": "service",
+        "time": {
+          "kind": "range",
+          "start": "2026-11-30T23:00:00.000Z",
+          "end": "2026-12-01T00:00:00.000Z"
+        },
+        "bucketCount": 60
+      },
+      "queries": 4,
+      "warm": {
+        "n": 7,
+        "median": 1535.8,
+        "p95": 1678.2,
+        "min": 1468,
+        "max": 1678.2
+      },
+      "cold": {
+        "n": 3,
+        "median": 1551.6,
+        "p95": 1764,
+        "min": 1435.6,
+        "max": 1764
+      },
+      "throughput": null,
+      "warmServer": {
+        "requests": 7,
+        "queries": 4,
+        "readRows": 9313996,
+        "readBytes": 1825517667,
+        "maxQueryMemory": 1529964376,
+        "sumQueryMemory": 2993915040,
+        "serverMs": 2929,
+        "cpuMs": 23392.818
+      },
+      "coldServer": {
+        "requests": 3,
+        "queries": 4,
+        "readRows": 9313996,
+        "readBytes": 1825525011,
+        "maxQueryMemory": 1574792523,
+        "sumQueryMemory": 3132980422,
+        "serverMs": 2844,
+        "cpuMs": 23652.848
+      },
+      "warmQueries": [
+        {
+          "scenario": "gappy counter increase 60m (5 series 10d gap)",
+          "kind": "definition lookup",
+          "ms": 101,
+          "read_rows": 3100891,
+          "read_bytes": 99360141,
+          "memory_usage": 18413943
+        },
+        {
+          "scenario": "gappy counter increase 60m (5 series 10d gap)",
+          "kind": "cumulative (all history)",
+          "ms": 1450,
+          "read_rows": 3100891,
+          "read_bytes": 862978464,
+          "memory_usage": 1529964376
+        },
+        {
+          "scenario": "gappy counter increase 60m (5 series 10d gap)",
+          "kind": "cumulative (all history)",
+          "ms": 1564,
+          "read_rows": 3100891,
+          "read_bytes": 862975872,
+          "memory_usage": 1475182185
+        },
+        {
+          "scenario": "gappy counter increase 60m (5 series 10d gap)",
+          "kind": "view metadata",
+          "ms": 5,
+          "read_rows": 11323,
+          "read_bytes": 203622,
+          "memory_usage": 4387024
+        }
+      ]
+    },
+    "histogram p95 by service 60m (14d history)": {
+      "appId": "hist",
+      "kind": "explorer",
+      "input": {
+        "metricName": "hist.hist",
+        "aggregation": "p95",
+        "groupBy": "service",
+        "time": {
+          "kind": "range",
+          "start": "2026-11-30T23:00:00.000Z",
+          "end": "2026-12-01T00:00:00.000Z"
+        },
+        "bucketCount": 60
+      },
+      "queries": 4,
+      "warm": {
+        "n": 7,
+        "median": 1876.6,
+        "p95": 2171.1,
+        "min": 1719.3,
+        "max": 2171.1
+      },
+      "cold": {
+        "n": 3,
+        "median": 1907.6,
+        "p95": 1931.4,
+        "min": 1788.1,
+        "max": 1931.4
+      },
+      "throughput": {
+        "concurrency": 8,
+        "requests": 24,
+        "requestsPerSecond": 0.54,
+        "latency": {
+          "n": 24,
+          "median": 10476.5,
+          "p95": 14940.6,
+          "min": 9136.9,
+          "max": 15550.6
+        }
+      },
+      "warmServer": {
+        "requests": 7,
+        "queries": 4,
+        "readRows": 9292096,
+        "readBytes": 2102207796,
+        "maxQueryMemory": 2009637030,
+        "sumQueryMemory": 3872734512,
+        "serverMs": 3635,
+        "cpuMs": 28510.71
+      },
+      "coldServer": {
+        "requests": 3,
+        "queries": 4,
+        "readRows": 9292096,
+        "readBytes": 2102211684,
+        "maxQueryMemory": 2077485889,
+        "sumQueryMemory": 3896461002,
+        "serverMs": 3673,
+        "cpuMs": 27589.73
+      },
+      "concServer": {
+        "requests": 24,
+        "queries": 4,
+        "readRows": 9292096,
+        "readBytes": 2102216868,
+        "maxQueryMemory": 1618616492,
+        "sumQueryMemory": 3160392868,
+        "serverMs": 15496,
+        "cpuMs": 30572.98
+      },
+      "warmQueries": [
+        {
+          "scenario": "histogram p95 by service 60m (14d history)",
+          "kind": "definition lookup",
+          "ms": 88,
+          "read_rows": 3093616,
+          "read_bytes": 95968736,
+          "memory_usage": 14154229
+        },
+        {
+          "scenario": "histogram p95 by service 60m (14d history)",
+          "kind": "cumulative (all history)",
+          "ms": 1766,
+          "read_rows": 3093616,
+          "read_bytes": 1003017962,
+          "memory_usage": 1960705727
+        },
+        {
+          "scenario": "histogram p95 by service 60m (14d history)",
+          "kind": "cumulative (all history)",
+          "ms": 1776,
+          "read_rows": 3093616,
+          "read_bytes": 1003018394,
+          "memory_usage": 2009637030
+        },
+        {
+          "scenario": "histogram p95 by service 60m (14d history)",
+          "kind": "view metadata",
+          "ms": 5,
+          "read_rows": 11248,
+          "read_bytes": 202272,
+          "memory_usage": 4386976
+        }
+      ]
+    },
+    "histogram avg 15m (14d history)": {
+      "appId": "hist",
+      "kind": "explorer",
+      "input": {
+        "metricName": "hist.hist",
+        "aggregation": "avg",
+        "groupBy": "none",
+        "time": {
+          "kind": "range",
+          "start": "2026-11-30T23:45:00.000Z",
+          "end": "2026-12-01T00:00:00.000Z"
+        },
+        "bucketCount": 60
+      },
+      "queries": 4,
+      "warm": {
+        "n": 7,
+        "median": 1829.7,
+        "p95": 1965.3,
+        "min": 1644.2,
+        "max": 1965.3
+      },
+      "cold": {
+        "n": 3,
+        "median": 2086.1,
+        "p95": 2090.2,
+        "min": 1929.5,
+        "max": 2090.2
+      },
+      "throughput": null,
+      "warmServer": {
+        "requests": 7,
+        "queries": 4,
+        "readRows": 9283904,
+        "readBytes": 1962952420,
+        "maxQueryMemory": 1803880515,
+        "sumQueryMemory": 3582506497,
+        "serverMs": 3388,
+        "cpuMs": 27005.19
+      },
+      "coldServer": {
+        "requests": 3,
+        "queries": 4,
+        "readRows": 9283904,
+        "readBytes": 1962958036,
+        "maxQueryMemory": 1682139699,
+        "sumQueryMemory": 3341107195,
+        "serverMs": 3866,
+        "cpuMs": 27635.273
+      },
+      "warmQueries": [
+        {
+          "scenario": "histogram avg 15m (14d history)",
+          "kind": "definition lookup",
+          "ms": 78,
+          "read_rows": 3093616,
+          "read_bytes": 95968736,
+          "memory_usage": 12892738
+        },
+        {
+          "scenario": "histogram avg 15m (14d history)",
+          "kind": "cumulative (all history)",
+          "ms": 1556,
+          "read_rows": 3093616,
+          "read_bytes": 933466826,
+          "memory_usage": 1648477262
+        },
+        {
+          "scenario": "histogram avg 15m (14d history)",
+          "kind": "cumulative (all history)",
+          "ms": 1557,
+          "read_rows": 3093616,
+          "read_bytes": 933465530,
+          "memory_usage": 1757396520
+        },
+        {
+          "scenario": "histogram avg 15m (14d history)",
+          "kind": "view metadata",
+          "ms": 7,
+          "read_rows": 3056,
+          "read_bytes": 51760,
+          "memory_usage": 4386432
+        }
+      ]
+    },
+    "high-cardinality counter 15m (6000 series, 2d)": {
+      "appId": "hist",
+      "kind": "explorer",
+      "input": {
+        "metricName": "hist.card",
+        "aggregation": "rate_per_sec",
+        "groupBy": "none",
+        "time": {
+          "kind": "range",
+          "start": "2026-11-30T23:45:00.000Z",
+          "end": "2026-12-01T00:00:00.000Z"
+        },
+        "bucketCount": 60
+      },
+      "queries": 4,
+      "warm": {
+        "n": 7,
+        "median": 7916.5,
+        "p95": 10354.9,
+        "min": 5610.7,
+        "max": 10354.9
+      },
+      "cold": {
+        "n": 3,
+        "median": 6378.4,
+        "p95": 6905.7,
+        "min": 6178.7,
+        "max": 6905.7
+      },
+      "throughput": null,
+      "warmServer": {
+        "requests": 7,
+        "queries": 4,
+        "readRows": 10384348,
+        "readBytes": 2089215096,
+        "maxQueryMemory": 1746591803,
+        "sumQueryMemory": 3487726529,
+        "serverMs": 15602,
+        "cpuMs": 108694.874
+      },
+      "coldServer": {
+        "requests": 3,
+        "queries": 4,
+        "readRows": 10393116,
+        "readBytes": 2089369464,
+        "maxQueryMemory": 1809989745,
+        "sumQueryMemory": 3625678506,
+        "serverMs": 12630,
+        "cpuMs": 102486.844
+      },
+      "warmQueries": [
+        {
+          "scenario": "high-cardinality counter 15m (6000 series, 2d)",
+          "kind": "definition lookup",
+          "ms": 93,
+          "read_rows": 3456096,
+          "read_bytes": 107138400,
+          "memory_usage": 11890229
+        },
+        {
+          "scenario": "high-cardinality counter 15m (6000 series, 2d)",
+          "kind": "cumulative (all history)",
+          "ms": 5487,
+          "read_rows": 3456672,
+          "read_bytes": 990904272,
+          "memory_usage": 1779644651
+        },
+        {
+          "scenario": "high-cardinality counter 15m (6000 series, 2d)",
+          "kind": "cumulative (all history)",
+          "ms": 5504,
+          "read_rows": 3456672,
+          "read_bytes": 990904272,
+          "memory_usage": 1788706273
+        },
+        {
+          "scenario": "high-cardinality counter 15m (6000 series, 2d)",
+          "kind": "view metadata",
+          "ms": 7,
+          "read_rows": 14908,
+          "read_bytes": 268152,
+          "memory_usage": 4386672
+        }
+      ]
+    },
+    "control gauge avg by service 60m": {
+      "appId": "hist",
+      "kind": "explorer",
+      "input": {
+        "metricName": "hist.gauge",
+        "aggregation": "avg",
+        "groupBy": "service",
+        "time": {
+          "kind": "range",
+          "start": "2026-11-30T23:00:00.000Z",
+          "end": "2026-12-01T00:00:00.000Z"
+        },
+        "bucketCount": 60
+      },
+      "queries": 4,
+      "warm": {
+        "n": 7,
+        "median": 300.7,
+        "p95": 342.1,
+        "min": 217.2,
+        "max": 342.1
+      },
+      "cold": {
+        "n": 3,
+        "median": 378.4,
+        "p95": 465.5,
+        "min": 313.1,
+        "max": 465.5
+      },
+      "throughput": {
+        "concurrency": 8,
+        "requests": 24,
+        "requestsPerSecond": 7.21,
+        "latency": {
+          "n": 24,
+          "median": 995.7,
+          "p95": 1170.3,
+          "min": 735.7,
+          "max": 1194
+        }
+      },
+      "warmServer": {
+        "requests": 7,
+        "queries": 4,
+        "readRows": 6155128,
+        "readBytes": 196759376,
+        "maxQueryMemory": 13185876,
+        "sumQueryMemory": 26661315,
+        "serverMs": 304,
+        "cpuMs": 1870.294
+      },
+      "coldServer": {
+        "requests": 3,
+        "queries": 4,
+        "readRows": 6155128,
+        "readBytes": 196761536,
+        "maxQueryMemory": 13225596,
+        "sumQueryMemory": 26702183,
+        "serverMs": 389,
+        "cpuMs": 1821.879
+      },
+      "concServer": {
+        "requests": 24,
+        "queries": 4,
+        "readRows": 6155128,
+        "readBytes": 196761536,
+        "maxQueryMemory": 11710380,
+        "sumQueryMemory": 25181835,
+        "serverMs": 977,
+        "cpuMs": 1768.521
+      },
+      "warmQueries": [
+        {
+          "scenario": "control gauge avg by service 60m",
+          "kind": "definition lookup",
+          "ms": 259,
+          "read_rows": 6087784,
+          "read_bytes": 194806976,
+          "memory_usage": 13186532
+        },
+        {
+          "scenario": "control gauge avg by service 60m",
+          "kind": "other",
+          "ms": 19,
+          "read_rows": 22448,
+          "read_bytes": 763040,
+          "memory_usage": 4435571
+        },
+        {
+          "scenario": "control gauge avg by service 60m",
+          "kind": "other",
+          "ms": 22,
+          "read_rows": 22448,
+          "read_bytes": 785488,
+          "memory_usage": 4653372
+        },
+        {
+          "scenario": "control gauge avg by service 60m",
+          "kind": "view metadata",
+          "ms": 14,
+          "read_rows": 22448,
+          "read_bytes": 403872,
+          "memory_usage": 4387104
+        }
+      ]
+    },
+    "control counter total 60m": {
+      "appId": "hist",
+      "kind": "explorer",
+      "input": {
+        "metricName": "hist.counter",
+        "aggregation": "total",
+        "groupBy": "service",
+        "time": {
+          "kind": "range",
+          "start": "2026-11-30T23:00:00.000Z",
+          "end": "2026-12-01T00:00:00.000Z"
+        },
+        "bucketCount": 60
+      },
+      "queries": 4,
+      "warm": {
+        "n": 7,
+        "median": 298.5,
+        "p95": 333.3,
+        "min": 254.7,
+        "max": 333.3
+      },
+      "cold": {
+        "n": 3,
+        "median": 483.8,
+        "p95": 515.1,
+        "min": 476.5,
+        "max": 515.1
+      },
+      "throughput": null,
+      "warmServer": {
+        "requests": 7,
+        "queries": 4,
+        "readRows": 6159260,
+        "readBytes": 220144520,
+        "maxQueryMemory": 20604798,
+        "sumQueryMemory": 44674506,
+        "serverMs": 325,
+        "cpuMs": 1565.474
+      },
+      "coldServer": {
+        "requests": 3,
+        "queries": 4,
+        "readRows": 6159260,
+        "readBytes": 220145816,
+        "maxQueryMemory": 17467880,
+        "sumQueryMemory": 39103044,
+        "serverMs": 519,
+        "cpuMs": 2353.729
+      },
+      "warmQueries": [
+        {
+          "scenario": "control counter total 60m",
+          "kind": "definition lookup",
+          "ms": 241,
+          "read_rows": 6091916,
+          "read_bytes": 207036064,
+          "memory_usage": 12226182
+        },
+        {
+          "scenario": "control counter total 60m",
+          "kind": "other",
+          "ms": 44,
+          "read_rows": 22448,
+          "read_bytes": 6352292,
+          "memory_usage": 9123078
+        },
+        {
+          "scenario": "control counter total 60m",
+          "kind": "other",
+          "ms": 69,
+          "read_rows": 22448,
+          "read_bytes": 6352292,
+          "memory_usage": 20627078
+        },
+        {
+          "scenario": "control counter total 60m",
+          "kind": "view metadata",
+          "ms": 9,
+          "read_rows": 22448,
+          "read_bytes": 403872,
+          "memory_usage": 4386672
+        }
+      ]
+    }
+  }
+}

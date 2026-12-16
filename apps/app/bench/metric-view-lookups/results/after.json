@@ -1,0 +1,400 @@
+{
+  "label": "after",
+  "clickhouse": "26.10.4.207",
+  "node": "v22.23.2",
+  "warmup": 5,
+  "samples": 30,
+  "benchRowsPerMetric": 345600,
+  "scenarios": {
+    "fixture gauge avg by service": {
+      "appId": "test",
+      "success": true,
+      "queries": 4,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 16.248,
+        "median": 16.243,
+        "p95": 17.977,
+        "min": 14.835,
+        "max": 18.809,
+        "stddev": 0.941
+      }
+    },
+    "fixture gauge current": {
+      "appId": "test",
+      "success": true,
+      "queries": 4,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 18.539,
+        "median": 18.132,
+        "p95": 21.228,
+        "min": 16.757,
+        "max": 22.702,
+        "stddev": 1.385
+      }
+    },
+    "fixture cumulative counter rate_per_min": {
+      "appId": "test",
+      "success": true,
+      "queries": 4,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 22.569,
+        "median": 21.789,
+        "p95": 28.577,
+        "min": 19.98,
+        "max": 29.388,
+        "stddev": 2.287
+      }
+    },
+    "fixture cumulative counter total": {
+      "appId": "test",
+      "success": true,
+      "queries": 4,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 19.142,
+        "median": 18.851,
+        "p95": 23.535,
+        "min": 17.291,
+        "max": 24.122,
+        "stddev": 1.658
+      }
+    },
+    "fixture delta counter increase": {
+      "appId": "test",
+      "success": true,
+      "queries": 4,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 22.113,
+        "median": 21.752,
+        "p95": 27.763,
+        "min": 20.264,
+        "max": 28.631,
+        "stddev": 1.793
+      }
+    },
+    "fixture delta histogram p95": {
+      "appId": "test",
+      "success": true,
+      "queries": 4,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 23.885,
+        "median": 23.646,
+        "p95": 26.483,
+        "min": 21.569,
+        "max": 28.624,
+        "stddev": 1.424
+      }
+    },
+    "fixture cumulative histogram avg": {
+      "appId": "test",
+      "success": true,
+      "queries": 4,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 24.202,
+        "median": 24.118,
+        "p95": 27.95,
+        "min": 20.846,
+        "max": 28.143,
+        "stddev": 1.717
+      }
+    },
+    "fixture container gauge with entityKinds": {
+      "appId": "test",
+      "success": true,
+      "queries": 4,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 16.603,
+        "median": 16.182,
+        "p95": 21.319,
+        "min": 14.94,
+        "max": 21.486,
+        "stddev": 1.735
+      }
+    },
+    "fixture derived $request.count total": {
+      "appId": "test",
+      "success": true,
+      "queries": 3,
+      "definitionLookups": 0,
+      "ms": {
+        "n": 30,
+        "mean": 10.025,
+        "median": 9.795,
+        "p95": 12.338,
+        "min": 8.86,
+        "max": 13.781,
+        "stddev": 0.99
+      }
+    },
+    "fixture derived $request.duration p95": {
+      "appId": "test",
+      "success": true,
+      "queries": 3,
+      "definitionLookups": 0,
+      "ms": {
+        "n": 30,
+        "mean": 9.678,
+        "median": 9.652,
+        "p95": 10.369,
+        "min": 8.485,
+        "max": 11.455,
+        "stddev": 0.546
+      }
+    },
+    "fixture derived $request.error_rate avg": {
+      "appId": "test",
+      "success": true,
+      "queries": 3,
+      "definitionLookups": 0,
+      "ms": {
+        "n": 30,
+        "mean": 9.755,
+        "median": 9.76,
+        "p95": 11.779,
+        "min": 8.638,
+        "max": 12.082,
+        "stddev": 0.775
+      }
+    },
+    "fixture service filter": {
+      "appId": "test",
+      "success": true,
+      "queries": 4,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 16.851,
+        "median": 16.354,
+        "p95": 19.96,
+        "min": 14.531,
+        "max": 24.229,
+        "stddev": 1.827
+      }
+    },
+    "invalid aggregation (gauge increase)": {
+      "appId": "test",
+      "success": false,
+      "queries": 1,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 5.135,
+        "median": 4.968,
+        "p95": 5.485,
+        "min": 4.405,
+        "max": 8.574,
+        "stddev": 0.695
+      }
+    },
+    "invalid aggregation (derived)": {
+      "appId": "test",
+      "success": false,
+      "queries": 0,
+      "definitionLookups": 0,
+      "ms": {
+        "n": 30,
+        "mean": 0.206,
+        "median": 0.193,
+        "p95": 0.32,
+        "min": 0.151,
+        "max": 0.415,
+        "stddev": 0.052
+      }
+    },
+    "missing metric": {
+      "appId": "test",
+      "success": false,
+      "queries": 1,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 5.037,
+        "median": 4.805,
+        "p95": 6.509,
+        "min": 3.666,
+        "max": 7.751,
+        "stddev": 0.836
+      }
+    },
+    "unknown $-prefixed metric": {
+      "appId": "test",
+      "success": false,
+      "queries": 0,
+      "definitionLookups": 0,
+      "ms": {
+        "n": 30,
+        "mean": 0.159,
+        "median": 0.149,
+        "p95": 0.236,
+        "min": 0.116,
+        "max": 0.29,
+        "stddev": 0.037
+      }
+    },
+    "conflicting definition": {
+      "appId": "test",
+      "success": false,
+      "queries": 1,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 4.852,
+        "median": 4.731,
+        "p95": 5.687,
+        "min": 3.288,
+        "max": 7.891,
+        "stddev": 0.734
+      }
+    },
+    "empty result (defined, no rows in window)": {
+      "appId": "test",
+      "success": true,
+      "queries": 4,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 15.328,
+        "median": 15.238,
+        "p95": 16.972,
+        "min": 14.059,
+        "max": 17.741,
+        "stddev": 0.856
+      }
+    },
+    "empty result (service filter excludes all)": {
+      "appId": "test",
+      "success": true,
+      "queries": 4,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 14.225,
+        "median": 13.952,
+        "p95": 16.266,
+        "min": 12.618,
+        "max": 20.124,
+        "stddev": 1.355
+      }
+    },
+    "app isolation: other app sees own value": {
+      "appId": "other",
+      "success": true,
+      "queries": 4,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 15.821,
+        "median": 15.777,
+        "p95": 17.6,
+        "min": 14.313,
+        "max": 19.395,
+        "stddev": 0.996
+      }
+    },
+    "app isolation: metric only in other app": {
+      "appId": "test",
+      "success": false,
+      "queries": 1,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 5.272,
+        "median": 5.215,
+        "p95": 6.372,
+        "min": 4.49,
+        "max": 7.379,
+        "stddev": 0.61
+      }
+    },
+    "app isolation: derived in other app": {
+      "appId": "other",
+      "success": true,
+      "queries": 3,
+      "definitionLookups": 0,
+      "ms": {
+        "n": 30,
+        "mean": 8.942,
+        "median": 8.853,
+        "p95": 10.672,
+        "min": 7.951,
+        "max": 11.062,
+        "stddev": 0.705
+      }
+    },
+    "bench gauge avg by service (1h of 2d)": {
+      "appId": "bench",
+      "success": true,
+      "queries": 4,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 46.795,
+        "median": 46.549,
+        "p95": 50.294,
+        "min": 30.693,
+        "max": 52.249,
+        "stddev": 3.569
+      }
+    },
+    "bench counter rate_per_min (1h of 2d)": {
+      "appId": "bench",
+      "success": true,
+      "queries": 4,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 138.35,
+        "median": 137.421,
+        "p95": 153.857,
+        "min": 116.699,
+        "max": 172.388,
+        "stddev": 9.599
+      }
+    },
+    "bench histogram p95 (1h of 2d)": {
+      "appId": "bench",
+      "success": true,
+      "queries": 4,
+      "definitionLookups": 1,
+      "ms": {
+        "n": 30,
+        "mean": 171.34,
+        "median": 170.768,
+        "p95": 187.726,
+        "min": 143.925,
+        "max": 196.373,
+        "stddev": 10.422
+      }
+    },
+    "bench derived $request.duration p95 (1h of 2d)": {
+      "appId": "bench",
+      "success": true,
+      "queries": 3,
+      "definitionLookups": 0,
+      "ms": {
+        "n": 30,
+        "mean": 11.365,
+        "median": 11.38,
+        "p95": 12.925,
+        "min": 9.429,
+        "max": 13.377,
+        "stddev": 0.886
+      }
+    }
+  }
+}

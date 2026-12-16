@@ -1,3 +1,4 @@
+import { getClickHouseClient } from "@repo/clickhouse";
 import { MetricsService } from "$lib/server/services/metrics";
 import { queryMetric } from "$lib/server/services/metrics/metric-query";
 import {
@@ -330,4 +331,373 @@ test("service, environment, and resource attributes are discoverable and filter 
     },
   });
   expect(requests[0]?.value).toBe(4);
+});
+
+test("cumulative series use their previous point even when it is days before the window", async () => {
+  const point = (
+    series: string,
+    time: string,
+    extra: Record<string, unknown>,
+  ) => ({
+    app_id: "test",
+    received_at: "2026-11-19 00:00:00",
+    expires_at: "2036-01-01 00:00:00",
+    metric_unit: "1",
+    service_name: "checkout",
+    deployment_environment: "production",
+    scope_name: "test",
+    resource_attributes: { instance: "one" },
+    attributes: { series },
+    flags: 0,
+    aggregation_temporality: "cumulative",
+    start_time: "2026-11-01 00:00:00",
+    time,
+    ...extra,
+  });
+  const counter = {
+    metric_name: "history.count",
+    metric_type: "sum",
+    is_monotonic: true,
+  };
+  const histogram = {
+    metric_name: "history.hist",
+    metric_type: "histogram",
+    histogram_explicit_bounds: [100, 200],
+  };
+  await client.insert({
+    table: "metrics_raw",
+    format: "JSONEachRow",
+    values: [
+      // Previous point nine days earlier: 70 - 50.
+      point("old", "2026-11-10 00:00:00", { ...counter, value_double: 50 }),
+      point("old", "2026-11-19 00:01:00", { ...counter, value_double: 70 }),
+      // Reset after a long gap counts the new value.
+      point("reset", "2026-11-10 00:00:00", { ...counter, value_double: 100 }),
+      point("reset", "2026-11-19 00:03:00", { ...counter, value_double: 30 }),
+      // First windowed point is delta.
+      point("delta", "2026-11-10 00:00:00", { ...counter, value_double: 10 }),
+      point("delta", "2026-11-19 00:02:00", {
+        ...counter,
+        value_double: 3,
+        aggregation_temporality: "delta",
+      }),
+      // Started inside the window; an old point with the same start_time still counts: 45 - 40.
+      ...[
+        ["2026-11-10 00:00:00", 40],
+        ["2026-11-19 00:02:00", 45],
+      ].map(([time, value]) =>
+        point("restarted", time as string, {
+          ...counter,
+          service_name: "restarted",
+          start_time: "2026-11-19 00:00:30",
+          value_double: value,
+        }),
+      ),
+      point("old", "2026-11-10 00:00:00", {
+        ...histogram,
+        histogram_count: 4,
+        histogram_sum: 400,
+        histogram_bucket_counts: [1, 2, 1],
+      }),
+      point("old", "2026-11-19 00:02:00", {
+        ...histogram,
+        histogram_count: 8,
+        histogram_sum: 800,
+        histogram_bucket_counts: [2, 4, 2],
+      }),
+    ],
+  });
+  const rows = await queryMetric(client, {
+    ...request,
+    name: "history.count",
+    aggregation: "increase",
+    groupBy: "service",
+  });
+  expect(
+    Object.fromEntries(rows.map((row) => [row.group_key, row.value])),
+  ).toEqual({ checkout: 53, restarted: 5 });
+  expect(await value("history.hist", "count")).toBe(4);
+  expect(await value("history.hist", "avg")).toBe(100);
+
+  const range = {
+    kind: "range" as const,
+    start: start.toISOString(),
+    end: end.toISOString(),
+  };
+  const counterView = await service.getMetricsExplorer(
+    {
+      time: range,
+      metricName: "history.count",
+      aggregation: "rate_per_min",
+      groupBy: "service",
+      bucketCount: 10,
+    },
+    { appId: "test" },
+  );
+  expect(counterView.success).toBe(true);
+  if (!counterView.success) throw new Error(counterView.error);
+  expect(counterView.data.catalog[0]?.lastValue).toBeCloseTo(58 / 5);
+  expect(counterView.data.series.map((item) => item.name).sort()).toEqual([
+    "checkout",
+    "restarted",
+  ]);
+
+  const histView = await service.getMetricsExplorer(
+    {
+      time: range,
+      metricName: "history.hist",
+      aggregation: "p50",
+      groupBy: "service",
+      bucketCount: 10,
+    },
+    { appId: "test" },
+  );
+  expect(histView.success).toBe(true);
+  if (!histView.success) throw new Error(histView.error);
+  expect(histView.data.catalog[0]?.lastValue).toBe(150);
+
+  const emptyView = await service.getMetricsExplorer(
+    {
+      time: {
+        kind: "range",
+        start: "2026-11-15T00:00:00.000Z",
+        end: "2026-11-15T01:00:00.000Z",
+      },
+      metricName: "history.count",
+      aggregation: "increase",
+      groupBy: "service",
+      bucketCount: 10,
+    },
+    { appId: "test" },
+  );
+  expect(emptyView.success).toBe(true);
+  if (!emptyView.success) throw new Error(emptyView.error);
+  expect(emptyView.data.catalog[0]?.lastValue).toBeNull();
+  expect(emptyView.data.series).toEqual([]);
+
+  const emptyHistCount = await service.getMetricsExplorer(
+    {
+      time: {
+        kind: "range",
+        start: "2026-11-15T00:00:00.000Z",
+        end: "2026-11-15T01:00:00.000Z",
+      },
+      metricName: "history.hist",
+      aggregation: "count",
+      groupBy: "service",
+      bucketCount: 10,
+    },
+    { appId: "test" },
+  );
+  expect(emptyHistCount.success).toBe(true);
+  if (!emptyHistCount.success) throw new Error(emptyHistCount.error);
+  expect(emptyHistCount.data.catalog[0]?.lastValue).toBeNull();
+  expect(emptyHistCount.data.series).toEqual([]);
+
+  const currentGauge = await service.getMetricsExplorer(
+    {
+      time: range,
+      metricName: "queue.depth",
+      aggregation: "current",
+      groupBy: "service",
+      bucketCount: 10,
+    },
+    { appId: "test" },
+  );
+  expect(currentGauge.success).toBe(true);
+  if (!currentGauge.success) throw new Error(currentGauge.error);
+  expect(currentGauge.data.catalog[0]?.lastValue).toBe(40);
+
+  const totalCounter = await service.getMetricsExplorer(
+    {
+      time: range,
+      metricName: "payment.count",
+      aggregation: "total",
+      groupBy: "service",
+      bucketCount: 10,
+    },
+    { appId: "test" },
+  );
+  expect(totalCounter.success).toBe(true);
+  if (!totalCounter.success) throw new Error(totalCounter.error);
+  expect(totalCounter.data.catalog[0]?.lastValue).toBe(15);
+
+  // Cross-bucket histogram boundary conflict must still fail via shared summary.
+  await client.insert({
+    table: "metrics_raw",
+    format: "JSONEachRow",
+    values: [
+      point("b1", "2026-11-19 00:01:00", {
+        metric_name: "bounds.conflict",
+        metric_type: "histogram",
+        aggregation_temporality: "delta",
+        histogram_count: 2,
+        histogram_sum: 200,
+        histogram_bucket_counts: [1, 1, 0],
+        histogram_explicit_bounds: [100, 200],
+      }),
+      point("b2", "2026-11-19 00:04:00", {
+        service_name: "worker",
+        metric_name: "bounds.conflict",
+        metric_type: "histogram",
+        aggregation_temporality: "delta",
+        histogram_count: 2,
+        histogram_sum: 200,
+        histogram_bucket_counts: [1, 1, 0, 0],
+        histogram_explicit_bounds: [50, 100, 200],
+      }),
+    ],
+  });
+  const boundsConflict = await service.getMetricsExplorer(
+    {
+      time: range,
+      metricName: "bounds.conflict",
+      aggregation: "p95",
+      groupBy: "service",
+      bucketCount: 10,
+    },
+    { appId: "test" },
+  );
+  expect(boundsConflict.success).toBe(false);
+
+  // Shared GROUPING SETS queries must override force_grouping_standard_compatibility=0 profiles.
+  const invertedClient = getClickHouseClient({
+    url: container.getConnectionUrl(),
+    clickhouse_settings: { force_grouping_standard_compatibility: 0 },
+  });
+  try {
+    const invertedService = new MetricsService(
+      invertedClient,
+      createTestLogger() as never,
+    );
+    const invertedCounter = await invertedService.getMetricsExplorer(
+      {
+        time: range,
+        metricName: "history.count",
+        aggregation: "rate_per_min",
+        groupBy: "service",
+        bucketCount: 10,
+      },
+      { appId: "test" },
+    );
+    expect(invertedCounter.success).toBe(true);
+    if (!invertedCounter.success) throw new Error(invertedCounter.error);
+    expect(invertedCounter.data.catalog[0]?.lastValue).toBeCloseTo(58 / 5);
+    expect(invertedCounter.data.series.map((item) => item.name).sort()).toEqual(
+      ["checkout", "restarted"],
+    );
+
+    const invertedHist = await invertedService.getMetricsExplorer(
+      {
+        time: range,
+        metricName: "history.hist",
+        aggregation: "p50",
+        groupBy: "service",
+        bucketCount: 10,
+      },
+      { appId: "test" },
+    );
+    expect(invertedHist.success).toBe(true);
+    if (!invertedHist.success) throw new Error(invertedHist.error);
+    expect(invertedHist.data.catalog[0]?.lastValue).toBe(150);
+
+    const invertedGauge = await invertedService.getMetricsExplorer(
+      {
+        time: range,
+        metricName: "queue.depth",
+        aggregation: "avg",
+        groupBy: "service",
+        bucketCount: 10,
+      },
+      { appId: "test" },
+    );
+    expect(invertedGauge.success).toBe(true);
+    if (!invertedGauge.success) throw new Error(invertedGauge.error);
+    expect(invertedGauge.data.catalog[0]?.lastValue).toBe(30);
+  } finally {
+    await invertedClient.close();
+  }
+});
+
+test("metric definitions reflect retained rows and stay isolated after deletion", async () => {
+  const point = {
+    metric_name: "definition.retention",
+    metric_type: "gauge",
+    metric_unit: "1",
+    service_name: "checkout",
+    time: "2026-11-19 00:01:00",
+    start_time: "2026-11-19 00:00:00",
+    received_at: "2026-11-19 00:01:00",
+    expires_at: "2036-01-01 00:00:00",
+    value_double: 42,
+  };
+  const lookup = (appId = "definition-test") =>
+    service.getMetricsExplorer(
+      {
+        metricName: point.metric_name,
+        aggregation: "avg",
+        time: {
+          kind: "range",
+          start: start.toISOString(),
+          end: end.toISOString(),
+        },
+      },
+      { appId },
+    );
+  await client.command({ query: "SYSTEM STOP MERGES metrics_raw" });
+  try {
+    await client.insert({
+      table: "metrics_raw",
+      format: "JSONEachRow",
+      values: [
+        { ...point, app_id: "definition-test" },
+        {
+          ...point,
+          app_id: "definition-other",
+          metric_unit: "ms",
+          value_double: 999,
+        },
+        {
+          ...point,
+          app_id: "definition-test",
+          metric_unit: "ms",
+          expires_at: "2020-01-01 00:00:00",
+        },
+      ],
+    });
+    // Conflicts count until the raw rows are physically expired.
+    expect((await lookup()).success).toBe(false);
+    expect((await lookup("definition-other")).success).toBe(true);
+  } finally {
+    await client.command({ query: "SYSTEM START MERGES metrics_raw" });
+  }
+  await client.command({
+    query:
+      "ALTER TABLE metrics_raw MATERIALIZE TTL SETTINGS mutations_sync = 1",
+  });
+  const retained = await lookup();
+  expect(retained.success).toBe(true);
+  if (!retained.success) throw new Error(retained.error);
+  expect(retained.data.catalog[0]?.lastValue).toBe(42);
+
+  await client.insert({
+    table: "metrics_raw",
+    format: "JSONEachRow",
+    values: [{ ...point, app_id: "definition-test", metric_unit: "bytes" }],
+  });
+  expect((await lookup()).success).toBe(false);
+  await client.command({
+    query:
+      "ALTER TABLE metrics_raw DELETE WHERE app_id = 'definition-test' AND metric_unit = 'bytes' SETTINGS mutations_sync = 1",
+  });
+  expect((await lookup()).success).toBe(true);
+  await client.command({
+    query:
+      "ALTER TABLE metrics_raw DELETE WHERE app_id = 'definition-test' SETTINGS mutations_sync = 1",
+  });
+  expect((await lookup()).success).toBe(false);
+  const other = await lookup("definition-other");
+  expect(other.success).toBe(true);
+  if (!other.success) throw new Error(other.error);
+  expect(other.data.catalog[0]?.lastValue).toBe(999);
 });

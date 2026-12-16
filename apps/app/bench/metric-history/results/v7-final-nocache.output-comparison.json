@@ -1,0 +1,8 @@
+{
+  "against": "before-rerun",
+  "fixturesAgainst": "before-fx",
+  "scenarios": 751,
+  "mismatched": [],
+  "missing": [],
+  "unstable": []
+}

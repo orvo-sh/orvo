@@ -1,7 +1,7 @@
 import type { ClickHouse } from "@repo/clickhouse";
 import { derivedMetrics } from "$lib/metric-definitions";
 import {
-  queryMetric,
+  queryMetricWithSummary,
   metricScopeClauses,
   readMetricDefinition,
 } from "./metric-query";
@@ -41,14 +41,11 @@ const getMetricView = async (
     end: endAtUtc,
     scope,
   };
-  const [rows, summaryRows] = await Promise.all([
-    queryMetric(clickhouse, {
-      ...request,
-      bucketCount: input.bucketCount,
-      groupBy: input.groupBy,
-    }),
-    queryMetric(clickhouse, { ...request, bucketCount: 1, groupBy: "none" }),
-  ]);
+  const { rows, summary } = await queryMetricWithSummary(
+    clickhouse,
+    { ...request, bucketCount: input.bucketCount, groupBy: input.groupBy },
+    definition,
+  );
   const trace = derivedMetrics.some(
     (metric) => metric.name === definition.name,
   );
@@ -95,7 +92,7 @@ const getMetricView = async (
       services: services.length,
       containers: 0,
       lastSeen: lastSeenUtc,
-      lastValue: summaryRows[0]?.value ?? null,
+      lastValue: summary,
     },
   ];
   return {
