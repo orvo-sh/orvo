@@ -14,6 +14,7 @@ import { HeartbeatWorker } from "./heartbeat-worker";
 import { NotificationDeliveryWorker } from "./notification-delivery-worker";
 import { ThresholdAlertWorker } from "./threshold-alert-worker";
 import { SlackScoutWorker, type SlackScoutJob } from "./slack-scout-worker";
+import { startWithRetry } from "./start-with-retry";
 import { WorkerManager } from "./worker-manager";
 
 const globalWorkers = globalThis as typeof globalThis & {
@@ -35,12 +36,37 @@ const ensureWorkersStarted = (logger: Logger) => {
 
 const startCloudWorkers = async (logger: Logger) => {
   const workerLogger = logger.child("WorkerRuntime");
+  const container = createWorkerContainer(workerLogger);
+
+  await startWithRetry({
+    start: () => startWorkerManager(workerLogger, container),
+    onRetry: async ({ attempt, delayMs, error }) => {
+      workerLogger.error(
+        `WorkerRuntime: worker startup failed (attempt ${attempt}), retrying in ${delayMs / 1_000}s`,
+        error as Error,
+      );
+    },
+  });
+
+  if (container.billingService) {
+    void container.billingService.reconcileSubscriptions().catch((error) => {
+      workerLogger.error(
+        "WorkerRuntime: initial billing reconciliation failed",
+        error as Error,
+      );
+    });
+  }
+};
+
+const startWorkerManager = async (
+  workerLogger: Logger,
+  container: ReturnType<typeof createWorkerContainer>,
+) => {
+  // A fresh pg-boss per attempt: a failed start leaves the old instance unusable.
   const boss = new PgBoss({
     connectionString: env.POSTGRES_URL,
     migrate: true,
   });
-  globalWorkers.__orvoBoss = boss;
-  const container = createWorkerContainer(workerLogger);
   const manager = new WorkerManager(boss, workerLogger, [
     ...(container.billingService
       ? [
@@ -70,21 +96,23 @@ const startCloudWorkers = async (logger: Logger) => {
     new SlackScoutWorker(workerLogger, container.slackIntegrationService),
   ]);
 
-  await context.with(suppressTracing(context.active()), async () => {
-    await manager.start();
-  });
-  if (container.billingService) {
-    void container.billingService.reconcileSubscriptions().catch((error) => {
-      workerLogger.error(
-        "WorkerRuntime: initial billing reconciliation failed",
-        error as Error,
-      );
+  try {
+    await context.with(suppressTracing(context.active()), async () => {
+      await manager.start();
     });
+  } catch (error) {
+    await boss.stop({ graceful: false }).catch(() => {});
+    throw error;
   }
+  globalWorkers.__orvoBoss = boss;
 };
 
 const enqueueSlackScoutRun = async (job: SlackScoutJob) => {
-  await globalWorkers.__orvoWorkerManagerStartPromise;
+  // Wait briefly for a startup in progress, but never hang a webhook while it retries.
+  await Promise.race([
+    globalWorkers.__orvoWorkerManagerStartPromise,
+    new Promise((resolve) => setTimeout(resolve, 2_000)),
+  ]);
   const boss = globalWorkers.__orvoBoss;
   if (!boss) throw new Error("Slack Scout worker is not ready.");
   const singletonKey =
