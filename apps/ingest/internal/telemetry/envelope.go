@@ -12,7 +12,9 @@ import (
 	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/models"
 )
 
-const Version = 1
+// Version 2 adds lossless non-finite metric doubles. Readers retain v1 support
+// while old producers and pending deliveries drain.
+const Version = 2
 
 // Leave room for NATS headers under the server's 16 MiB max_payload.
 const MaxEnvelopeBytes = 15 * 1024 * 1024
@@ -41,7 +43,7 @@ type Publisher interface {
 }
 
 func (e Envelope) Validate() error {
-	if e.Version != Version || e.ID == "" || e.AppID == "" || e.ReceivedAt.IsZero() || e.AcceptedBytes < 0 {
+	if (e.Version != 1 && e.Version != Version) || e.ID == "" || e.AppID == "" || e.ReceivedAt.IsZero() || e.AcceptedBytes < 0 {
 		return errors.New("invalid telemetry envelope metadata")
 	}
 	count := 0

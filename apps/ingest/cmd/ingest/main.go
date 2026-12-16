@@ -10,7 +10,7 @@ import (
 )
 
 func main() {
-	if ingestruntime.Healthcheck("4318") {
+	if ingestruntime.Healthcheck("ingest") {
 		return
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

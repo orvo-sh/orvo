@@ -22,6 +22,7 @@ type Config struct {
 	Queue            telemetry.QueueConfig
 	PolicyCacheTTL   time.Duration
 	PostgresURL      string
+	PostgresMaxConns int32
 	Environment      string
 	BuildSHA         string
 	OTELEndpoint     string
@@ -37,6 +38,7 @@ func ConfigFromEnv() Config {
 		Queue:            queueConfigFromEnv(),
 		PolicyCacheTTL:   env.GetDuration("INGEST_POLICY_CACHE_TTL", 5*time.Second),
 		PostgresURL:      env.MustString("POSTGRES_URL"),
+		PostgresMaxConns: postgresMaxConnsFromEnv(),
 		Environment:      env.GetString("ENVIRONMENT", "development"),
 		BuildSHA:         env.GetString("ORVO_BUILD_SHA", ""),
 		OTELEndpoint:     env.GetString("OTEL_ENDPOINT", ""),
@@ -66,17 +68,22 @@ func Run(ctx context.Context, config Config) error {
 	}
 	defer shutdownOTEL(context.Background())
 
-	postgresClient, err := postgres.New(ctx, config.PostgresURL)
+	startup, startupDone := context.WithTimeout(ctx, 15*time.Second)
+	defer startupDone()
+	postgresClient, err := postgres.New(startup, postgres.Config{URL: config.PostgresURL, MaxConns: config.PostgresMaxConns})
 	if err != nil {
 		return fmt.Errorf("ingest runtime: initialize postgres: %w", err)
 	}
 	defer postgresClient.Close()
 
-	queue, err := telemetry.Connect(ctx, config.Queue)
+	queue, err := telemetry.Connect(startup, config.Queue)
 	if err != nil {
 		return err
 	}
 	defer queue.Close()
+	if err := queue.CheckDependencies(startup); err != nil {
+		return err
+	}
 
 	backgroundManager := background.New(appLogger)
 	authService := authservice.New(postgresClient, appLogger, backgroundManager, config.PolicyCacheTTL)
