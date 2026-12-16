@@ -1,5 +1,5 @@
 import type { DB } from "@repo/db";
-import { migrate as postgresMigrator } from "drizzle-orm/postgres-js/migrator";
+import { migrate as postgresMigrator } from "drizzle-orm/node-postgres/migrator";
 import {
   PostgreSqlContainer,
   type StartedPostgreSqlContainer,

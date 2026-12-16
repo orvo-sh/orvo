@@ -1,6 +1,5 @@
 import { createSelfTelemetrySampler } from "$lib/server/self-telemetry-sampler";
 import { createHttpServerSpanProcessor } from "$lib/server/http-server-spans";
-import { createAuthDatabaseSpanProcessor } from "$lib/server/auth-database-spans";
 import { dev } from "$app/environment";
 import { env } from "$env/dynamic/private";
 import { getNodeAutoInstrumentations } from "@opentelemetry/auto-instrumentations-node";
@@ -62,7 +61,6 @@ if (orvoOtlpBaseUrl && orvoIngestKey && !telemetryGlobal.__orvoTelemetryInitiali
     sampler: createSelfTelemetrySampler(),
     spanProcessors: [
       httpServerSpans.processor,
-      createAuthDatabaseSpanProcessor(),
       new tracing.BatchSpanProcessor(
         new OTLPTraceExporter({
           url: new URL("/v1/traces", orvoOtlpBaseUrl).toString(),
@@ -77,6 +75,8 @@ if (orvoOtlpBaseUrl && orvoIngestKey && !telemetryGlobal.__orvoTelemetryInitiali
       getNodeAutoInstrumentations({
         "@opentelemetry/instrumentation-pg": {
           requireParentSpan: true,
+          // Pool checkouts are not calls to the database; keep map counts to queries.
+          ignoreConnectSpans: true,
         },
       }),
     ],

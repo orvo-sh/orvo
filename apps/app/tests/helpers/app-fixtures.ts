@@ -1,20 +1,11 @@
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
-import { schema } from "@repo/db";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { getDbClient, schema } from "@repo/db";
 import { genId } from "@repo/utils";
 import { organization, app } from "@repo/db/schema";
 import type { DB } from "@repo/db";
 
-const clients = new Map<string, ReturnType<typeof postgres>>();
-
-const getTestDb = (url: string): DB => {
-  let client = clients.get(url);
-  if (!client) {
-    client = postgres(url);
-    clients.set(url, client);
-  }
-  return drizzle(client, { schema });
-};
+// Share the pool @repo/db opens for this URL, so tests that end it close this too.
+const getTestDb = (url: string): DB => drizzle(getDbClient(url), { schema });
 
 const createOrganization = async (
   db: DB,

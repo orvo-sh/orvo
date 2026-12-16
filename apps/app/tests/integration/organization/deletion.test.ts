@@ -418,7 +418,7 @@ test("app deletion waits for a telemetry writer holding an app lock", async () =
         const waiting = await db.execute(
           sql`SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%"app"%'`,
         );
-        expect(waiting.length).toBeGreaterThan(0);
+        expect(waiting.rows.length).toBeGreaterThan(0);
       },
       { timeout: 5000 },
     );
