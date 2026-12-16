@@ -1,46 +1,38 @@
-# sv
+# Orvo app
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+The SvelteKit web app for Orvo: the dashboard, auth, billing, Scout, the MCP
+server, and the background workers that evaluate alerts and heartbeats and
+deliver notifications. Telemetry arrives through the Go services in
+[`apps/ingest`](../ingest).
 
-## Creating a project
+## Running locally
 
-If you're seeing this, you've probably already done this step. Congrats!
-
-```sh
-# create a new project
-npx sv create my-app
-```
-
-To recreate this project with the same configuration:
+Follow [Getting Started](../../README.md#getting-started) in the root README,
+which covers dependencies, Postgres and ClickHouse migrations, NATS, and ingest.
+To run only the app afterwards, from the repository root:
 
 ```sh
-# recreate this project
-npx sv@0.15.3 create --template minimal --types ts --add tailwindcss="plugins:none" drizzle="database:postgresql+postgresql:postgres.js+docker:no" better-auth="demo:password" --no-install apps/app
+pnpm --filter app dev   # http://localhost:5173
 ```
 
-## Developing
+[`.env.example`](.env.example) lists every variable the app reads, and the
+[environment variable reference](../site/content/docs/reference/environment-variables.md)
+explains each one. The app refuses to start without an `ENCRYPTION_SECRET` of at
+least 32 characters, or with `STRIPE_SECRET_KEY` set but the rest of the billing
+configuration missing.
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+| Command | What it does |
+| --- | --- |
+| `pnpm --filter app dev` | Start the dev server |
+| `pnpm --filter app build` | Build the Node server into `build/` |
+| `pnpm --filter app start` | Run the built server, reading `.env` if present |
+| `pnpm --filter app check` | Type-check with `svelte-check` |
+| `pnpm --filter app lint` | Lint with ESLint |
+| `pnpm --filter app test` | Run unit, integration, and browser tests (needs Docker) |
+| `pnpm --filter app email:generate` | Regenerate email templates after editing the `.html` sources |
 
-```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-## Building
-
-To create a production version of your app:
-
-```sh
-npm run build
-```
-
-You can preview the production build with `npm run preview`.
-
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
-
+See [the test README](tests/README.md) for what each suite proves and
+[`Dockerfile`](Dockerfile) for the production image.
 
 ## Feedback
 
