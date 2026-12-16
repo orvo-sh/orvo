@@ -20,6 +20,7 @@ const createGetLogFilterAttributes = ({
   logger: Logger;
 }) => async (context: { appId: string }) => {
   try {
+    // Discover keys from recent data only, so the filter UI never scans an app's full retention.
     const resourceBindings = createQueryBindings();
     const scopeBindings = createQueryBindings();
     const logBindings = createQueryBindings();
@@ -35,10 +36,12 @@ const createGetLogFilterAttributes = ({
               SELECT arrayJoin(mapKeys(resource_attributes)) AS key
               FROM logs_raw
               WHERE app_id = ${resourceBindings.bindString("app_id", context.appId)}
+                AND timestamp >= now() - INTERVAL 7 DAY
             )
             WHERE key != ''
             GROUP BY key
             ORDER BY count DESC, key ASC
+            LIMIT 500
           `,
           query_params: resourceBindings.query_params,
         }),
@@ -50,10 +53,12 @@ const createGetLogFilterAttributes = ({
               SELECT arrayJoin(mapKeys(scope_attributes)) AS key
               FROM logs_raw
               WHERE app_id = ${scopeBindings.bindString("app_id", context.appId)}
+                AND timestamp >= now() - INTERVAL 7 DAY
             )
             WHERE key != ''
             GROUP BY key
             ORDER BY count DESC, key ASC
+            LIMIT 500
           `,
           query_params: scopeBindings.query_params,
         }),
@@ -65,10 +70,12 @@ const createGetLogFilterAttributes = ({
               SELECT arrayJoin(mapKeys(log_attributes)) AS key
               FROM logs_raw
               WHERE app_id = ${logBindings.bindString("app_id", context.appId)}
+                AND timestamp >= now() - INTERVAL 7 DAY
             )
             WHERE key != ''
             GROUP BY key
             ORDER BY count DESC, key ASC
+            LIMIT 500
           `,
           query_params: logBindings.query_params,
         }),
@@ -82,6 +89,7 @@ const createGetLogFilterAttributes = ({
               SELECT arrayJoin(arrayZip(mapKeys(log_attributes), mapValues(log_attributes))) AS entry
               FROM logs_raw
               WHERE app_id = ${logValueBindings.bindString("app_id", context.appId)}
+                AND timestamp >= now() - INTERVAL 7 DAY
             )
             WHERE key != ''
               AND value != ''

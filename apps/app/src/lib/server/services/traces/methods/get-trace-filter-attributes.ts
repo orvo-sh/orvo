@@ -18,6 +18,7 @@ const createGetTraceFilterAttributes = ({
   logger: Logger;
 }) => async (context: { appId: string }) => {
   try {
+    // Discover keys from recent data only, so the filter UI never scans an app's full retention.
     const [resourceResult, scopeResult, spanResult] = await Promise.all([
       clickhouse.query({
         format: "JSONEachRow",
@@ -27,10 +28,12 @@ const createGetTraceFilterAttributes = ({
             SELECT arrayJoin(mapKeys(resource_attributes)) AS key
             FROM traces_raw
             WHERE app_id = ${quote(context.appId)}
+              AND start_time >= now() - INTERVAL 7 DAY
           )
           WHERE key != ''
           GROUP BY key
           ORDER BY count DESC, key ASC
+          LIMIT 500
         `,
       }),
       clickhouse.query({
@@ -41,10 +44,12 @@ const createGetTraceFilterAttributes = ({
             SELECT arrayJoin(mapKeys(scope_attributes)) AS key
             FROM traces_raw
             WHERE app_id = ${quote(context.appId)}
+              AND start_time >= now() - INTERVAL 7 DAY
           )
           WHERE key != ''
           GROUP BY key
           ORDER BY count DESC, key ASC
+          LIMIT 500
         `,
       }),
       clickhouse.query({
@@ -55,10 +60,12 @@ const createGetTraceFilterAttributes = ({
             SELECT arrayJoin(mapKeys(span_attributes)) AS key
             FROM traces_raw
             WHERE app_id = ${quote(context.appId)}
+              AND start_time >= now() - INTERVAL 7 DAY
           )
           WHERE key != ''
           GROUP BY key
           ORDER BY count DESC, key ASC
+          LIMIT 500
         `,
       }),
     ]);

@@ -15,6 +15,13 @@ describe("LogsService.getLogFilterAttributes", () => {
         },
       }),
       buildLog({
+        app_id: "app_a",
+        timestamp: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString(),
+        resource_attributes: {
+          "retired.key": "old",
+        },
+      }),
+      buildLog({
         app_id: "app_b",
         resource_attributes: {
           "cluster.name": "private-cluster",
@@ -39,6 +46,11 @@ describe("LogsService.getLogFilterAttributes", () => {
     expect(result.data.attributes).not.toEqual(
       expect.arrayContaining([
         expect.objectContaining({ key: "resource.cluster.name" }),
+      ]),
+    );
+    expect(result.data.attributes).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ key: "resource.retired.key" }),
       ]),
     );
   });
