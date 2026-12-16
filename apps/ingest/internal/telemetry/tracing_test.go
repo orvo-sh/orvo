@@ -59,6 +59,12 @@ func TestConsumerSpanContinuesProducerTrace(t *testing.T) {
 		t.Fatal("ordinary telemetry must not be marked as self-telemetry")
 	}
 
+	// The broker delivers W3C keys in lowercase; extraction must not depend on case.
+	if header.Get("traceparent") == "" {
+		t.Fatalf("traceparent must be written under its W3C key, got %v", header)
+	}
+	header = nats.Header{"TRACEPARENT": header["traceparent"]}
+
 	var deliveredIn trace.SpanContext
 	q := &Queue{}
 	q.process(context.Background(), slog.New(slog.NewTextHandler(io.Discard, nil)), deliverFunc(func(ctx context.Context, _ Envelope) error {
