@@ -50,6 +50,11 @@ COPY --from=build /out/app /app
 
 WORKDIR /app
 
+# The image's built-in unprivileged user; the app only reads its own files.
+USER node
+
 EXPOSE 3000
+
+HEALTHCHECK --interval=10s --timeout=4s --start-period=20s --retries=3 CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT}/health`).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 
 CMD ["node", "build"]
