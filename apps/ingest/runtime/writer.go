@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"sync/atomic"
@@ -12,12 +13,14 @@ import (
 	"github.com/orvo-sh/orvo/apps/ingest/internal/infra/clickhouse"
 	"github.com/orvo-sh/orvo/apps/ingest/internal/infra/postgres"
 	"github.com/orvo-sh/orvo/apps/ingest/internal/logger"
+	appotel "github.com/orvo-sh/orvo/apps/ingest/internal/otel"
 	"github.com/orvo-sh/orvo/apps/ingest/internal/telemetry"
 	"github.com/orvo-sh/orvo/apps/ingest/pkg/env"
 )
 
 type WriterConfig struct {
 	PostgresURL, ClickHouseURL, Environment, HTTPAddr string
+	BuildSHA, OTELEndpoint, OTELIngestionKey          string
 	Queue                                             telemetry.QueueConfig
 }
 
@@ -25,11 +28,28 @@ func queueConfigFromEnv() telemetry.QueueConfig {
 	return telemetry.QueueConfig{URL: env.MustString("NATS_URL"), User: env.GetString("NATS_USER", ""), Password: env.GetString("NATS_PASSWORD", ""), MaxBytes: env.GetInt64("NATS_TELEMETRY_MAX_BYTES", 30*1024*1024*1024)}
 }
 func WriterConfigFromEnv() WriterConfig {
-	return WriterConfig{PostgresURL: env.MustString("POSTGRES_URL"), ClickHouseURL: env.MustString("CLICKHOUSE_URL"), Environment: env.GetString("ENVIRONMENT", "development"), HTTPAddr: env.GetString("WRITER_HTTP_ADDR", "0.0.0.0:4319"), Queue: queueConfigFromEnv()}
+	return WriterConfig{PostgresURL: env.MustString("POSTGRES_URL"), ClickHouseURL: env.MustString("CLICKHOUSE_URL"), Environment: env.GetString("ENVIRONMENT", "development"), HTTPAddr: env.GetString("WRITER_HTTP_ADDR", "0.0.0.0:4319"), BuildSHA: env.GetString("ORVO_BUILD_SHA", ""), OTELEndpoint: env.GetString("OTEL_ENDPOINT", ""), OTELIngestionKey: env.GetString("OTEL_INGESTION_KEY", ""), Queue: queueConfigFromEnv()}
 }
 
 func RunWriter(ctx context.Context, c WriterConfig) error {
 	l := logger.New(logger.Config{ServiceName: "orvo-telemetry-writer", Environment: c.Environment})
+	// Without this the writer's spans go to the no-op tracer and, in production,
+	// its logs go nowhere: the production logger only writes through OTel.
+	shutdownOTEL, err := appotel.Init(ctx, appotel.Config{
+		ServiceName:  "orvo-telemetry-writer",
+		Environment:  c.Environment,
+		Version:      c.BuildSHA,
+		Endpoint:     c.OTELEndpoint,
+		IngestionKey: c.OTELIngestionKey,
+	})
+	if err != nil {
+		return fmt.Errorf("writer: initialize telemetry: %w", err)
+	}
+	defer func() {
+		flush, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = shutdownOTEL(flush)
+	}()
 	startup, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	pg, err := postgres.New(startup, c.PostgresURL)

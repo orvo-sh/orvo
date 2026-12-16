@@ -95,3 +95,16 @@ with progress ACKs extending the delivery lease. Give the writer at least 60
 seconds before SIGKILL. An unfinished delivery remains pending and another writer
 retries it. Deploying either process leaves NATS running. Health endpoints are
 process liveness/readiness checks; they are not end-to-end write/read canaries.
+
+## Self-observability
+
+Both processes export their own traces and logs to Orvo when `OTEL_ENDPOINT`
+and `OTEL_INGESTION_KEY` are set (`orvo-ingest` and `orvo-telemetry-writer`).
+Publishing creates a `PRODUCER` span and injects W3C trace context into the NATS
+message headers; the writer extracts it and processes each envelope in a
+`CONSUMER` span, so the service map links ingest to the writer and a request's
+trace continues through the queue into ClickHouse and PostgreSQL. Requests
+marked `X-Orvo-Self-Telemetry` carry an `Orvo-Self-Telemetry` message header
+across the broker, and the writer neither traces nor logs their delivery, so
+Orvo's own telemetry cannot feed back into the queue. In production the writer's
+logs are exported only through OpenTelemetry; without an endpoint they are dropped.

@@ -36,7 +36,11 @@ func Init(ctx context.Context, config Config) (func(context.Context) error, erro
 	if config.Version != "" {
 		attributes = append(attributes, semconv.ServiceVersion(config.Version))
 	}
-	resource, err := resource.New(ctx, resource.WithAttributes(attributes...))
+	resource, err := resource.New(ctx,
+		// telemetry.sdk.language lets the service map show the Go logo.
+		resource.WithTelemetrySDK(),
+		resource.WithAttributes(attributes...),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("create otel resource: %w", err)
 	}

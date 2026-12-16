@@ -7,6 +7,9 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
 )
 
 const Stream = "ORVO_TELEMETRY"
@@ -87,19 +90,39 @@ func (q *Queue) Publish(ctx context.Context, e Envelope) error {
 	if err != nil {
 		return err
 	}
+	// A Producer span with messaging.system lets the service map link ingest to
+	// the writer (or show NATS as a dependency while no writer has consumed it).
+	ctx, span := tracer().Start(ctx, "send "+Subject,
+		trace.WithSpanKind(trace.SpanKindProducer),
+		trace.WithAttributes(brokerAttributes(q.Conn)...),
+		trace.WithAttributes(
+			attribute.String("messaging.operation.type", "send"),
+			attribute.String("messaging.operation.name", "publish"),
+			attribute.String("messaging.message.id", e.ID),
+			attribute.Int("messaging.message.body.size", len(b)),
+			attribute.String("orvo.telemetry.signal", e.Signal),
+		))
+	defer span.End()
 	m := nats.NewMsg(Subject)
 	m.Data = b
 	m.Header.Set(nats.MsgIdHdr, e.ID)
+	injectContext(ctx, m.Header)
 	// Passing a context overrides JetStream's MaxWait. HTTP request contexts
 	// normally have no deadline, so bound an unresponsive broker explicitly.
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	ack, err := q.JS.PublishMsg(m, nats.Context(ctx))
 	if err != nil {
+		span.SetStatus(codes.Error, "telemetry publish was not confirmed")
 		return errors.New("telemetry publish was not confirmed")
 	}
 	if ack.Stream != Stream {
+		span.SetStatus(codes.Error, "telemetry publish confirmed by unexpected stream")
 		return fmt.Errorf("telemetry publish confirmed by unexpected stream")
+	}
+	span.SetAttributes(attribute.Int64("messaging.nats.stream.sequence", int64(ack.Sequence)))
+	if ack.Duplicate {
+		span.SetAttributes(attribute.Bool("messaging.nats.duplicate", true))
 	}
 	return nil
 }
