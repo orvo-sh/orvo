@@ -191,7 +191,7 @@ const createAuth = (
               try {
                 switch (type) {
                   case "email-verification":
-                    email?.sendEmail({
+                    await email?.sendEmail({
                       to: emailAddr,
                       subject: "Verify your email",
                       template: "otp",
