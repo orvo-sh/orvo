@@ -9,7 +9,7 @@
   let {
     group,
     label,
-    placeholder = "Search values...",
+    placeholder = "Search values…",
     metricName,
     attributeKey,
     values = $bindable(),

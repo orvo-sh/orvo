@@ -58,7 +58,7 @@
       {/if}
     </Avatar>
     <span class={cn("truncate", !activeApp && "text-secondary-foreground")}>
-      {activeApp?.name ?? "Choose app..."}
+      {activeApp?.name ?? "Choose app…"}
     </span>
     <IconSelector class="shrink-0" />
   </Popover.Trigger>
@@ -74,7 +74,7 @@
       />
       <Input
         bind:value={search}
-        placeholder="Find app..."
+        placeholder="Find app…"
         class="h-8 w-auto flex-1 border-0 bg-transparent pl-6 text-sm shadow-none focus-visible:ring-0"
       />
       {#if search}

@@ -116,7 +116,7 @@
     inputId={id}
     {label}
     placeholder={field === "metricName"
-      ? "Search metrics..."
+      ? "Search metrics…"
       : `All ${{ service: "services", environment: "environments", model: "models", provider: "providers", metricName: "metrics", metricState: "states" }[field]}`}
     multiple={false}
     values={panel[field] ? [panel[field]!] : []}

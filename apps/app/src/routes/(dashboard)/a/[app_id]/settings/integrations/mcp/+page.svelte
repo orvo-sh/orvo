@@ -117,7 +117,7 @@
     </div>
 
     {#if loading}
-      <p class="text-sm text-muted-foreground">Loading connections...</p>
+      <p class="text-sm text-muted-foreground">Loading connections…</p>
     {:else if error}
       <p class="text-sm text-destructive">{error}</p>
     {:else if connections.length === 0}

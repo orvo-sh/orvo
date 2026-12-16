@@ -9,7 +9,7 @@
     label,
     inputId,
     onClear,
-    placeholder = "Search values...",
+    placeholder = "Search values…",
     values = $bindable([]),
     multiple = true,
     disabled = false,

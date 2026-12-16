@@ -490,7 +490,7 @@
                         attributeKey={filter.key}
                         label={`${mode === "include" ? "Include" : "Exclude"} ${filter.key}`}
                         placeholder={filter.values[mode].length
-                          ? "Add values..."
+                          ? "Add values…"
                           : mode === "include"
                             ? "All values"
                             : "None excluded"}

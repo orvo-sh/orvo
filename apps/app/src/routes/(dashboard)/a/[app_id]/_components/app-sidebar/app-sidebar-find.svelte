@@ -297,7 +297,7 @@
     {:else}
       <IconSearch data-slot="button-icon" aria-hidden="true" />
     {/if}
-    <span>{navigating ? "Navigating..." : "Find"}</span>
+    <span>{navigating ? "Navigating…" : "Find"}</span>
     <Kbd class="ml-auto" aria-hidden="true">F</Kbd>
   </Dialog.Trigger>
 
