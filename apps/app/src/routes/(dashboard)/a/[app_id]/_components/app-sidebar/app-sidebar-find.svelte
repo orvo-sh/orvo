@@ -25,7 +25,7 @@
     IconSettings,
     IconSparkle,
   } from "@tabler/icons-svelte";
-  import type { generateAppNavigationGroups } from "./app-sidebar-naviagation-groups";
+  import type { generateAppNavigationGroups } from "./app-sidebar-navigation-groups";
 
   let {
     appId,

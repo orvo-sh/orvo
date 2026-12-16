@@ -9,7 +9,7 @@
     IconCaretRightFilled,
   } from "@tabler/icons-svelte";
 
-  import { generateAppNavigationGroups } from "./app-sidebar-naviagation-groups";
+  import { generateAppNavigationGroups } from "./app-sidebar-navigation-groups";
   import AppSidebarFind from "./app-sidebar-find.svelte";
   import AppSidebarFeedback from "./app-sidebar-feedback.svelte";
   import AppSidebarOrganizationSwitcher from "./app-sidebar-organization-switcher.svelte";
