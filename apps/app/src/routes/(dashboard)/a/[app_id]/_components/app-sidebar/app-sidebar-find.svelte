@@ -183,6 +183,8 @@
 
       const { href, id } = result.data;
       const expected = new URL(href, page.url);
+      // Scout returns an app-relative destination, checked against the arrived URL below.
+      // eslint-disable-next-line svelte/no-navigation-without-resolve
       await goto(href);
       const arrived = page.url;
       if (

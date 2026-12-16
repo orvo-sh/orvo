@@ -1,6 +1,7 @@
 <script lang="ts">
   import { appAnalytics } from "$lib/app-analytics";
   import { goto } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { authClient } from "$lib/auth-client";
   import { Button } from "@repo/components/ui/button";
   import { OrvoLogo } from "@repo/components/icons/orvo-logo";
@@ -27,7 +28,7 @@
       return;
     }
     appAnalytics.inviteAccepted();
-    await goto("/");
+    await goto(resolve("/"));
   };
 </script>
 

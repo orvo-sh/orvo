@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { type TimeFilter, resolveTimeFilter } from "$lib/core/time-filter";
   import { cn } from "@repo/components";
@@ -11,6 +12,12 @@
   let { trace, timeFilter }: { trace: Span; timeFilter: TimeFilter } = $props();
 
   let { start, end } = resolveTimeFilter(timeFilter);
+
+  const openTrace = () => {
+    const target = `${resolve(`/a/${page.params.app_id}/traces/${trace.id}`)}${page.url.search}`;
+    // eslint-disable-next-line svelte/no-navigation-without-resolve
+    return goto(target);
+  };
 </script>
 
 <div
@@ -20,11 +27,9 @@
       ? "bg-destructive/8 text-destructive hover:bg-destructive/18"
       : "hover:bg-muted",
   )}
-  onclick={() =>
-    goto(`/a/${page.params.app_id}/traces/${trace.id}${page.url.search}`)}
+  onclick={openTrace}
   onkeydown={(event) =>
-    (event.key === "Enter" || event.key === " ") &&
-    goto(`/a/${page.params.app_id}/traces/${trace.id}${page.url.search}`)}
+    (event.key === "Enter" || event.key === " ") && openTrace()}
   role="row"
   tabindex="0"
 >

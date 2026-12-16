@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto, invalidateAll } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { authClient } from "$lib/auth-client";
   import * as Avatar from "@repo/components/ui/avatar";
@@ -17,6 +18,8 @@
 
   let { data }: { data: PageData } = $props();
 
+  // Starts closed and opens from the URL after mount; a writable $derived would open it during SSR.
+  // eslint-disable-next-line svelte/prefer-writable-derived
   let inviteDialogOpen = $state(false);
   let inviting = $state(false);
   let removingMemberId = $state("");
@@ -39,6 +42,8 @@
 
   const clearInviteQuery = async () => {
     if (page.url.searchParams.get("invite") === "1") {
+      // Drops the query from the current route.
+      // eslint-disable-next-line svelte/no-navigation-without-resolve
       await goto(page.url.pathname, {
         replaceState: true,
         noScroll: true,
@@ -130,7 +135,7 @@
       }
 
       toast.success("You left the organization.");
-      await goto("/organizations", { invalidateAll: true });
+      await goto(resolve("/organizations"), { invalidateAll: true });
     } catch {
       toast.error("Failed to leave organization.");
     } finally {

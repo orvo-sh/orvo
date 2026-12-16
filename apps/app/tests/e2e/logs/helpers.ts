@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { getClickHouseClient, type ClickHouse } from "@repo/clickhouse";
+import { getClickHouseClient } from "@repo/clickhouse";
 import { getDb } from "@repo/db";
 import { member, user } from "@repo/db/schema";
 import { eq } from "drizzle-orm";

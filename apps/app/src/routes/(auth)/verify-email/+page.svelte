@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { authClient } from "$lib/auth-client";
   import { OrvoLogo } from "@repo/components/icons/orvo-logo";
   import { Button } from "@repo/components/ui/button";
@@ -53,6 +54,8 @@
         },
         {
           onSuccess: async () => {
+            // The server load guarantees a same-origin callback path.
+            // eslint-disable-next-line svelte/no-navigation-without-resolve
             await goto(data.callback);
           },
           onError: (ctx) => {
@@ -120,9 +123,9 @@
               class="h-fit p-0 text-sm"
               onclick={() => {
                 authClient.signOut().then(() => {
-                  goto(
-                    `/sign-up?callback=${encodeURIComponent(data.callback)}`,
-                  );
+                  const target = `${resolve("/sign-up")}?callback=${encodeURIComponent(data.callback)}`;
+                  // eslint-disable-next-line svelte/no-navigation-without-resolve
+                  goto(target);
                 });
               }}
             >

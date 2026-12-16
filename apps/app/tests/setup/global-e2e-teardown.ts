@@ -1,5 +1,4 @@
 import type { ChildProcess } from "node:child_process";
-import type { FullConfig } from "@playwright/test";
 import { stopAppServer } from "../helpers";
 
 type GlobalTestContainers = {
@@ -10,7 +9,7 @@ type GlobalTestContainers = {
   ingest?: { stop: () => Promise<void> };
 };
 
-const globalTeardown = async (_config: FullConfig) => {
+const globalTeardown = async () => {
   const containers = (
     global as typeof globalThis & { __TESTCONTAINER__?: GlobalTestContainers }
   ).__TESTCONTAINER__;

@@ -275,7 +275,7 @@
                 )?.label}</Select.Trigger
               >
               <Select.Content>
-                {#each metricAggregations as option}<Select.Item
+                {#each metricAggregations as option (option.value)}<Select.Item
                     value={option.value}
                     label={option.label}
                   />{/each}
@@ -311,7 +311,7 @@
                   )?.label ?? "Choose a condition"}
                 </Select.Trigger>
                 <Select.Content>
-                  {#each alertComparatorOptions as option}
+                  {#each alertComparatorOptions as option (option.value)}
                     <Select.Item value={option.value} label={option.label} />
                   {/each}
                 </Select.Content>
@@ -477,7 +477,7 @@
                   >
                 </div>
                 <div class="min-w-0 space-y-3">
-                  {#each ["include", "exclude"] as const as mode}
+                  {#each ["include", "exclude"] as const as mode (mode)}
                     <div
                       class="grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-2"
                     >
@@ -582,7 +582,7 @@
           </div>
         {:else}
           <div>
-            {#each destinations as destination}
+            {#each destinations as destination (destination.id)}
               <label
                 class="flex cursor-pointer items-center gap-3 border-b py-3 last:border-b-0"
                 class:opacity-50={!destination.isEnabled}

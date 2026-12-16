@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto, invalidateAll } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { deleteAppCommand, updateAppCommand } from "$lib/api/apps.remote";
   import { MAX_UPLOAD_FILE_SIZE_BYTES } from "$lib/constants";
   import { uploadFile } from "$lib/upload-file";
@@ -59,7 +60,9 @@
       deleteOpen = false;
       toast.success("App deleted.");
       const nextApp = data.apps.find((app) => app.id !== data.currentApp?.id);
-      await goto(nextApp ? `/a/${nextApp.id}` : "/apps/new", {
+      // Both branches are resolved; the rule does not follow conditional expressions.
+      // eslint-disable-next-line svelte/no-navigation-without-resolve
+      await goto(nextApp ? resolve(`/a/${nextApp.id}`) : resolve("/apps/new"), {
         invalidateAll: true,
       });
     } catch {

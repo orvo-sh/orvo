@@ -54,11 +54,9 @@
       </AlertDialog.Title>
       <AlertDialog.Description>
         {#if heartbeatMonitor.isPaused}
-          Resume monitoring the heartbeat '{" "}'
-          {heartbeatMonitor.name}.
+          Resume monitoring {heartbeatMonitor.name}.
         {:else}
-          Pause monitoring the heartbeat '{" "}'
-          {heartbeatMonitor.name} until you resume it.
+          Pause monitoring {heartbeatMonitor.name} until you resume it.
         {/if}
       </AlertDialog.Description>
     </AlertDialog.Header>

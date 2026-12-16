@@ -23,7 +23,6 @@
       stats: {
         totalCheckIns24h: number;
         receivedBuckets24h: number;
-        missedBuckets24h: number;
         averageIntervalSeconds: number | null;
       };
     };
@@ -171,7 +170,7 @@
         </div>
 
         <div class="grid grid-cols-12 gap-1 sm:grid-cols-16 xl:grid-cols-24">
-          {#each history.buckets as bucket}
+          {#each history.buckets as bucket, index (index)}
             <div
               class={`h-9 rounded-sm transition-opacity hover:opacity-85 ${bucketClass(bucket.status, bucket.count)}`}
               title={`${formatBucketLabel(bucket.startAt)} · ${bucket.count} check-in${bucket.count === 1 ? "" : "s"}`}
@@ -229,7 +228,7 @@
           </p>
         {:else}
           <div class="divide-y divide-border/70">
-            {#each history.recentCheckIns as item}
+            {#each history.recentCheckIns as item, index (index)}
               <div class="flex items-center justify-between gap-3 py-3">
                 <div class="min-w-0">
                   <p class="text-sm font-medium">

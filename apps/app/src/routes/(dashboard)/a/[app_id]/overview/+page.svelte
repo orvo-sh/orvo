@@ -1,6 +1,7 @@
 <script lang="ts">
   import { useDeploymentMarkers } from "$lib/preferences/deployment-markers";
   import { goto } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { Button } from "@repo/components/ui/button";
   import * as DropdownMenu from "@repo/components/ui/dropdown-menu";
   import * as Select from "@repo/components/ui/select";
@@ -43,6 +44,8 @@
     url.searchParams.set("t", nextTime);
 
     try {
+      // Same-route query update built from the current URL.
+      // eslint-disable-next-line svelte/no-navigation-without-resolve
       await goto(url);
     } finally {
       loading = false;
@@ -108,14 +111,14 @@
         last {time}
       </Select.Trigger>
       <Select.Content>
-        {#each timeOptions as option}
+        {#each timeOptions as option (option)}
           <Select.Item value={option} label={"last " + option} />
         {/each}
       </Select.Content>
     </Select.Root>
 
     <div class="hidden gap-1 rounded-lg border bg-secondary p-0.75 sm:flex">
-      {#each timeOptions as t}
+      {#each timeOptions as t (t)}
         <Button
           class="h-6"
           variant={time == t ? "default" : "ghost"}
@@ -164,7 +167,7 @@
         title="Logs"
         value={`${formatNumber(data.logTrend?.total ?? 0)} records`}
         trend={data.logTrend?.trend ?? 0}
-        href={`/a/${page.params.app_id}/logs`}
+        href={resolve(`/a/${page.params.app_id}/logs`)}
         {loading}
       />
       <SignalSummaryCard
@@ -172,7 +175,7 @@
         title="Traces"
         value={`${formatNumber(data.traceTrend?.total ?? 0)} traces`}
         trend={data.traceTrend?.trend ?? 0}
-        href={`/a/${page.params.app_id}/traces`}
+        href={resolve(`/a/${page.params.app_id}/traces`)}
         {loading}
       />
       <SignalSummaryCard
@@ -180,7 +183,7 @@
         title="Metrics"
         value={`${formatNumber(data.metricsTrend?.total ?? 0)} points`}
         trend={data.metricsTrend?.trend ?? 0}
-        href={`/a/${page.params.app_id}/metrics`}
+        href={resolve(`/a/${page.params.app_id}/metrics`)}
         {loading}
       />
     </section>
@@ -217,7 +220,7 @@
       incidents={data.incidents ?? []}
       {loading}
       onViewAll={() => {
-        void goto(`/a/${page.params.app_id}/incidents`);
+        void goto(resolve(`/a/${page.params.app_id}/incidents`));
       }}
       appId={page.params.app_id ?? ""}
     />

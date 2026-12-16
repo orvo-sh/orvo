@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto, invalidateAll } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { useChatState } from "$lib/chat";
   import { getHeartbeatSuggestions } from "$lib/heartbeats/heartbeat-suggestions";
@@ -220,7 +221,7 @@
     <DeleteHeartbeatMonitorDialog
       heartbeatMonitor={monitor}
       bind:open={deleteOpen}
-      onSuccess={() => goto(`/a/${page.params.app_id}/heartbeats`)}
+      onSuccess={() => goto(resolve(`/a/${page.params.app_id}/heartbeats`))}
     />
     <ToggleHeartbeatMonitorPausedDialog
       heartbeatMonitor={monitor}
@@ -303,7 +304,7 @@
 
     {#if incidents.length > 0}
       <a
-        href={`/a/${page.params.app_id}/incidents/${incidents[0].id}`}
+        href={resolve(`/a/${page.params.app_id}/incidents/${incidents[0].id}`)}
         class="flex flex-wrap items-center gap-3 border-l-2 border-destructive bg-destructive/5 px-4 py-3 text-sm transition-colors hover:bg-destructive/10"
       >
         <IconAlertTriangle class="size-4 shrink-0 text-destructive" />
@@ -355,7 +356,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-sm font-medium">Check-in history</h2>
         <div class="flex flex-wrap items-center gap-3">
-          {#each Object.values(bucketStyles) as status}
+          {#each Object.values(bucketStyles) as status (status.label)}
             <span
               class="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
               ><span class={`size-1.5 rounded-sm ${status.color}`}
@@ -427,7 +428,7 @@
                 <div class="min-w-0 flex-1">
                   {#if activity.incidentId}<a
                       class="text-sm font-medium hover:underline"
-                      href={`/a/${page.params.app_id}/incidents/${activity.incidentId}`}
+                      href={resolve(`/a/${page.params.app_id}/incidents/${activity.incidentId}`)}
                       >{activity.title}</a
                     >
                   {:else}<p class="text-sm">{activity.title}</p>{/if}
@@ -465,11 +466,13 @@
                 <span class="text-muted-foreground">None selected</span>
               {:else}
                 {#each monitor.destinations as destination (destination.id)}
+                  <!-- eslint-disable svelte/no-navigation-without-resolve -->
                   <a
                     class="block break-words underline underline-offset-4 hover:text-primary"
-                    href={`/a/${page.params.app_id}/settings/notification-destinations#${encodeURIComponent(destination.id)}`}
+                    href={`${resolve(`/a/${page.params.app_id}/settings/notification-destinations`)}#${encodeURIComponent(destination.id)}`}
                     >{destination.name}</a
                   >
+                  <!-- eslint-enable svelte/no-navigation-without-resolve -->
                 {/each}
               {/if}
             </dd>

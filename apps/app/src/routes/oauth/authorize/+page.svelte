@@ -60,7 +60,7 @@
               {selectedOrganization?.name ?? "Select an organization"}
             </Select.Trigger>
             <Select.Content>
-              {#each data.organizations as organization}
+              {#each data.organizations as organization (organization.id)}
                 <Select.Item
                   value={organization.id}
                   label={organization.name}

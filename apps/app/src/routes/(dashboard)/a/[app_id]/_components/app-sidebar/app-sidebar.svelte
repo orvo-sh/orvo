@@ -173,7 +173,7 @@
           <Sidebar.Group class="py-0!">
             {#if group.label}
               <Sidebar.GroupLabel>
-                {#snippet child({ props }: any)}
+                {#snippet child({ props })}
                   <button
                     type="button"
                     {...props}
@@ -215,6 +215,8 @@
                       tooltipContent={item.label}
                     >
                       {#snippet child({ props })}
+                        <!-- Navigation hrefs are app-relative paths built in app-sidebar-navigation-groups.ts. -->
+                        <!-- eslint-disable svelte/no-navigation-without-resolve -->
                         <a
                           {href}
                           {...props}
@@ -231,6 +233,7 @@
                           <Icon class="opacity-80" />
                           <span>{item.label}</span>
                         </a>
+                        <!-- eslint-enable svelte/no-navigation-without-resolve -->
                       {/snippet}
                     </Sidebar.MenuButton>
 
@@ -251,7 +254,8 @@
                               class="h-8 w-full"
                               isActive={isSubitemActive}
                             >
-                              {#snippet child({ props }: any)}
+                              {#snippet child({ props })}
+                                <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
                                 <a href={subitem.href} {...props}>
                                   <span class="truncate">{subitem.label}</span>
                                 </a>
@@ -307,8 +311,9 @@
                   tooltipContent="Settings"
                 >
                   disabled={!settingsHref}
-                  {#snippet child({ props }: any)}
+                  {#snippet child({ props })}
                     {#if settingsHref}
+                      <!-- eslint-disable svelte/no-navigation-without-resolve -->
                       <a
                         href={settingsHref}
                         {...props}
@@ -325,6 +330,7 @@
                         <GearSixIcon class="opacity-75" />
                         <span>Settings</span>
                       </a>
+                      <!-- eslint-enable svelte/no-navigation-without-resolve -->
                     {:else}
                       <button type="button" {...props} disabled>
                         <GearSixIcon class="opacity-75" />
@@ -340,7 +346,7 @@
                   class="gap-2.5"
                   tooltipContent="Documentation"
                 >
-                  {#snippet child({ props }: any)}
+                  {#snippet child({ props })}
                     <a
                       href="https://orvo.sh/docs"
                       target="_blank"

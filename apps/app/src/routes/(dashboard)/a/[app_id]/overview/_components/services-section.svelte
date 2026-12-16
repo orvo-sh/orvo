@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { page } from "$app/state";
   import { cn } from "@repo/components";
   import { buttonVariants } from "@repo/components/ui/button";
   import * as Card from "@repo/components/ui/card";
@@ -31,22 +30,6 @@
     time: "30m" | "1h" | "4h" | "24h" | "7d";
     loading?: boolean;
   } = $props();
-
-  const timePreset = $derived(
-    (
-      {
-        "30m": "last_30_minutes",
-        "1h": "last_hour",
-        "4h": "last_4_hours",
-        "24h": "last_24_hours",
-        "7d": "last_7_days",
-      } as const
-    )[time],
-  );
-
-  const viewAllHref = $derived(
-    `/a/${page.params.app_id}/service-map?t=${encodeURIComponent(timePreset)}`,
-  );
 
   const formatLatency = (value: number) => {
     if (value <= 0) {

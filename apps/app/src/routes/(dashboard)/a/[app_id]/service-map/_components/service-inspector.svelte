@@ -17,6 +17,7 @@
     onselect: (id: string) => void;
   } = $props();
   const params = $derived.by(() => {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- rebuilt by $derived, never mutated afterwards
     const value = new URLSearchParams({
       start: graph.startAtUtc,
       end: graph.endAtUtc,
@@ -108,7 +109,7 @@
       >
         Latency and errors are measured by the calling services.
       </p>{/if}
-    {#each ["Upstream", "Downstream"] as direction}
+    {#each ["Upstream", "Downstream"] as direction (direction)}
       {@const connections = graph.edges
         .filter(
           (edge) =>
@@ -126,7 +127,7 @@
               >{connections.length}</span
             >
           </h2>
-          {#each connections as connection}
+          {#each connections as connection, index (index)}
             {@const target = graph.nodes.find(
               (node) =>
                 node.id ===

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto, invalidateAll } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { authClient } from "$lib/auth-client";
   import {
     MAX_UPLOAD_FILE_SIZE_BYTES,
@@ -247,7 +248,7 @@
       return;
     }
 
-    await goto("/sign-in");
+    await goto(resolve("/sign-in"));
   };
 
   onDestroy(() => {

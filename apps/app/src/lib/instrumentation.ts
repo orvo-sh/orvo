@@ -141,7 +141,7 @@ const NoTrace = () =>
   };
 
 const Instrument = (options: InstrumentOptions = {}) =>
-  <T extends new (...args: any[]) => object>(constructor: T) => {
+  <T extends new (...args: never[]) => object>(constructor: T) => {
     const prototype = constructor.prototype;
     const ignored = new Set(options.ignore ?? []);
 

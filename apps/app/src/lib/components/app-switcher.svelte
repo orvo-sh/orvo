@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { cn } from "@repo/components";
   import {
@@ -95,7 +96,7 @@
           .includes(search.toLowerCase())) as app (app.id)}
         {@const selected = app.id === currentAppId}
         <a
-          href={`/a/${app.id}/${page.url.pathname.split("/")[3] ?? ""}`}
+          href={resolve(`/a/${app.id}/${page.url.pathname.split("/")[3] ?? ""}`)}
           data-sveltekit-reload
           class={cn(
             "flex w-full items-center gap-3 rounded-md px-2.5 py-1.5 text-sm transition-colors hover:bg-muted/70",
@@ -129,7 +130,7 @@
 
     <div class="border-t p-1">
       <a
-        href="/apps/new"
+        href={resolve("/apps/new")}
         class="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-foreground transition-colors hover:bg-muted/70"
       >
         <span

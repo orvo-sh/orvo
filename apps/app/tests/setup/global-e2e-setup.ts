@@ -1,4 +1,3 @@
-import type { FullConfig } from "@playwright/test";
 import { startIngestServer } from "../helpers/ingest-server";
 import {
   applyClickHouseMigrations,
@@ -22,7 +21,7 @@ type GlobalTestContainers = {
   ingest: Awaited<ReturnType<typeof startIngestServer>>;
 };
 
-const globalSetup = async (_config: FullConfig) => {
+const globalSetup = async () => {
   // Keep the suites isolated even on a developer machine with provider credentials.
   process.env.OPENAI_API_KEY = "";
   process.env.STRIPE_SECRET_KEY = "";

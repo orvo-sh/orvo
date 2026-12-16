@@ -50,7 +50,7 @@
     sideOffset={9}
   >
     <div class="flex flex-col gap-0.5">
-      {#each sortByOptions as option}
+      {#each sortByOptions as option (option.value)}
         <button
           type="button"
           onclick={() => {
@@ -77,7 +77,7 @@
     </div>
     <Separator />
     <div class="flex flex-col gap-0.5">
-      {#each sortOrderOptions as option}
+      {#each sortOrderOptions as option (option.value)}
         <button
           type="button"
           onclick={() => {

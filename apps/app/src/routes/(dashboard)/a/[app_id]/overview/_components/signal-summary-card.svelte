@@ -25,6 +25,8 @@
   } = $props();
 </script>
 
+<!-- The overview page passes resolved signal page paths. -->
+<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 <a {href}>
   <Card.Root
     class={cn(

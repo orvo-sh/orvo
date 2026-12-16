@@ -57,7 +57,10 @@ class LogsPageState {
   nextCursor = $state<LogCursor | null>(null);
   loading = $state(false);
   loadingMore = $state(false);
+  // Range dates are replaced, never mutated, so plain Date is enough.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
   rangeStart = $state(new Date());
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
   rangeEnd = $state(new Date());
 
   logTimezone = $derived(Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -187,6 +190,7 @@ class LogsPageState {
           this.time = {
             kind: "range",
             start: this.time.start,
+            // eslint-disable-next-line svelte/prefer-svelte-reactivity
             end: new Date().toISOString(),
           };
           return;
@@ -224,8 +228,11 @@ class LogsPageState {
         return;
       }
 
+      // Local URL copy for the current route; only the query changes.
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity
       const url = new URL(window.location.href);
       url.search = nextSearch;
+      // eslint-disable-next-line svelte/no-navigation-without-resolve
       replaceState(url, page.state);
     });
 
@@ -263,6 +270,8 @@ class LogsPageState {
         const requestId = ++this.#loadRequest;
         this.loading = true;
 
+        // Query-only navigation on the current route.
+        // eslint-disable-next-line svelte/no-navigation-without-resolve
         void goto(`?${nextSearch}`, {
           replaceState: true,
           noScroll: true,
@@ -333,6 +342,7 @@ class LogsPageState {
 
     const syncStateFromLocation = () => {
       const nextState = resolveLogStateFromSearchParams(
+        // eslint-disable-next-line svelte/prefer-svelte-reactivity
         new URL(window.location.href).searchParams,
       );
 

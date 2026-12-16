@@ -1,5 +1,6 @@
 <script lang="ts">
   import { invalidateAll } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { startAutoRefresh } from "$lib/browser/auto-refresh";
   import { createNowStore } from "$lib/stores/now";
   import { buttonVariants } from "@repo/components/ui/button";
@@ -122,7 +123,7 @@
       </Tabs.Trigger>
     </Tabs.List>
 
-    {#each ["all", "healthy", "missed", "paused"] as const as tab}
+    {#each ["all", "healthy", "missed", "paused"] as const as tab (tab)}
       <Tabs.Content
         value={tab}
         class="flex min-h-0 flex-1 flex-col overflow-hidden p-3"
@@ -164,7 +165,7 @@
           >
             <a
               class="flex min-w-0 flex-1 flex-col gap-1 rounded-lg px-2 py-0.5 pt-0.75"
-              href={`/a/${page.params.app_id}/heartbeats/${monitor.id}`}
+              href={resolve(`/a/${page.params.app_id}/heartbeats/${monitor.id}`)}
             >
               <div
                 class="flex flex-wrap items-center gap-2 text-sm font-medium"

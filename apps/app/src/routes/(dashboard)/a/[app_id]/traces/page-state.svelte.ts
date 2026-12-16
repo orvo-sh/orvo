@@ -66,6 +66,8 @@ class TracesPageState {
       return "";
     }
 
+    // Local copy serialized immediately; not reactive state.
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const searchParams = new URLSearchParams(window.location.search);
 
     if (this.live) {
@@ -99,6 +101,7 @@ class TracesPageState {
           this.timeFilter = {
             kind: "range",
             start: this.timeFilter.start,
+            // eslint-disable-next-line svelte/prefer-svelte-reactivity
             end: new Date().toISOString(),
           };
           return;
@@ -123,13 +126,16 @@ class TracesPageState {
         return;
       }
 
+      // Local URL copy for the current route; only the query changes.
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity
       const url = new URL(window.location.href);
       url.search = this.#shallowSearch;
+      // eslint-disable-next-line svelte/no-navigation-without-resolve
       replaceState(url, page.state);
     });
 
     $effect(() => {
-      this.#querySignature;
+      void this.#querySignature;
 
       if (!this.#isRouterReady) {
         return;
@@ -142,6 +148,7 @@ class TracesPageState {
 
       const nextSearch = untrack(() =>
         (() => {
+          // eslint-disable-next-line svelte/prefer-svelte-reactivity
           const searchParams = new URLSearchParams();
 
           if (this.live) {
@@ -177,6 +184,8 @@ class TracesPageState {
         const requestId = ++this.#loadRequest;
         this.loading = true;
 
+        // Query-only navigation on the current route.
+        // eslint-disable-next-line svelte/no-navigation-without-resolve
         void goto(`?${nextSearch}`, {
           replaceState: true,
           noScroll: true,
@@ -209,6 +218,7 @@ class TracesPageState {
     }, 0);
 
     const syncStateFromLocation = () => {
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity
       const searchParams = new URL(window.location.href).searchParams;
       const parseFilter = (value: string): ActiveFilter | null => {
         try {
@@ -247,8 +257,8 @@ class TracesPageState {
         time:
           start &&
             end &&
-            !Number.isNaN(new Date(start).getTime()) &&
-            !Number.isNaN(new Date(end).getTime())
+            !Number.isNaN(Date.parse(start)) &&
+            !Number.isNaN(Date.parse(end))
             ? ({ kind: "range", start, end } as const)
             : preset &&
               timeFilterPresets.includes(preset as TimeFilterPreset)

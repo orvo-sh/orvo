@@ -140,7 +140,7 @@
         <IconCircleX />
       </Button>
     {/if}
-    {#each filters as filter}
+    {#each filters as filter, filterIndex (filterIndex)}
       <div
         class="inline-flex h-6 items-center gap-1 rounded-md border bg-secondary px-2 text-sm"
       >
@@ -153,7 +153,7 @@
             {#each filter.value
               .split(filterBuilderMultiValueDelimiter)
               .map((value) => value.trim())
-              .filter(Boolean) as value, index}
+              .filter(Boolean) as value, index (index)}
               {#if index > 0}
                 <span class="px-1 text-muted-foreground">
                   {filterBuilderMultiValueDelimiter}
@@ -190,7 +190,7 @@
       </span>
       {#if filterBuilderState.builder.values.length > 0}
         <span class="inline-flex items-center gap-1">
-          {#each filterBuilderState.builder.values as value, index}
+          {#each filterBuilderState.builder.values as value, index (index)}
             {#if index > 0}
               <span class="text-muted-foreground">
                 {filterBuilderMultiValueDelimiter}
@@ -293,7 +293,7 @@
         </div>
       {:else}
         <div class="flex max-h-80 flex-col gap-1 overflow-y-auto">
-          {#each filterBuilderState.suggestions as suggestion, index}
+          {#each filterBuilderState.suggestions as suggestion, index (index)}
             <button
               type="button"
               class={cn(

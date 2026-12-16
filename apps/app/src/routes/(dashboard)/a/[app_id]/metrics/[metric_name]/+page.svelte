@@ -50,16 +50,16 @@
       live: data.live,
       aggregation: nextAggregation as typeof data.aggregation,
     });
-    await goto(
-      searchParams.toString()
-        ? `${page.url.pathname}?${searchParams.toString()}`
-        : page.url.pathname,
-      {
-        keepFocus: true,
-        noScroll: true,
-        replaceState: true,
-      },
-    );
+    const target = searchParams.toString()
+      ? `${page.url.pathname}?${searchParams.toString()}`
+      : page.url.pathname;
+    // Same-route query update; the pathname comes from the current URL.
+    // eslint-disable-next-line svelte/no-navigation-without-resolve
+    await goto(target, {
+      keepFocus: true,
+      noScroll: true,
+      replaceState: true,
+    });
   };
 </script>
 
@@ -105,7 +105,7 @@
                 )?.label ?? data.aggregation}
               </Select.Trigger>
               <Select.Content>
-                {#each data.aggregationOptions as option}
+                {#each data.aggregationOptions as option (option.value)}
                   <Select.Item value={option.value} label={option.label} />
                 {/each}
               </Select.Content>

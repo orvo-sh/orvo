@@ -1,5 +1,6 @@
 <script lang="ts">
   import { invalidateAll } from "$app/navigation";
+  import { resolve as resolveRoute } from "$app/paths";
   import { page } from "$app/state";
   import {
     dismissIncidentCommand,
@@ -86,14 +87,14 @@
 
   const viewSourceHref = (incident: (typeof data.incidents)[number]) => {
     if (incident.sourceType === "alert") {
-      return `/a/${page.params.app_id}/alerts/${incident.sourceId}`;
+      return resolveRoute(`/a/${page.params.app_id}/alerts/${incident.sourceId}`);
     }
 
     if (incident.sourceType === "heartbeat") {
-      return `/a/${page.params.app_id}/heartbeats/${incident.sourceId}`;
+      return resolveRoute(`/a/${page.params.app_id}/heartbeats/${incident.sourceId}`);
     }
 
-    return `/a/${page.params.app_id}/incidents/${incident.id}`;
+    return resolveRoute(`/a/${page.params.app_id}/incidents/${incident.id}`);
   };
 
   const sourceLabel = (incident: (typeof data.incidents)[number]) => {
@@ -193,7 +194,7 @@
       </Tabs.Trigger>
     </Tabs.List>
 
-    {#each ["all", "open", "resolved", "dismissed"] as const as tab}
+    {#each ["all", "open", "resolved", "dismissed"] as const as tab (tab)}
       <Tabs.Content
         value={tab}
         class="flex min-h-0 flex-1 flex-col overflow-hidden p-3"
@@ -225,7 +226,7 @@
           >
             <a
               class="flex min-w-0 flex-1 flex-col gap-1 rounded-lg px-2 py-0.5 pt-0.75"
-              href={`/a/${page.params.app_id}/incidents/${incident.id}`}
+              href={resolveRoute(`/a/${page.params.app_id}/incidents/${incident.id}`)}
             >
               <div
                 class="flex flex-wrap items-center gap-2 text-sm font-medium"
@@ -296,12 +297,15 @@
                   Dismiss
                 </Button>
               {/if}
+              <!-- viewSourceHref returns a resolved path. -->
+              <!-- eslint-disable svelte/no-navigation-without-resolve -->
               <a
                 class={buttonVariants({ variant: "ghost", size: "icon-sm" })}
                 href={viewSourceHref(incident)}
               >
                 <IconArrowUpRight class="size-4" />
               </a>
+              <!-- eslint-enable svelte/no-navigation-without-resolve -->
             </div>
           </div>
         {:else}

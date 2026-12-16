@@ -78,6 +78,7 @@
   );
   const emphasized = $derived.by(() => {
     if (!inspectedId) return visibleIds;
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- rebuilt by $derived, never mutated afterwards
     const ids = new Set([inspectedId]);
     for (const edge of visibleEdges) {
       if (edge.source === inspectedId || edge.target === inspectedId) {
@@ -94,7 +95,7 @@
       edges: { source: string; target: string }[];
     } = JSON.parse(topology);
     const current = topology;
-    layoutAttempt;
+    void layoutAttempt;
     let canceled = false;
     layoutError = false;
     void (async () => {
@@ -217,7 +218,7 @@
             ?.label ?? time.preset.replaceAll("_", " ")}</Select.Trigger
         >
         <Select.Content>
-          {#each timeOptions as option}<Select.Item value={option.value}
+          {#each timeOptions as option (option.value)}<Select.Item value={option.value}
               >Last {option.label}</Select.Item
             >{/each}
         </Select.Content>
@@ -227,7 +228,7 @@
         role="group"
         aria-label="Time range"
       >
-        {#each timeOptions as option}
+        {#each timeOptions as option (option.value)}
           <Button
             class="h-6"
             variant={time.preset === option.value ? "default" : "ghost"}

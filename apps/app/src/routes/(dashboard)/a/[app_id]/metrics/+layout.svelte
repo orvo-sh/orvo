@@ -108,6 +108,8 @@
     const href = nextSearch
       ? `${page.url.pathname}?${nextSearch}`
       : page.url.pathname;
+    // Same-route query update; the pathname comes from the current URL.
+    // eslint-disable-next-line svelte/no-navigation-without-resolve
     void goto(href, {
       keepFocus: true,
       noScroll: true,
@@ -168,7 +170,8 @@
               : "No metrics were found for this time range yet."}
           </div>
         {:else}
-          {#each data.catalog as metric}
+          {#each data.catalog as metric (metric.name)}
+            <!-- eslint-disable svelte/no-navigation-without-resolve -->
             <a
               href={`${metricsBasePath}/${encodeMetricName(metric.name)}${nextSearch ? `?${nextSearch}` : ""}`}
               aria-current={page.params.metric_name &&
@@ -184,6 +187,7 @@
             >
               <span class="min-w-0 truncate text-sm">{metric.name}</span>
             </a>
+            <!-- eslint-enable svelte/no-navigation-without-resolve -->
           {/each}
         {/if}
       </div>

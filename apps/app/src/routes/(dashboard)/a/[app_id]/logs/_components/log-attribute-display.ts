@@ -62,7 +62,7 @@ const truncatePreview = (value: string, maxLength = MAX_PREVIEW_LENGTH) =>
 const normalizeBodyPrefix = (value: string) =>
   value
     .trim()
-    .replace(/[:=\-]+$/, "")
+    .replace(/[:=-]+$/, "")
     .replace(/\s+/g, ".")
     .replace(/[^a-zA-Z0-9._-]/g, "")
     .replace(/^\.+|\.+$/g, "");

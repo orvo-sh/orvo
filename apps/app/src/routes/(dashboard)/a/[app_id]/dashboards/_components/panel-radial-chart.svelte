@@ -10,6 +10,8 @@
   import * as Tooltip from "@repo/components/ui/tooltip";
   import { PieChart } from "layerchart";
 
+  // panel-content passes chartConfig to every chart; this chart builds its own config.
+  // eslint-disable-next-line svelte/no-unused-props
   let {
     panel,
     series: inputSeries,

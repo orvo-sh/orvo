@@ -402,7 +402,7 @@
         style={`grid-template-columns: repeat(${timeLabelCount}, minmax(0, 1fr));`}
         aria-hidden="true"
       >
-        {#each timeLabels as label}
+        {#each timeLabels as label, index (index)}
           <div class={`flex ${label.justifyClass}`}>
             <span class="h-2 w-px bg-border"></span>
           </div>
@@ -413,7 +413,7 @@
         class="mt-1 mb-1 grid"
         style={`grid-template-columns: repeat(${timeLabelCount}, minmax(0, 1fr)); height: ${LABEL_HEIGHT}px;`}
       >
-        {#each timeLabels as label}
+        {#each timeLabels as label, index (index)}
           <div
             class={`flex min-w-0 overflow-hidden font-mono text-[0.75rem] text-muted-foreground ${label.justifyClass}`}
           >

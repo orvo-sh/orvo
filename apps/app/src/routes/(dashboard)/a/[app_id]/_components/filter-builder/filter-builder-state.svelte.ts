@@ -73,71 +73,75 @@ class FilterBuilderState {
     const query = this.draft.trim().toLowerCase();
 
     switch (this.builder.stage) {
-      case "select_attribute":
-        const sorted = [...this.attributes].sort((left, right) => left.label.localeCompare(right.label));
-        const attribs = !query
-          ? sorted
-          : sorted.filter((attr) => attr.label.toLowerCase().includes(query));
-        return attribs.map((attribute) => ({
-          key: attribute.key,
-          title: attribute.label,
-          kind: "attribute" as const,
-        }));
-      case "select_operator":
-        if (!this.builder.attribute) return [];
-        const ops = this.builder.attribute.availableOperators.map(
-          (operator) => ({
-            operator,
-            ...operatorOptions[operator],
-          }),
-        );
-        return ops.map((operator) => ({
-          key: operator.operator,
-          title: operator.label,
-          kind: "operator" as const,
-          isCommon: false,
-        }));
-      case "select_value":
-        if (this.#_expectsMultiValue(this.builder.operator)) {
-          const pickedValues = new Set(
-            this.builder.values.map((value) => value.toLowerCase()),
+      case "select_attribute": {
+          const sorted = [...this.attributes].sort((left, right) => left.label.localeCompare(right.label));
+          const attribs = !query
+            ? sorted
+            : sorted.filter((attr) => attr.label.toLowerCase().includes(query));
+          return attribs.map((attribute) => ({
+            key: attribute.key,
+            title: attribute.label,
+            kind: "attribute" as const,
+          }));
+      }
+      case "select_operator": {
+          if (!this.builder.attribute) return [];
+          const ops = this.builder.attribute.availableOperators.map(
+            (operator) => ({
+              operator,
+              ...operatorOptions[operator],
+            }),
           );
+          return ops.map((operator) => ({
+            key: operator.operator,
+            title: operator.label,
+            kind: "operator" as const,
+            isCommon: false,
+          }));
+      }
+      case "select_value": {
+          if (this.#_expectsMultiValue(this.builder.operator)) {
+            // eslint-disable-next-line svelte/prefer-svelte-reactivity -- local lookup, not reactive state
+            const pickedValues = new Set(
+              this.builder.values.map((value) => value.toLowerCase()),
+            );
+            const vals = !query
+              ? this.valueSuggestions
+              : this.valueSuggestions.filter((suggestion) =>
+                suggestion.value.toLowerCase().includes(query),
+              );
+
+            return vals
+              .filter(
+                (suggestion) => !pickedValues.has(suggestion.value.toLowerCase()),
+              )
+              .map((suggestion) => ({
+                key: suggestion.value,
+                title: suggestion.value,
+                kind: "value" as const,
+                isCommon: false,
+              }));
+          }
+          if (
+            this.#_expectsTypedValue(
+              this.builder.attribute,
+              this.builder.operator,
+            )
+          ) {
+            return [];
+          }
           const vals = !query
             ? this.valueSuggestions
             : this.valueSuggestions.filter((suggestion) =>
               suggestion.value.toLowerCase().includes(query),
             );
-
-          return vals
-            .filter(
-              (suggestion) => !pickedValues.has(suggestion.value.toLowerCase()),
-            )
-            .map((suggestion) => ({
-              key: suggestion.value,
-              title: suggestion.value,
-              kind: "value" as const,
-              isCommon: false,
-            }));
-        }
-        if (
-          this.#_expectsTypedValue(
-            this.builder.attribute,
-            this.builder.operator,
-          )
-        ) {
-          return [];
-        }
-        const vals = !query
-          ? this.valueSuggestions
-          : this.valueSuggestions.filter((suggestion) =>
-            suggestion.value.toLowerCase().includes(query),
-          );
-        return vals.map((suggestion) => ({
-          key: suggestion.value,
-          title: suggestion.value,
-          kind: "value" as const,
-          isCommon: false,
-        }));
+          return vals.map((suggestion) => ({
+            key: suggestion.value,
+            title: suggestion.value,
+            kind: "value" as const,
+            isCommon: false,
+          }));
+      }
     }
   });
 

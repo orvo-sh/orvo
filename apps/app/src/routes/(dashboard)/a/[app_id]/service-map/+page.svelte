@@ -7,11 +7,8 @@
   import ServiceMap from "./_components/service-map.svelte";
 
   let { data } = $props();
-  let graph = $state(data.graph);
+  let graph = $derived(data.graph);
   let refreshing = $state(false);
-  $effect(() => {
-    graph = data.graph;
-  });
 
   const changeTime = async (time: TimeFilter) => {
     const url = new URL(page.url);
@@ -22,6 +19,8 @@
       url.searchParams.set("start", time.start);
       url.searchParams.set("end", time.end);
     }
+    // Same-route query update built from the current URL.
+    // eslint-disable-next-line svelte/no-navigation-without-resolve
     await goto(url, { keepFocus: true, noScroll: true });
   };
   const refresh = async () => {

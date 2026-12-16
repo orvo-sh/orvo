@@ -57,9 +57,9 @@
   {:else if rangeMs <= TWO_WEEKS_MS}
     <span class="mr-1.5 text-muted-foreground">{month}</span>
     <span class="mr-1.5 text-secondary-foreground">{day}</span>
-    <span class="text-muted-foreground"> {" "}{hour}:{minute}:{second}</span>
+    <span class="text-muted-foreground"> {hour}:{minute}:{second}</span>
   {:else}
     <span class="mr-1.5 text-secondary-foreground">{month} {day}</span>
-    <span class="text-muted-foreground"> {" "}{hour}:{minute}:{second}</span>
+    <span class="text-muted-foreground"> {hour}:{minute}:{second}</span>
   {/if}
 </div>

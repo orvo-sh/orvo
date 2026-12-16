@@ -1,6 +1,6 @@
 import { browser } from "$app/environment";
 
-const kbdShortcut = (callbacks: Record<string, () => any>) => {
+const kbdShortcut = (callbacks: Record<string, () => unknown>) => {
   if (!browser) return;
 
   const cb = (event: KeyboardEvent) => {

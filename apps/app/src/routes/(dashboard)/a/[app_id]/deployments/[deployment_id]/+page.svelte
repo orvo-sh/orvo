@@ -129,6 +129,7 @@
 
   const telemetryHref = (signal: "traces" | "logs", errorsOnly = false) => {
     const deployedAt = new Date(deployment.deployedAt);
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- local query builder, not reactive state
     const query = new URLSearchParams({
       start: comparison?.afterStartAtUtc ?? deployedAt.toISOString(),
       end: comparison?.explore.endAtUtc ??

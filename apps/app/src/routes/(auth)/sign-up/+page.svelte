@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { GitHubIcon } from "@repo/components/icons/github";
   import { OrvoLogo } from "@repo/components/icons/orvo-logo";
   import { Button } from "@repo/components/ui/button";
@@ -34,9 +35,9 @@
         { name, email, password },
         {
           onSuccess: async () => {
-            await goto(
-              `/verify-email?email=${encodeURIComponent(email)}&callback=${encodeURIComponent(data.callback)}`,
-            );
+            const target = `${resolve("/verify-email")}?email=${encodeURIComponent(email)}&callback=${encodeURIComponent(data.callback)}`;
+            // eslint-disable-next-line svelte/no-navigation-without-resolve
+            await goto(target);
           },
           onError: (ctx) => {
             error =
@@ -83,12 +84,14 @@
         <OrvoLogo class="size-14" />
         <div class="space-y-1">
           <h1 class="text-xl font-semibold">Create your account</h1>
+          <!-- eslint-disable svelte/no-navigation-without-resolve -->
           <FieldDescription>
             Already have an account? <a
-              href={`/sign-in?callback=${encodeURIComponent(data.callback)}`}
+              href={`${resolve("/sign-in")}?callback=${encodeURIComponent(data.callback)}`}
               class="text-primary">Sign in</a
             >
           </FieldDescription>
+          <!-- eslint-enable svelte/no-navigation-without-resolve -->
         </div>
       </div>
 

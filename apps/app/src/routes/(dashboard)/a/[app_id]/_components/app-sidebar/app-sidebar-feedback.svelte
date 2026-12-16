@@ -210,6 +210,8 @@
           >
             {#each attachments as attachment (attachment.url)}
               <li class="flex min-w-0 items-center gap-3">
+                <!-- Attachment previews are local object URLs, not app routes. -->
+                <!-- eslint-disable svelte/no-navigation-without-resolve -->
                 <a
                   href={attachment.url}
                   target="_blank"
@@ -223,6 +225,7 @@
                     class="h-12 w-18 rounded border border-border object-cover"
                   />
                 </a>
+                <!-- eslint-enable svelte/no-navigation-without-resolve -->
                 <span
                   class="min-w-0 flex-1 truncate text-xs text-muted-foreground"
                   >{attachment.file.name}</span

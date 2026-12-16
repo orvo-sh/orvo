@@ -6,8 +6,8 @@
 </script>
 
 <!-- Attachments are absolute CDN URLs, not app routes, so they are not passed through resolve(). -->
+<!-- eslint-disable svelte/no-navigation-without-resolve -->
 {#if file.mediaType.startsWith("image/")}
-  <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
   <a
     data-testid="chat-attachment"
     class="block overflow-hidden rounded-lg border bg-background"
@@ -22,7 +22,6 @@
     />
   </a>
 {:else}
-  <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
   <a
     data-testid="chat-attachment"
     class="flex max-w-64 items-center gap-2 rounded-lg border bg-background px-2.5 py-2 text-sm hover:bg-accent"
@@ -34,3 +33,4 @@
     <span class="truncate">{file.filename ?? "Attachment"}</span>
   </a>
 {/if}
+<!-- eslint-enable svelte/no-navigation-without-resolve -->

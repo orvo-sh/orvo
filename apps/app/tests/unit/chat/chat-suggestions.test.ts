@@ -1,6 +1,5 @@
 import { expect, test, vi } from "vitest";
 import { z } from "zod";
-import type { UIMessage } from "ai";
 import { createNextActionsTool } from "$lib/server/services/chat/tools/next-actions";
 import { createChatTools } from "$lib/server/services/chat/tools";
 import { compactToolOutput } from "$lib/server/services/chat/tools/compact";
@@ -17,21 +16,6 @@ const suggestions = [
       "Review this heartbeat's grace period against recent check-ins before changing it.",
   },
 ];
-const message = (): UIMessage => ({
-  id: "assistant-1",
-  role: "assistant",
-  metadata: { finishReason: "stop" },
-  parts: [
-    {
-      type: "dynamic-tool",
-      toolName: "suggest_next_actions",
-      toolCallId: "call-1",
-      state: "output-available",
-      input: { suggestions },
-      output: { context, suggestions },
-    },
-  ],
-});
 
 test("next-action tool binds suggestions to the server's page context", async () => {
   const nextActions = createNextActionsTool(context);

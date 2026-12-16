@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from "$app/paths";
   import { Button, buttonVariants } from "@repo/components/ui/button";
   import * as Card from "@repo/components/ui/card";
   import * as HoverCard from "@repo/components/ui/hover-card";
@@ -108,7 +109,7 @@
         <div class="divide-y divide-border">
           {#each visible as incident (incident.id)}
             <a
-              href={`/a/${appId}/incidents/${incident.id}`}
+              href={resolve(`/a/${appId}/incidents/${incident.id}`)}
               class="flex cursor-pointer items-center gap-3 p-3 transition-colors hover:bg-muted/50"
             >
               <div

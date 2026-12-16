@@ -73,6 +73,8 @@
   const updateSelectedSpan = (spanId: string | null) => {
     asideOpen = Boolean(spanId);
     if (spanId) chat.closeRail();
+    // Same-route query update; getTraceHref keeps the current pathname.
+    // eslint-disable-next-line svelte/no-navigation-without-resolve
     void goto(getTraceHref(spanId), {
       replaceState: true,
       noScroll: true,

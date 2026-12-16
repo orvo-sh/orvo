@@ -65,7 +65,7 @@
 </script>
 
 <Sidebar.MenuItem>
-  <Sidebar.MenuButton class="gap-1.5" tooltipContent={"Give feedback"}>
+  <Sidebar.MenuButton class="gap-1.5" tooltipContent="Give feedback">
     {#snippet child({ props })}
       <DropdownMenu.Root>
         <DropdownMenu.Trigger {...props}>

@@ -127,11 +127,14 @@
 
     <div class="flex min-w-0 flex-1 items-center gap-2">
       {#if back}
+        <!-- Callers pass an app-relative back link, sometimes with a query string. -->
+        <!-- eslint-disable svelte/no-navigation-without-resolve -->
         <a
           href={back.href}
           class="truncate text-sm font-normal tracking-tight text-muted-foreground not-md:hidden hover:text-secondary-foreground hover:underline"
           >{back.title}</a
         >
+        <!-- eslint-enable svelte/no-navigation-without-resolve -->
         <span class="font-normal text-muted-foreground/20 not-md:hidden">
           /
         </span>

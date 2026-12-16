@@ -181,7 +181,7 @@
                   ?.label ?? "Select unit"}
               </Select.Trigger>
               <Select.Content>
-                {#each durationUnits as unit}
+                {#each durationUnits as unit (unit.value)}
                   <Select.Item value={unit.value} label={unit.label} />
                 {/each}
               </Select.Content>
@@ -199,7 +199,7 @@
                   ?.label ?? "Select unit"}
               </Select.Trigger>
               <Select.Content>
-                {#each durationUnits as unit}
+                {#each durationUnits as unit (unit.value)}
                   <Select.Item value={unit.value} label={unit.label} />
                 {/each}
               </Select.Content>
@@ -246,7 +246,7 @@
                   }`}
             </Select.Trigger>
             <Select.Content>
-              {#each destinations as destination}
+              {#each destinations as destination (destination.id)}
                 <Select.Item value={destination.id} label={destination.name}>
                   <div class="flex min-w-0 items-center gap-2">
                     <span class="truncate">{destination.name}</span>

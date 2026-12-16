@@ -13,6 +13,8 @@ type RightRailPanel = {
   persistOnNavigation: boolean;
   widthClass: string;
   className: string;
+  // Panels accept arbitrary component prop shapes; props are passed through untyped.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   component: Component<any>;
   props: Record<string, unknown>;
 };
@@ -31,6 +33,7 @@ class RightRailState {
 
   show = (
     options: RightRailOptions & {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       component: Component<any>;
       props?: Record<string, unknown>;
     },

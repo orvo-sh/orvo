@@ -44,6 +44,8 @@
 </script>
 
 <div class="p-2 pb-0">
+  <!-- The caller passes an app-relative settings path. -->
+  <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
   <a {href} class="block">
     <Card.Root
       size="sm"

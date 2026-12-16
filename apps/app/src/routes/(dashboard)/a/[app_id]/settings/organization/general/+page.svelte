@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto, invalidateAll } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { deleteOrganizationCommand } from "$lib/api/organizations.remote";
   import * as AlertDialog from "@repo/components/ui/alert-dialog";
   import { authClient } from "$lib/auth-client";
@@ -38,7 +39,7 @@
       }
       deleteOpen = false;
       toast.success("Organization deleted.");
-      await goto("/organizations", { invalidateAll: true });
+      await goto(resolve("/organizations"), { invalidateAll: true });
     } catch {
       toast.error("Failed to delete organization. Please try again.");
     } finally {

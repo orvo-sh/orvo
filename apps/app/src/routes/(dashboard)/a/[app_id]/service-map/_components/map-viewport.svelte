@@ -145,6 +145,7 @@
         if (!position) return;
         if (!width || !height) return;
         const current = zoomTransform(canvas);
+        // eslint-disable-next-line svelte/prefer-svelte-reactivity -- local lookup, not reactive state
         const related = new Set([id]);
         if (selectedId === id) {
           for (const edge of edges) {

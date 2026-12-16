@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { GitHubIcon } from "@repo/components/icons/github";
   import { OrvoLogo } from "@repo/components/icons/orvo-logo";
   import { Button } from "@repo/components/ui/button";
@@ -36,6 +37,8 @@
         },
         {
           onSuccess: async () => {
+            // The server load guarantees a same-origin callback path.
+            // eslint-disable-next-line svelte/no-navigation-without-resolve
             await goto(data.callback);
           },
           onError: async (ctx) => {
@@ -49,9 +52,9 @@
                 })
                 .catch(() => undefined);
 
-              await goto(
-                `/verify-email?email=${encodeURIComponent(email)}&callback=${encodeURIComponent(data.callback)}`,
-              );
+              const target = `${resolve("/verify-email")}?email=${encodeURIComponent(email)}&callback=${encodeURIComponent(data.callback)}`;
+              // eslint-disable-next-line svelte/no-navigation-without-resolve
+              await goto(target);
               return;
             }
 
@@ -98,12 +101,14 @@
         <OrvoLogo class="size-14" />
         <div class="space-y-1">
           <h1 class="text-xl font-semibold">Welcome back</h1>
+          <!-- eslint-disable svelte/no-navigation-without-resolve -->
           <FieldDescription
             >Don't have an account? <a
-              href={`/sign-up?callback=${encodeURIComponent(data.callback)}`}
+              href={`${resolve("/sign-up")}?callback=${encodeURIComponent(data.callback)}`}
               class="text-primary">Get started</a
             ></FieldDescription
           >
+          <!-- eslint-enable svelte/no-navigation-without-resolve -->
         </div>
       </div>
 
@@ -138,11 +143,13 @@
         <Field>
           <div class="flex items-center justify-between gap-3">
             <FieldLabel for="sign-in-password">Password</FieldLabel>
+            <!-- eslint-disable svelte/no-navigation-without-resolve -->
             <a
               id="forgot-password-link"
-              href={`/forgot-password?callback=${encodeURIComponent(data.callback)}`}
+              href={`${resolve("/forgot-password")}?callback=${encodeURIComponent(data.callback)}`}
               class="text-sm text-primary hover:underline"
             >Forgot password?</a>
+            <!-- eslint-enable svelte/no-navigation-without-resolve -->
           </div>
           <Input
             id="sign-in-password"
