@@ -1,0 +1,33 @@
+{
+  "name": "@orvo/benchmarks",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "bench": "vite-node --config vite.config.ts src/cli.ts",
+    "list": "vite-node --config vite.config.ts src/cli.ts list",
+    "run": "vite-node --config vite.config.ts src/cli.ts run",
+    "compare": "vite-node --config vite.config.ts src/cli.ts compare",
+    "import-baseline": "vite-node --config vite.config.ts src/cli.ts import-baseline",
+    "lint": "eslint .",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "^1.9.1",
+    "@repo/clickhouse": "workspace:^",
+    "@repo/logger": "workspace:*",
+    "@repo/utils": "workspace:*",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@testcontainers/clickhouse": "^12.0.2",
+    "@types/node": "^24.12.0",
+    "eslint": "^9.39.4",
+    "testcontainers": "^11.14.0",
+    "typescript": "5.9.3",
+    "vite": "^8.0.7",
+    "vite-node": "^5.2.0"
+  }
+}

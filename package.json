@@ -12,7 +12,11 @@
     "local:heartbeat": "pnpm --filter app exec vite-node ../../scripts/orvo-local-heartbeat.ts",
     "local:metrics": "node scripts/orvo-local-metrics.mjs",
     "dev:screenshots": "pnpm --filter @orvo/screenshots run dev",
-    "capture:screenshots": "pnpm --filter @orvo/screenshots run capture"
+    "capture:screenshots": "pnpm --filter @orvo/screenshots run capture",
+    "bench": "pnpm --filter @orvo/benchmarks run bench",
+    "bench:list": "pnpm --filter @orvo/benchmarks run list",
+    "bench:run": "pnpm --filter @orvo/benchmarks run run",
+    "bench:compare": "pnpm --filter @orvo/benchmarks run compare"
   },
   "devDependencies": {
     "prettier": "^3.8.1",
