@@ -42,6 +42,19 @@ You can preview the production build with `npm run preview`.
 > To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
 
 
+## Feedback
+
+Set `PUBLIC_SEY_WORKSPACE_ID` to the workspace ID from Sey **Settings → General**.
+The workspace needs a feedback board and a deployed client supporting
+`submitFeedback()`. The sidebar's **Feedback** dialog lazily loads Sey's headless
+client and identifies the signed-in user when sending. It sends only the description
+and images the user attaches; no widget is mounted.
+
+**Take screenshot** captures the current app viewport, excluding the dialog and
+toasts, and adds a removable preview. Image files can also be selected or pasted.
+Closing the dialog keeps the draft while the sidebar is mounted. Successful
+submission clears it; a failure preserves the description and attachments for retry.
+
 ## Scout dashboards and token usage
 
 Use **Dashboards → Create with Scout**, or open a dashboard and select Scout in

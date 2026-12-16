@@ -11,6 +11,7 @@
 
   import { generateAppNavigationGroups } from "./app-sidebar-naviagation-groups";
   import AppSidebarFind from "./app-sidebar-find.svelte";
+  import AppSidebarFeedback from "./app-sidebar-feedback.svelte";
   import AppSidebarOrganizationSwitcher from "./app-sidebar-organization-switcher.svelte";
   import AppSidebarTrialCard from "./app-sidebar-trial-card.svelte";
   import AppSidebarUsageCard from "./app-sidebar-usage-card.svelte";
@@ -297,6 +298,7 @@
         <Sidebar.Group>
           <Sidebar.GroupContent>
             <Sidebar.Menu class="gap-0.5">
+              <AppSidebarFeedback {user} />
               <Sidebar.MenuItem>
                 <Sidebar.MenuButton
                   class="gap-2.5"

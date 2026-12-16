@@ -4,12 +4,17 @@ import type { Session, User } from "better-auth";
 declare global {
   interface Window {
     sey?: {
+      init: (options: { workspaceId: string }) => Promise<void>;
+      submitFeedback: (options: {
+        description: string;
+        attachments?: File[];
+      }) => Promise<{ id: string }>;
       identify: (payload: {
         id: string;
         name?: string | null;
         email?: string | null;
         image?: string | null;
-      }) => void;
+      }) => Promise<void>;
     };
   }
 
