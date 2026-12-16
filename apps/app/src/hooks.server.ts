@@ -14,6 +14,17 @@ import { redirect } from "@sveltejs/kit";
 import { svelteKitHandler } from "better-auth/svelte-kit";
 import { httpServerSpans, loggerProvider } from "./instrumentation.server";
 
+// Stored integration secrets and auth signatures depend on these, so refuse to start with a guessable value.
+for (const name of ["ENCRYPTION_SECRET", "BETTER_AUTH_SECRET"] as const) {
+  const value = env[name] ?? "";
+  const required = name === "ENCRYPTION_SECRET" || value !== "";
+  if (!building && required && value.trim().length < 32) {
+    throw new Error(
+      `${name} must be at least 32 characters. Generate one with \`openssl rand -hex 32\`.`,
+    );
+  }
+}
+
 const baseLogger = new Logger("Orvo", { pretty: dev, loggerProvider });
 void ensureWorkersStarted(baseLogger);
 
