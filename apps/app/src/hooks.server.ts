@@ -1,6 +1,7 @@
 import { building, dev } from "$app/environment";
 import { env } from "$env/dynamic/private";
 import { createServerContainer } from "$lib/server/container";
+import { resolveRequestAppContext } from "$lib/server/request-context";
 import { ensureWorkersStarted } from "$lib/server/workers";
 import {
   getThemeDocumentAttributes,
@@ -9,6 +10,7 @@ import {
 } from "$lib/theme/theme";
 import { Logger } from "@repo/logger";
 import { genId } from "@repo/utils";
+import { redirect } from "@sveltejs/kit";
 import { svelteKitHandler } from "better-auth/svelte-kit";
 import { httpServerSpans, loggerProvider } from "./instrumentation.server";
 
@@ -103,6 +105,18 @@ export const handle = async ({ event, resolve }) => {
       session: session.session,
       user: session.user,
     };
+  }
+
+  // Data requests can skip the app layout, so app access is enforced here for every app route.
+  if (event.route.id?.startsWith("/(dashboard)/a/[app_id]")) {
+    if (!event.locals.auth) redirect(302, "/sign-in");
+    if (!event.locals.auth.user.emailVerified) {
+      redirect(
+        302,
+        `/verify-email?email=${encodeURIComponent(event.locals.auth.user.email)}`,
+      );
+    }
+    if (!(await resolveRequestAppContext(event)).success) redirect(302, "/");
   }
 
   const authRequest = withDefaultMcpResource(event.request);

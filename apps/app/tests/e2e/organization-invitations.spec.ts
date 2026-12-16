@@ -131,6 +131,21 @@ for (const accessMode of ["all", "selected"] as const) {
         await expect(inviteePage).not.toHaveURL(
           new RegExp("/a/" + otherAppId + "(?:/|$)"),
         );
+        // A data request can ask SvelteKit to skip both guarding layouts and run only the page load.
+        const anonymous = await browser.newContext({
+          baseURL: new URL(page.url()).origin,
+          storageState: { cookies: [], origins: [] },
+        });
+        try {
+          for (const request of [invitee.request, anonymous.request]) {
+            const response = await request.get(
+              `/a/${otherAppId}/logs/__data.json?x-sveltekit-invalidated=001`,
+            );
+            expect(await response.json()).toMatchObject({ type: "redirect" });
+          }
+        } finally {
+          await anonymous.close();
+        }
       } else {
         await expect(inviteePage).toHaveURL(
           new RegExp("/a/" + otherAppId + "/logs$"),
