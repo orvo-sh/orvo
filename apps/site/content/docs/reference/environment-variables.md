@@ -45,8 +45,8 @@ Generated `/etc/orvo-agent/credentials.env` and systemd units also populate `ORV
 | `CLICKHOUSE_URL` | `http://default:password@localhost:8123/default` | ClickHouse HTTP connection URL. |
 | `ORIGIN` | `https://app.orvo.sh` | Public base URL for auth callbacks, Slack links, and incident URLs. |
 | `INGEST_BASE_URL` | `https://ingest.orvo.sh` | Public ingest URL shown in onboarding and agent enrollment commands. |
-| `ENCRYPTION_SECRET` | — | Encrypts stored secrets (such as webhook headers and Slack tokens). |
-| `BETTER_AUTH_SECRET` | *(falls back to `ENCRYPTION_SECRET`)* | Session signing secret for Better Auth. |
+| `ENCRYPTION_SECRET` | `openssl rand -hex 32` | Encrypts stored secrets (such as webhook headers and Slack tokens). Required; the app refuses to start with fewer than 32 characters. |
+| `BETTER_AUTH_SECRET` | *(falls back to `ENCRYPTION_SECRET`)* | Session signing secret for Better Auth. When set, it must also be at least 32 characters. |
 | `RESEND_API_KEY` | `re_...` | Resend API key for transactional and alert emails (uses `Orvo <no-reply@mail.orvo.sh>`). |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET_NAME`, `CDN_BASE_URL` | — | Optional S3-compatible upload storage for Scout attachments and avatars. |
 | `MODE` | — | Set to `test` only in test environments to disable auth rate limiting. |
@@ -59,7 +59,7 @@ Generated `/etc/orvo-agent/credentials.env` and systemd units also populate `ORV
 | `OPENAI_MODEL` | `gpt-6-luna` | OpenAI Responses API model used by Scout. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | — | Optional GitHub OAuth sign-in. |
 | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET` | — | Optional Slack OAuth, Events, and Interactivity integration. |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRO_PRICE_ID`, `STRIPE_INGEST_OVERAGE_PRICE_ID`, `STRIPE_SCOUT_OVERAGE_PRICE_ID` | — | Optional Stripe billing and usage overage metering. |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRO_PRICE_ID`, `STRIPE_INGEST_OVERAGE_PRICE_ID`, `STRIPE_SCOUT_OVERAGE_PRICE_ID` | — | Optional Stripe billing and usage overage metering. Setting `STRIPE_SECRET_KEY` requires the other four; the app refuses to start without them. |
 | `OTEL_ENDPOINT`, `OTEL_INGESTION_KEY`, `ORVO_BUILD_SHA` | — | Optional OTLP HTTP self-telemetry for the app server. |
 | `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG` | `parentbased_always_on`, `1` | Head sampling configuration for app self-telemetry. |
 | `PUBLIC_UMAMI_ENABLED`, `PUBLIC_UMAMI_APP_WEBSITE_ID`, `PUBLIC_UMAMI_SCRIPT_URL` | — | Optional Umami analytics script configuration. |
