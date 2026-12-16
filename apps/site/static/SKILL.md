@@ -47,6 +47,21 @@ Follow the [OpenTelemetry HTTP span conventions](https://opentelemetry.io/docs/s
 - Let the HTTP instrumentation own request timing, span completion, and status. Server 5xx responses and request-handling failures should be errors; ordinary server 4xx responses are not automatically span errors. Leave successful HTTP span status unset according to the conventions. Do not mark every completed request `OK` or override an existing error.
 - Preserve W3C Trace Context propagation across supported HTTP client/server integrations. Add manual business spans only for useful operations that existing instrumentation does not already cover, using the active context and the appropriate span kind.
 
+### Dependencies, queues, and the service map
+
+Orvo's service map is built only from spans. A database, queue, cache, or external API appears only when the calling service emits a `CLIENT` or `PRODUCER` span for it, and two services are connected only when the downstream span's parent is the upstream span. List every database, broker, cache, and outbound API client the service uses, then make sure each one is covered:
+
+- **Maintained instrumentation exists** (for example most HTTP, gRPC, SQL, Redis, Kafka, RabbitMQ, and AWS SDK clients): enable it and stop there. Do not hand-write spans for a client that is already instrumented; that double-counts calls.
+- **No maintained instrumentation exists for the installed library and version** (for example NATS/JetStream, many in-house RPC or queue clients, raw TCP protocols, or a runtime the contrib packages do not cover): add the instrumentation yourself. Do not leave it as a follow-up for the user, and do not tell them to do it manually. Instrument at the narrowest shared boundary, such as the project's own publish/consume/query wrapper, or a small helper module next to it, rather than at every call site.
+
+For hand-written instrumentation, follow the OpenTelemetry [messaging](https://opentelemetry.io/docs/specs/semconv/messaging/messaging-spans/), [database](https://opentelemetry.io/docs/specs/semconv/database/database-spans/), or [RPC](https://opentelemetry.io/docs/specs/semconv/rpc/rpc-spans/) conventions:
+
+- **Outgoing calls:** wrap each request in a `CLIENT` span (or `PRODUCER` for publishing a message) started from the active context. Set the technology identity, `db.system.name`/`db.system` or `messaging.system` (for example `nats`), and `server.address`/`server.port` of the endpoint actually dialled, plus `messaging.destination.name` or the DB namespace/operation as applicable. Orvo names external nodes from `peer.service`, `server.address`, URL host, then the system name, so a missing address merges separate instances into one node. Never put connection strings, credentials, full statements with values, or message bodies in attributes.
+- **Messaging context propagation:** on publish, inject the current context into the message headers (W3C `traceparent`/`tracestate`) with the SDK's propagator. On receive, extract it from the headers and start a `CONSUMER` span for processing the message as its child, then run the handler inside that span's context so database and HTTP calls nest under it. If the broker or message format has no headers, add a field to the envelope, versioned compatibly so older consumers ignore it. Keep the consumer span open until the message is acknowledged or rejected.
+- **Status and errors:** set error status on failed calls, publish rejections, and failed processing (nack, retry, dead-letter). Leave success unset.
+- **Loops:** if the service forwards or stores telemetry itself (a collector, an exporter, or anything that writes to Orvo), make sure instrumenting it does not create telemetry about its own telemetry. Carry the existing "do not trace" marker across the queue the same way as trace context.
+- Use the SDK's tracer API from the shared provider; do not create a second provider or exporter for these spans.
+
 ### Other required signals
 
 - Connect the existing logger through a supported OpenTelemetry bridge/processor when logs are required. Preserve timestamps and severity, and correlate trace/span IDs through context. Installing a log exporter alone does not capture application logs.
@@ -71,6 +86,8 @@ After opt-in:
 Run the project's usual checks, start the instrumented service, and trigger a recognizable test request or job in a development environment. With a valid key, check exporter diagnostics and confirm the expected signals in Orvo under the correct service and environment if you have dashboard access. See [Verify your setup](https://orvo.sh/docs/getting-started/verify-your-setup) for troubleshooting.
 
 Inspect captured/exported spans, not just whether export returned success. For HTTP setup, exercise a matched route with different parameter values and confirm the same route template, one server span per handled request, method, response status, duration, and resource identity. Exercise an existing safe failure path in development when available and verify error classification. Do not introduce a production failure endpoint for testing. Use a local test exporter or Collector if remote access is unavailable, and distinguish local evidence from confirmed Orvo ingestion.
+
+For each dependency you covered, confirm a `CLIENT`/`PRODUCER` span carries the system and `server.address` attributes. For queues, confirm the consumer span is in the same trace as the producer span with the producer as its parent, which is what draws the service-to-service edge. With dashboard access, confirm the node or edge appears in Orvo's Service map.
 
 Check sampling and filtering before comparing requests with panel counts. Trace-based request counts count retained server spans; they are not complete traffic totals when spans are sampled or dropped. Report that limitation and do not silently change production sampling. Verify required logs and metrics independently; a successful trace export does not prove they exist.
 
