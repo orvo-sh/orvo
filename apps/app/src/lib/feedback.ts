@@ -1,13 +1,8 @@
-import { env } from "$env/dynamic/public";
-
 let client: Promise<NonNullable<Window["sey"]>> | undefined;
 
 const getFeedbackClient = () => {
   if (client) return client;
   client = (async () => {
-    if (!env.PUBLIC_SEY_WORKSPACE_ID) {
-      throw new Error("Feedback is not configured yet.");
-    }
     if (!window.sey) {
       await new Promise<void>((resolve, reject) => {
         const script = document.createElement("script");
@@ -33,7 +28,7 @@ const getFeedbackClient = () => {
         "Feedback is temporarily unavailable. Please try again later.",
       );
     }
-    await window.sey.init({ workspaceId: env.PUBLIC_SEY_WORKSPACE_ID });
+    await window.sey.init({ workspaceId: "01kxej06psnmgwv7c2rz3ea3s2" });
     return window.sey;
   })().catch((error) => {
     client = undefined;

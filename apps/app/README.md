@@ -44,7 +44,7 @@ You can preview the production build with `npm run preview`.
 
 ## Feedback
 
-Set `PUBLIC_SEY_WORKSPACE_ID` to the workspace ID from Sey **Settings → General**.
+Feedback goes to Orvo's Sey workspace, whose ID is set in `src/lib/feedback.ts`.
 The workspace needs a feedback board and a deployed client supporting
 `submitFeedback()`. The sidebar's **Feedback** dialog lazily loads Sey's headless
 client and identifies the signed-in user when sending. It sends only the description
