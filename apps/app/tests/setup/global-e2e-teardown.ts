@@ -7,6 +7,7 @@ type GlobalTestContainers = {
   clickhouse?: { stop: () => Promise<void> };
   minio?: { stop: () => Promise<void> };
   appServer?: ChildProcess;
+  ingest?: { stop: () => Promise<void> };
 };
 
 const globalTeardown = async (_config: FullConfig) => {
@@ -15,6 +16,7 @@ const globalTeardown = async (_config: FullConfig) => {
   ).__TESTCONTAINER__;
 
   await stopAppServer(containers?.appServer);
+  await containers?.ingest?.stop();
 
   if (containers?.minio) {
     await containers.minio.stop();
