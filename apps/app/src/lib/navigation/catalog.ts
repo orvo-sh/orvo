@@ -37,11 +37,6 @@ const navigationPages = [
     ],
   },
   {
-    path: "settings/alerts/webhooks",
-    label: "Alert webhooks",
-    aliases: ["alert webhook settings"],
-  },
-  {
     path: "settings/notification-destinations",
     label: "Notification destinations",
     aliases: ["webhooks", "notification channels", "alert destinations"],
