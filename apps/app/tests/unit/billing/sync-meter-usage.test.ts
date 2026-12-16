@@ -106,6 +106,39 @@ describe("optional overage meter synchronization", () => {
       }),
     );
   });
+  test("keeps reporting other organizations after one fails", async () => {
+    const isolated = createSyncMeterUsage({
+      db: {
+        query: {
+          organizationUsage: {
+            findMany: vi
+              .fn()
+              .mockResolvedValue([
+                { organizationId: "org_broken" },
+                { organizationId: "org_metered" },
+              ]),
+          },
+        },
+        transaction: vi.fn((callback) => callback(tx)),
+      } as never,
+      stripe: stripe as never,
+      logger: { child: () => ({ error: vi.fn() }) } as never,
+      reconcileSubscriptions: vi.fn(async ({ organizationId }) => {
+        if (organizationId === "org_broken")
+          throw new Error("Multiple Stripe subscriptions");
+      }),
+      syncOverageItems: createSyncOverageItems({
+        stripe: stripe as never,
+        config,
+      }),
+      reportMeterUsage: createReportMeterUsage({
+        stripe: stripe as never,
+        config,
+      }),
+    });
+    await isolated();
+    expect(createMeterEvent).toHaveBeenCalledTimes(2);
+  });
   test("does not resend unchanged values", async () => {
     findUsage.mockResolvedValue({
       ...usage,

@@ -26,11 +26,12 @@ const createSyncMeterUsage =
     }) => Promise<void>;
   }) =>
   async () => {
-    try {
-      const organizations = await db.query.organizationUsage.findMany({
-        columns: { organizationId: true },
-      });
-      for (const row of organizations) {
+    const organizations = await db.query.organizationUsage.findMany({
+      columns: { organizationId: true },
+    });
+    // One organization's billing problem must not stop metering for the rest.
+    for (const row of organizations) {
+      try {
         // Refresh periods before removing settled disabled items or reporting
         // cumulative usage. Never report the previous period into a new one.
         await reconcileSubscriptions({ organizationId: row.organizationId });
@@ -78,14 +79,15 @@ const createSyncMeterUsage =
             tx,
           );
         });
+      } catch (error) {
+        recordError(error);
+        logger
+          .child("SyncMeterUsage", { organizationId: row.organizationId })
+          .error(
+            "syncMeterUsage: failed to report Stripe usage",
+            error as Error,
+          );
       }
-    } catch (error) {
-      recordError(error);
-      logger.error(
-        "syncMeterUsage: failed to report Stripe usage",
-        error as Error,
-      );
-      throw error;
     }
   };
 
