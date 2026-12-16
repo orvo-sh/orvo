@@ -60,7 +60,7 @@ const compareRuns = async (options: CompareOptions) => {
   }
 
   const lines: string[] = [];
-  if (options.suite === 'metric-history') {
+  if (options.suite === 'metric-history' || options.suite === 'traces') {
     type PerfEntry = {
       queries: number;
       warm: { median: number; p95: number };
@@ -77,11 +77,16 @@ const compareRuns = async (options: CompareOptions) => {
         requestsPerSecond?: number;
       } | null;
     };
-    const storage = (after.storage as { rows?: number; compressed?: string }[])?.[0];
+    const storage = (
+      (options.suite === 'traces' ? after.parts : after.storage) as
+        | { rows?: number; compressed?: string }[]
+        | undefined
+    )?.[0];
+    const table = options.suite === 'traces' ? 'traces_raw' : 'metrics_raw';
     lines.push(
-      `# Metric history queries: ${options.before} vs ${options.after}`,
+      `# ${options.suite === 'traces' ? 'Trace list and chart queries' : 'Metric history queries'}: ${options.before} vs ${options.after}`,
       '',
-      `ClickHouse ${after.clickhouse} (disposable testcontainer), Node ${after.node}. ${storage?.rows ?? '?'} rows in metrics_raw (${storage?.compressed ?? '?'} compressed). Warm: ${after.warmup} warmup + ${after.samples} samples (moving=${Boolean(after.movingWarmWindows)}, conditionCacheDisabled=${Boolean(after.conditionCacheDisabled)}); cold: ${after.coldSamples} samples after dropping ClickHouse caches. Performance failures: ${after.performanceFailures ?? 0}.`,
+      `ClickHouse ${after.clickhouse} (disposable testcontainer), Node ${after.node}. ${storage?.rows ?? '?'} rows in ${table} (${storage?.compressed ?? '?'} compressed). Warm: ${after.warmup} warmup + ${after.samples} samples (moving=${Boolean(after.movingWarmWindows)}, conditionCacheDisabled=${Boolean(after.conditionCacheDisabled)}); cold: ${after.coldSamples} samples after dropping ClickHouse caches. Performance failures: ${after.performanceFailures ?? 0}.`,
       ''
     );
     if (comparison) {

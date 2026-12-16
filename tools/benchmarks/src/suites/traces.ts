@@ -3,7 +3,11 @@ import { resolve } from 'node:path';
 import { TracesService } from '$lib/server/services/traces';
 import type { ClickHouse } from '@repo/clickhouse';
 
-import { dropClickHouseCaches, traceRequest, withDisposableClickHouse } from '../runtime/clickhouse';
+import {
+  dropClickHouseCaches,
+  traceRequest,
+  withDisposableClickHouse
+} from '../runtime/clickhouse';
 import { createBenchmarkLogger } from '../runtime/logger';
 import {
   assertBaselineOutputsExist,
@@ -146,7 +150,8 @@ const fixtureSpans = () => {
     const children = index % 4;
     const service = ['checkout', 'payments', 'search'][index % 3];
     const env = ['production', 'staging', ''][index % 3];
-    const rootParent = index % 5 === 0 ? '0000000000000000' : index % 11 === 0 ? 'ffffffffffffffff' : '';
+    const rootParent =
+      index % 5 === 0 ? '0000000000000000' : index % 11 === 0 ? 'ffffffffffffffff' : '';
     const httpRoot = index % 6 === 0;
     initial.push({
       trace,
@@ -161,7 +166,9 @@ const fixtureSpans = () => {
       scope: index % 2 ? 'scope-a' : 'scope-b',
       key: index % 4 === 0 ? 'key-b' : 'key-a',
       kind: index % 8 === 0 ? 5 : 2,
-      attrs: httpRoot ? { 'http.route': `/orders/${index % 3}`, 'http.request.method': 'GET' } : { tier: index % 2 ? 'gold' : 'free' }
+      attrs: httpRoot
+        ? { 'http.route': `/orders/${index % 3}`, 'http.request.method': 'GET' }
+        : { tier: index % 2 ? 'gold' : 'free' }
     });
     for (let child = 1; child <= children; child++) {
       initial.push({
@@ -182,23 +189,91 @@ const fixtureSpans = () => {
     }
   }
   // A child outside the window does not count toward its trace.
-  initial.push({ trace: tid(2), span: hexId(9_001, 16), parent: hexId(200, 16), name: 'before window', at: -10, ms: 5 });
+  initial.push({
+    trace: tid(2),
+    span: hexId(9_001, 16),
+    parent: hexId(200, 16),
+    name: 'before window',
+    at: -10,
+    ms: 5
+  });
   // A trace with no root span (every span has a parent outside the window).
-  initial.push({ trace: tid(40), span: hexId(4_001, 16), parent: hexId(1, 16), name: 'orphan-b', at: 30_000, ms: 20 });
-  initial.push({ trace: tid(40), span: hexId(4_002, 16), parent: hexId(1, 16), name: 'orphan-a', at: 29_000, ms: 20 });
+  initial.push({
+    trace: tid(40),
+    span: hexId(4_001, 16),
+    parent: hexId(1, 16),
+    name: 'orphan-b',
+    at: 30_000,
+    ms: 20
+  });
+  initial.push({
+    trace: tid(40),
+    span: hexId(4_002, 16),
+    parent: hexId(1, 16),
+    name: 'orphan-a',
+    at: 29_000,
+    ms: 20
+  });
   // Boundary spans exactly at the window start and end.
   initial.push({ trace: tid(41), span: hexId(4_101, 16), name: 'at start', at: 0, ms: 1 });
-  initial.push({ trace: tid(42), span: hexId(4_201, 16), name: 'at end', at: 600_000, ms: 1, status: 2 });
+  initial.push({
+    trace: tid(42),
+    span: hexId(4_201, 16),
+    name: 'at end',
+    at: 600_000,
+    ms: 1,
+    status: 2
+  });
   initial.push({ trace: tid(43), span: hexId(4_301, 16), name: 'after end', at: 600_001, ms: 1 });
   // Colliding trace ids in another app must never leak.
   for (const index of [1, 2, 3, 40]) {
-    initial.push({ app: FX_OTHER, trace: tid(index), span: hexId(index * 100 + 77, 16), name: 'foreign', at: 500, ms: 9_999, status: 2, service: 'foreign' });
+    initial.push({
+      app: FX_OTHER,
+      trace: tid(index),
+      span: hexId(index * 100 + 77, 16),
+      name: 'foreign',
+      at: 500,
+      ms: 9_999,
+      status: 2,
+      service: 'foreign'
+    });
   }
-  initial.push({ app: FX_OTHER, trace: tid(99), span: hexId(9_900, 16), name: 'foreign only', at: 1_000, ms: 10 });
+  initial.push({
+    app: FX_OTHER,
+    trace: tid(99),
+    span: hexId(9_900, 16),
+    name: 'foreign only',
+    at: 1_000,
+    ms: 10
+  });
   // Late spans (separate insert/part): extend duration, add errors, add services, add a root.
-  late.push({ trace: tid(4), span: hexId(9_401, 16), parent: hexId(400, 16), name: 'late child', at: 1_000 + 7_000 + 900, ms: 3_000, status: 2, service: 'late-worker' });
-  late.push({ trace: tid(10), span: hexId(9_101, 16), parent: hexId(1_000, 16), name: 'late child', at: 70_000, ms: 1, service: 'checkout' });
-  late.push({ trace: tid(40), span: hexId(9_400, 16), name: 'late root', at: 29_500, ms: 1_000, kind: 2 });
+  late.push({
+    trace: tid(4),
+    span: hexId(9_401, 16),
+    parent: hexId(400, 16),
+    name: 'late child',
+    at: 1_000 + 7_000 + 900,
+    ms: 3_000,
+    status: 2,
+    service: 'late-worker'
+  });
+  late.push({
+    trace: tid(10),
+    span: hexId(9_101, 16),
+    parent: hexId(1_000, 16),
+    name: 'late child',
+    at: 70_000,
+    ms: 1,
+    service: 'checkout'
+  });
+  late.push({
+    trace: tid(40),
+    span: hexId(9_400, 16),
+    name: 'late root',
+    at: 29_500,
+    ms: 1_000,
+    kind: 2
+  });
   return { initial: initial.map(fixtureRow), late: late.map(fixtureRow) };
 };
 
@@ -287,7 +362,11 @@ const seedBench = async (client: ClickHouse, traces: number) => {
   await client.command({ query: 'SYSTEM STOP MERGES traces_raw' });
 };
 
-const listInput = (overrides: Record<string, unknown>) => ({ limit: 4, time: fxTime, ...overrides });
+const listInput = (overrides: Record<string, unknown>) => ({
+  limit: 4,
+  time: fxTime,
+  ...overrides
+});
 
 const fixtureScenarios = (): Scenario[] => {
   const list = (name: string, input: Record<string, unknown>, appId = FX): Scenario => ({
@@ -319,20 +398,56 @@ const fixtureScenarios = (): Scenario[] => {
     list('trace ids', { traceIds: [tid(1), tid(4), tid(40), tid(99)] }),
     list('search', { search: 'SELECT' }),
     list('search trace id', { search: tid(12).slice(-6) }),
-    list('min/max duration', { minDurationNs: 150_000_000, maxDurationNs: 900_000_000, sortBy: 'duration' }),
-    list('condition duration gt', { conditions: [{ attribute: 'trace.duration', operator: 'gt', value: '400ms' }] }),
-    list('condition span_count gte', { conditions: [{ attribute: 'trace.span_count', operator: 'gte', value: '3' }], sortBy: 'span_count', sortOrder: 'asc' }),
-    list('condition name contains', { conditions: [{ attribute: 'trace.name', operator: 'contains', value: 'op-' }] }),
-    list('condition status neq error', { conditions: [{ attribute: 'trace.status', operator: 'neq', value: 'error' }] }),
-    list('condition trace id in', { conditions: [{ attribute: 'trace.id', operator: 'in', value: `${tid(3)}|${tid(6)}|${tid(9)}` }] }),
-    list('condition span attr', { conditions: [{ attribute: 'span.db.system', operator: 'eq', value: 'postgresql' }] }),
-    list('condition resource attr', { conditions: [{ attribute: 'resource.service.version', operator: 'eq', value: '1.2.3' }] }),
-    list('condition dependency', { conditions: [{ attribute: 'dependency.name', operator: 'contains', value: 'db-1' }], sortBy: 'duration' }),
-    list('condition status message', { conditions: [{ attribute: 'status.message', operator: 'eq', value: 'timeout' }] }),
-    list('combined inner+outer', { services: ['checkout', 'postgres-client'], statuses: ['error'], conditions: [{ attribute: 'trace.span_count', operator: 'gt', value: '1' }], sortBy: 'span_count' }),
+    list('min/max duration', {
+      minDurationNs: 150_000_000,
+      maxDurationNs: 900_000_000,
+      sortBy: 'duration'
+    }),
+    list('condition duration gt', {
+      conditions: [{ attribute: 'trace.duration', operator: 'gt', value: '400ms' }]
+    }),
+    list('condition span_count gte', {
+      conditions: [{ attribute: 'trace.span_count', operator: 'gte', value: '3' }],
+      sortBy: 'span_count',
+      sortOrder: 'asc'
+    }),
+    list('condition name contains', {
+      conditions: [{ attribute: 'trace.name', operator: 'contains', value: 'op-' }]
+    }),
+    list('condition status neq error', {
+      conditions: [{ attribute: 'trace.status', operator: 'neq', value: 'error' }]
+    }),
+    list('condition trace id in', {
+      conditions: [
+        { attribute: 'trace.id', operator: 'in', value: `${tid(3)}|${tid(6)}|${tid(9)}` }
+      ]
+    }),
+    list('condition span attr', {
+      conditions: [{ attribute: 'span.db.system', operator: 'eq', value: 'postgresql' }]
+    }),
+    list('condition resource attr', {
+      conditions: [{ attribute: 'resource.service.version', operator: 'eq', value: '1.2.3' }]
+    }),
+    list('condition dependency', {
+      conditions: [{ attribute: 'dependency.name', operator: 'contains', value: 'db-1' }],
+      sortBy: 'duration'
+    }),
+    list('condition status message', {
+      conditions: [{ attribute: 'status.message', operator: 'eq', value: 'timeout' }]
+    }),
+    list('combined inner+outer', {
+      services: ['checkout', 'postgres-client'],
+      statuses: ['error'],
+      conditions: [{ attribute: 'trace.span_count', operator: 'gt', value: '1' }],
+      sortBy: 'span_count'
+    }),
     list('empty result', { services: ['nobody'] }),
     list('outside window', { time: range('2026-11-19T11:00:00.000Z', '2026-11-19T12:00:00.000Z') }),
-    list('boundary window', { time: range('2026-11-19T10:00:00.000Z', '2026-11-19T10:00:01.000Z'), sortBy: 'duration', sortOrder: 'asc' }),
+    list('boundary window', {
+      time: range('2026-11-19T10:00:00.000Z', '2026-11-19T10:00:01.000Z'),
+      sortBy: 'duration',
+      sortOrder: 'asc'
+    }),
     list('app isolation', {}, FX_OTHER),
     {
       name: 'fx list cursor missing trace',
@@ -361,22 +476,77 @@ const fixtureScenarios = (): Scenario[] => {
       input: listInput({ cursor: tid(43), sortOrder: 'asc' }),
       walk: true
     },
-    { name: 'fx metrics 10 buckets', appId: FX, method: 'getTraceMetrics', input: { time: fxTime, bucketCount: 10 } },
-    { name: 'fx metrics 60 buckets', appId: FX, method: 'getTraceMetrics', input: { time: fxTime } },
-    { name: 'fx metrics 240 buckets', appId: FX, method: 'getTraceMetrics', input: { time: fxTime, bucketCount: 240 } },
-    { name: 'fx metrics boundary window', appId: FX, method: 'getTraceMetrics', input: { time: range('2026-11-19T10:05:00.000Z', fxEnd), bucketCount: 13 } },
-    { name: 'fx metrics empty', appId: FX, method: 'getTraceMetrics', input: { time: range('2026-11-20T10:00:00.000Z', '2026-11-20T11:00:00.000Z') } },
-    { name: 'fx metrics app isolation', appId: FX_OTHER, method: 'getTraceMetrics', input: { time: fxTime, bucketCount: 10 } },
-    { name: 'fx service summary', appId: FX, method: 'getTraceServiceSummary', input: { time: fxTime } },
-    { name: 'fx service summary isolation', appId: FX_OTHER, method: 'getTraceServiceSummary', input: { time: fxTime } },
+    {
+      name: 'fx metrics 10 buckets',
+      appId: FX,
+      method: 'getTraceMetrics',
+      input: { time: fxTime, bucketCount: 10 }
+    },
+    {
+      name: 'fx metrics 60 buckets',
+      appId: FX,
+      method: 'getTraceMetrics',
+      input: { time: fxTime }
+    },
+    {
+      name: 'fx metrics 240 buckets',
+      appId: FX,
+      method: 'getTraceMetrics',
+      input: { time: fxTime, bucketCount: 240 }
+    },
+    {
+      name: 'fx metrics boundary window',
+      appId: FX,
+      method: 'getTraceMetrics',
+      input: { time: range('2026-11-19T10:05:00.000Z', fxEnd), bucketCount: 13 }
+    },
+    {
+      name: 'fx metrics empty',
+      appId: FX,
+      method: 'getTraceMetrics',
+      input: { time: range('2026-11-20T10:00:00.000Z', '2026-11-20T11:00:00.000Z') }
+    },
+    {
+      name: 'fx metrics app isolation',
+      appId: FX_OTHER,
+      method: 'getTraceMetrics',
+      input: { time: fxTime, bucketCount: 10 }
+    },
+    {
+      name: 'fx service summary',
+      appId: FX,
+      method: 'getTraceServiceSummary',
+      input: { time: fxTime }
+    },
+    {
+      name: 'fx service summary isolation',
+      appId: FX_OTHER,
+      method: 'getTraceServiceSummary',
+      input: { time: fxTime }
+    },
     { name: 'fx trace summary', appId: FX, method: 'getTraceSummary', input: { time: fxTime } },
-    { name: 'fx trace summary filtered', appId: FX, method: 'getTraceSummary', input: { time: fxTime, services: ['checkout'], statusCodes: [0, 2] } },
-    { name: 'fx traces trend', appId: FX, method: 'getTracesTrend', input: { time: range('2026-11-19T10:05:00.000Z', fxEnd) } },
+    {
+      name: 'fx trace summary filtered',
+      appId: FX,
+      method: 'getTraceSummary',
+      input: { time: fxTime, services: ['checkout'], statusCodes: [0, 2] }
+    },
+    {
+      name: 'fx traces trend',
+      appId: FX,
+      method: 'getTracesTrend',
+      input: { time: range('2026-11-19T10:05:00.000Z', fxEnd) }
+    },
     { name: 'fx total traces', appId: FX, method: 'getTotalTraces', input: { time: fxTime } }
   ];
 };
 
-const benchList = (name: string, time: ReturnType<typeof range>, input: Record<string, unknown> = {}, page = 0): Scenario => ({
+const benchList = (
+  name: string,
+  time: ReturnType<typeof range>,
+  input: Record<string, unknown> = {},
+  page = 0
+): Scenario => ({
   name: `bench list ${name}`,
   appId: BENCH,
   method: 'getTraces',
@@ -410,9 +580,24 @@ const benchScenarios = (): Scenario[] => [
   { name: 'bench metrics 1h', appId: BENCH, method: 'getTraceMetrics', input: { time: bench1h } },
   { name: 'bench metrics 24h', appId: BENCH, method: 'getTraceMetrics', input: { time: bench24h } },
   { name: 'bench metrics 7d', appId: BENCH, method: 'getTraceMetrics', input: { time: bench7d } },
-  { name: 'bench service summary 24h', appId: BENCH, method: 'getTraceServiceSummary', input: { time: bench24h } },
-  { name: 'bench trace summary 24h', appId: BENCH, method: 'getTraceSummary', input: { time: bench24h } },
-  { name: 'bench traces trend 24h', appId: BENCH, method: 'getTracesTrend', input: { time: bench24h } }
+  {
+    name: 'bench service summary 24h',
+    appId: BENCH,
+    method: 'getTraceServiceSummary',
+    input: { time: bench24h }
+  },
+  {
+    name: 'bench trace summary 24h',
+    appId: BENCH,
+    method: 'getTraceSummary',
+    input: { time: bench24h }
+  },
+  {
+    name: 'bench traces trend 24h',
+    appId: BENCH,
+    method: 'getTracesTrend',
+    input: { time: bench24h }
+  }
 ];
 
 const throughputScenarios = [
@@ -528,16 +713,21 @@ const runTracesSuite = async (options: TracesOptions) => {
       // Pages are followed with the returned cursor; each page response is recorded verbatim.
       const runCorrectness = async (scenario: Scenario, tag: string) => {
         if (scenario.method !== 'getTraces' || (!scenario.walk && !scenario.page)) {
-          return { result: await call(scenario.method, scenario.input, scenario.appId), cursor: undefined };
+          return {
+            result: await call(scenario.method, scenario.input, scenario.appId),
+            cursor: undefined
+          };
         }
         const pages: unknown[] = [];
         let cursor = scenario.input.cursor as string | undefined;
         let pageCursor: string | undefined;
         for (let page = 0; page < 1_000; page++) {
           if (scenario.page !== undefined && page === scenario.page) pageCursor = cursor;
-          const response = (await traceRequest(`${tag}|${page}`, () =>
-            call('getTraces', { ...scenario.input, cursor }, scenario.appId)
-          )).value as { success: boolean; data?: { nextCursor: string | null } };
+          const response = (
+            await traceRequest(`${tag}|${page}`, () =>
+              call('getTraces', { ...scenario.input, cursor }, scenario.appId)
+            )
+          ).value as { success: boolean; data?: { nextCursor: string | null } };
           pages.push(response);
           if (!response.success || !response.data?.nextCursor) break;
           if (scenario.page !== undefined && page >= scenario.page) break;
@@ -576,7 +766,9 @@ const runTracesSuite = async (options: TracesOptions) => {
         await writeJson(resolve(outDir, `${label}.sampled.json`), sampled, true);
       }
       if (compare) {
-        const baseline = await readJson<Record<string, unknown>>(resolve(outDir, `${compare}.outputs.json`));
+        const baseline = await readJson<Record<string, unknown>>(
+          resolve(outDir, `${compare}.outputs.json`)
+        );
         const comparison = compareExactOutputs(baseline, outputs);
         ({ mismatched, missing, extra } = comparison);
         await writeJson(resolve(outDir, `${label}.output-comparison.json`), {
@@ -609,7 +801,9 @@ const runTracesSuite = async (options: TracesOptions) => {
       const results: Record<string, Record<string, unknown>> = {};
       let performanceFailures = 0;
       for (const scenario of perf) {
-        const base = scenario.page ? { ...scenario.input, cursor: cursors[scenario.name] } : scenario.input;
+        const base = scenario.page
+          ? { ...scenario.input, cursor: cursors[scenario.name] }
+          : scenario.input;
         if (scenario.page && !base.cursor) throw new Error(`No cursor for ${scenario.name}`);
         const coldTimes: number[] = [];
         const warmTimes: number[] = [];
@@ -623,10 +817,18 @@ const runTracesSuite = async (options: TracesOptions) => {
         }
         const offset = (index: number) => (fixedWarm ? 0 : index * 1_013);
         for (let index = 0; index < warmup; index++) {
-          await execute(scenario, shiftTime(base, -offset(index + 1)), `${label}|warmup|${scenario.name}`);
+          await execute(
+            scenario,
+            shiftTime(base, -offset(index + 1)),
+            `${label}|warmup|${scenario.name}`
+          );
         }
         for (let index = 0; index < samples; index++) {
-          const sample = await execute(scenario, shiftTime(base, offset(index + 1)), `${label}|warm|${scenario.name}|${index}`);
+          const sample = await execute(
+            scenario,
+            shiftTime(base, offset(index + 1)),
+            `${label}|warm|${scenario.name}|${index}`
+          );
           warmTimes.push(sample.ms);
           queries = sample.queries;
           if (sample.failed) performanceFailures++;
@@ -686,7 +888,9 @@ const runTracesSuite = async (options: TracesOptions) => {
             const rows = log.filter((row) => row.scenario === name && row.mode === mode);
             if (!rows.length) continue;
             const median = (key: string) =>
-              rows.map((row) => Number(row[key])).sort((a, b) => a - b)[Math.floor(rows.length / 2)];
+              rows.map((row) => Number(row[key])).sort((a, b) => a - b)[
+                Math.floor(rows.length / 2)
+              ];
             entry[`${mode}Server`] = {
               requests: rows.length,
               readRows: median('read_rows'),

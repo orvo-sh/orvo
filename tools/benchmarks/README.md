@@ -49,6 +49,7 @@ pnpm bench:compare metric-history before-rerun v7-final-nocache --fixtures befor
 | `metric-history`      | Cumulative counter & histogram history queries (751 exact cases + 12 perf scenarios + concurrency 8) | `full` (default), `smoke`, `fixtures`, `check`, `perf` |
 | `metric-definitions`  | Definition lookup SQL variants across 12M retained rows (7 cases × 2 variants)                       | `full` (default), `smoke`                              |
 | `metric-view-lookups` | `MetricsService.getMetricsExplorer` lookup counts and latency (26 fixture + 2-day bench scenarios)   | `full` (default), `smoke`                              |
+| `traces`              | `TracesService` list pages (sorts, filters, deep cursors) and charts (76 exact + 23 perf scenarios)  | `full` (default), `smoke`, `fixtures`                  |
 
 ## Controls & correctness guarantees
 
@@ -90,6 +91,7 @@ pnpm bench:compare metric-history before-rerun v7-final-nocache --fixtures befor
 
 - [Metric history report](reports/metric-history.md)
 - [Metric view lookups report](reports/metric-view-lookups.md)
+- [Traces list and charts report](reports/traces.md)
 
 ## Directory layout
 
@@ -97,7 +99,8 @@ pnpm bench:compare metric-history before-rerun v7-final-nocache --fixtures befor
 - `src/runtime/`: Disposable ClickHouse lifecycle + migrations (`clickhouse.ts`),
   silent/verbose logger (`logger.ts`), stats and strict comparator (`metrics.ts`).
 - `src/suites/`: Suite implementations (`metric-history.ts`,
-  `metric-definitions.ts`, `metric-view-lookups.ts`) and registry (`index.ts`).
+  `metric-definitions.ts`, `metric-view-lookups.ts`, `traces.ts`) and registry
+  (`index.ts`).
 - `src/report.ts`: Markdown comparison report generator.
 - `src/import-baseline.ts`: Git-based importer for preserved `1c159c8` baselines.
 - `reports/`: Tracked curated Markdown reports.
