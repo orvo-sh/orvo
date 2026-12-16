@@ -1,16 +1,17 @@
 <script lang="ts">
-  import { resolve } from "$app/paths";
   import { IconFile } from "@tabler/icons-svelte";
   import type { FileUIPart } from "ai";
 
   let { file }: { file: FileUIPart } = $props();
 </script>
 
+<!-- Attachments are absolute CDN URLs, not app routes, so they are not passed through resolve(). -->
 {#if file.mediaType.startsWith("image/")}
+  <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
   <a
     data-testid="chat-attachment"
     class="block overflow-hidden rounded-lg border bg-background"
-    href={resolve(file.url)}
+    href={file.url}
     target="_blank"
     rel="noreferrer"
   >
@@ -21,10 +22,11 @@
     />
   </a>
 {:else}
+  <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
   <a
     data-testid="chat-attachment"
     class="flex max-w-64 items-center gap-2 rounded-lg border bg-background px-2.5 py-2 text-sm hover:bg-accent"
-    href={resolve(file.url)}
+    href={file.url}
     target="_blank"
     rel="noreferrer"
   >

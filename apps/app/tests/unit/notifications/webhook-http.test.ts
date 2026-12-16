@@ -25,10 +25,11 @@ describe("webhook delivery", () => {
   });
 
   test("rejects non-public DNS results before connecting", async () => {
-    vi.mocked(lookup).mockImplementation(async () => [
+    // lookup is called with { all: true }, so it resolves to every address.
+    vi.mocked(lookup).mockImplementation((async () => [
       { address: "8.8.8.8", family: 4 },
       { address: "10.0.0.1", family: 4 },
-    ]);
+    ]) as never);
     await expect(sendWebhook("https://receiver.example", [], {}))
       .rejects.toThrow("must resolve only to public IP addresses");
     expect(request).not.toHaveBeenCalled();
@@ -42,7 +43,7 @@ describe("webhook delivery", () => {
   });
 
   test("pins the checked address, retains TLS identity and does not follow redirects", async () => {
-    vi.mocked(lookup).mockImplementation(async () => [{ address: "8.8.8.8", family: 4 }]);
+    vi.mocked(lookup).mockImplementation((async () => [{ address: "8.8.8.8", family: 4 }]) as never);
     const destroy = vi.fn();
     const end = vi.fn();
     vi.mocked(request).mockImplementation(((

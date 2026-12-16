@@ -152,7 +152,6 @@
 
 <PageContainer
   title="Incidents"
-  scrollContent={false}
   contentClass="min-h-0 p-0! gap-2 overflow-hidden"
 >
   <Tabs.Root value="all" class="flex min-h-0 flex-1 flex-col gap-0">
