@@ -1,4 +1,5 @@
 import type { FullConfig } from "@playwright/test";
+import { startIngestServer } from "../helpers/ingest-server";
 import {
   applyClickHouseMigrations,
   ensureTestBucket,
@@ -18,6 +19,7 @@ type GlobalTestContainers = {
   clickhouse: Awaited<ReturnType<typeof startClickHouseContainer>>;
   minio: Awaited<ReturnType<typeof startMinioContainer>>;
   appServer: Awaited<ReturnType<typeof startAppServer>>;
+  ingest: Awaited<ReturnType<typeof startIngestServer>>;
 };
 
 const globalSetup = async (_config: FullConfig) => {
@@ -56,6 +58,10 @@ const globalSetup = async (_config: FullConfig) => {
   process.env.CDN_BASE_URL = minioContainer.getConnectionUrl();
   await ensureTestBucket(minioContainer);
 
+  // Docker bridge/veth changes can cancel Chromium module downloads with
+  // ERR_NETWORK_CHANGED. Start every container before browser contexts exist.
+  const ingest = await startIngestServer();
+  process.env.ORVO_TEST_INGEST_URL = ingest.origin;
   const appServer = await startAppServer();
 
   (
@@ -65,6 +71,7 @@ const globalSetup = async (_config: FullConfig) => {
     clickhouse: clickhouseContainer,
     minio: minioContainer,
     appServer,
+    ingest,
   };
 };
 
