@@ -81,8 +81,8 @@
       </HoverCard.Root>
     </div>
     <Button
-      variant="ghost"
-      class="gap-1 text-secondary-foreground underline"
+      variant="link"
+      class="gap-0.5 text-secondary-foreground"
       disabled={loading}
       onclick={onViewAll}
     >

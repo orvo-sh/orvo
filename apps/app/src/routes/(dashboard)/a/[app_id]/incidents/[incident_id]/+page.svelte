@@ -446,7 +446,7 @@
                 )}
                 <a
                   href={resolve(`/a/${page.params.app_id}/deployments/${dep.id}`)}
-                  class="flex items-start justify-between gap-3 py-2.5 text-sm transition-colors hover:text-primary"
+                  class="flex items-start justify-between gap-3 py-2.5 text-sm transition-colors hover:bg-muted/50"
                 >
                   <div class="min-w-0 space-y-1">
                     <div class="flex flex-wrap items-center gap-2">

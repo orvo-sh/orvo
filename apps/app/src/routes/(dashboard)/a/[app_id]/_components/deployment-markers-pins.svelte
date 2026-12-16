@@ -129,7 +129,7 @@
               {#each cluster.deployments as dep (dep.id)}
                 <a
                   href={resolve(`/a/${appId}/deployments/${dep.id}`)}
-                  class="block space-y-1.5 py-2 first:pt-0 last:pb-0 hover:text-primary"
+                  class="block space-y-1.5 py-2 transition-colors first:pt-0 last:pb-0 hover:bg-muted/50"
                 >
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="min-w-0 flex-1 font-medium break-words"
