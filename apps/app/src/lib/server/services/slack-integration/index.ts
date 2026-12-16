@@ -118,12 +118,11 @@ class SlackIntegrationService {
     return this.createConnectUrlMethod(context);
   }
 
-  async completeOauth(input: {
-    code: string;
-    state: string;
-    oauthError?: string | null;
-  }) {
-    return this.completeOauthMethod(input);
+  async completeOauth(
+    input: { code: string; state: string; oauthError?: string | null },
+    context: { userId: string },
+  ) {
+    return this.completeOauthMethod(input, context);
   }
 
   async getIntegration(context: { appId: string }) {

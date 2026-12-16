@@ -1,16 +1,12 @@
 import { recordError } from "$lib/instrumentation";
 import type { DB } from "@repo/db";
-import {
-  app,
-  member,
-  notificationDestination,
-  slackOauthState,
-} from "@repo/db/schema";
+import { app, notificationDestination, slackOauthState } from "@repo/db/schema";
 import type { Encryption } from "@repo/encryption";
 import type { Logger } from "@repo/logger";
 import { err, genId, ok } from "@repo/utils";
 import { and, eq, gt } from "drizzle-orm";
 
+import { appAccessCondition } from "../../app/methods/shared";
 import { slackOauthResponseSchema } from "../schema";
 import { hashSlackOauthState } from "../shared";
 
@@ -26,11 +22,10 @@ const createCompleteOauth =
     logger: Logger;
     config: { clientId: string; clientSecret: string; redirectUri: string };
   }) =>
-  async (input: {
-    code: string;
-    state: string;
-    oauthError?: string | null;
-  }) => {
+  async (
+    input: { code: string; state: string; oauthError?: string | null },
+    context: { userId: string },
+  ) => {
     if (!config.clientId || !config.clientSecret) {
       return err("Slack is not configured.");
     }
@@ -41,6 +36,7 @@ const createCompleteOauth =
         .where(
           and(
             eq(slackOauthState.stateHash, hashSlackOauthState(input.state)),
+            eq(slackOauthState.userId, context.userId),
             gt(slackOauthState.expiresAt, new Date()),
           ),
         )
@@ -49,22 +45,22 @@ const createCompleteOauth =
       if (!oauthState)
         return err("Slack authorization expired. Please try again.");
 
-      const [currentApp, currentMember] = await Promise.all([
-        db.query.app.findFirst({
-          where: and(
+      const [currentApp] = await db
+        .select({ id: app.id })
+        .from(app)
+        .where(
+          and(
             eq(app.id, oauthState.appId),
             eq(app.organizationId, oauthState.organizationId),
+            appAccessCondition(db, {
+              organizationId: oauthState.organizationId,
+              userId: oauthState.userId,
+            }),
           ),
-        }),
-        db.query.member.findFirst({
-          where: and(
-            eq(member.organizationId, oauthState.organizationId),
-            eq(member.userId, oauthState.userId),
-          ),
-        }),
-      ]);
+        )
+        .limit(1);
 
-      if (!currentApp || !currentMember) {
+      if (!currentApp) {
         return {
           success: false as const,
           error: "You no longer have access to this app.",

@@ -12,7 +12,7 @@ export const GET = (async (event) => {
 
   const appResult = await event.locals.container.appService.getApp(
     { id: appId },
-    { organizationId },
+    { organizationId, userId: event.locals.auth.user.id },
   );
   if (!appResult.success) {
     return new Response(appResult.error, { status: 403 });

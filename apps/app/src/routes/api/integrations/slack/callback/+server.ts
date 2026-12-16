@@ -10,13 +10,18 @@ export const GET = (async (event) => {
   if (!state) {
     return new Response("Invalid Slack authorization state.", { status: 400 });
   }
+  if (!event.locals.auth) {
+    throw redirect(
+      303,
+      `/sign-in?callback=${encodeURIComponent(event.url.pathname + event.url.search)}`,
+    );
+  }
 
   const result =
-    await event.locals.container.slackIntegrationService.completeOauth({
-      code: code ?? "",
-      state,
-      oauthError,
-    });
+    await event.locals.container.slackIntegrationService.completeOauth(
+      { code: code ?? "", state, oauthError },
+      { userId: event.locals.auth.user.id },
+    );
   if (!result.success) {
     if ("appId" in result && result.appId) {
       throw redirect(

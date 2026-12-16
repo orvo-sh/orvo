@@ -123,7 +123,7 @@ describe("Slack integration", () => {
         clientSecret: "client-secret",
         redirectUri: "https://app.orvo.sh/api/integrations/slack/callback",
       },
-    })({ code: "code", state: "valid-state" });
+    })({ code: "code", state: "valid-state" }, { userId: "user_slack" });
 
     expect(result).toMatchObject({
       success: true,
@@ -160,7 +160,7 @@ describe("Slack integration", () => {
         clientSecret: "client-secret",
         redirectUri: "https://app.orvo.sh/api/integrations/slack/callback",
       },
-    })({ code: "code", state: "valid-state" });
+    })({ code: "code", state: "valid-state" }, { userId: "user_slack" });
     expect(replay.success).toBe(false);
   });
 
@@ -184,11 +184,89 @@ describe("Slack integration", () => {
     });
 
     expect(
-      (await completeOauth({ code: "code", state: "missing" })).success,
+      (
+        await completeOauth(
+          { code: "code", state: "missing" },
+          { userId: "user_slack" },
+        )
+      ).success,
     ).toBe(false);
     expect(
-      (await completeOauth({ code: "code", state: "expired-state" })).success,
+      (
+        await completeOauth(
+          { code: "code", state: "expired-state" },
+          { userId: "user_slack" },
+        )
+      ).success,
     ).toBe(false);
+  });
+
+  test("completes OAuth only for the user who started it with app access", async () => {
+    await db.insert(user).values({
+      id: "user_restricted",
+      name: "Restricted member",
+      email: "restricted@example.com",
+      emailVerified: true,
+    });
+    await db.insert(member).values({
+      id: "member_restricted",
+      organizationId: "org_slack",
+      userId: "user_restricted",
+      role: "member",
+      appAccessMode: "selected",
+      createdAt: new Date(),
+    });
+    for (const [state, userId] of [
+      ["installer-state", "user_slack"],
+      ["restricted-state", "user_restricted"],
+    ]) {
+      await db.insert(slackOauthState).values({
+        stateHash: hashSlackOauthState(state),
+        appId: "app_slack",
+        organizationId: "org_slack",
+        userId,
+        expiresAt: new Date(Date.now() + 60_000),
+      });
+    }
+    const exchange = vi.fn();
+    vi.stubGlobal("fetch", exchange);
+    const completeOauth = createCompleteOauth({
+      db,
+      encryption: new Encryption({ secret: "test-secret" }),
+      logger: createTestLogger() as never,
+      config: {
+        clientId: "client-id",
+        clientSecret: "client-secret",
+        redirectUri: "https://app.orvo.sh/api/integrations/slack/callback",
+      },
+    });
+
+    // Another signed-in user cannot redeem, or burn, the installer's state.
+    expect(
+      (
+        await completeOauth(
+          { code: "code", state: "installer-state" },
+          { userId: "user_restricted" },
+        )
+      ).success,
+    ).toBe(false);
+    expect(
+      await db.query.slackOauthState.findFirst({
+        where: (row, { eq }) =>
+          eq(row.stateHash, hashSlackOauthState("installer-state")),
+      }),
+    ).toBeDefined();
+    // A member without a grant for the app cannot connect it.
+    expect(
+      (
+        await completeOauth(
+          { code: "code", state: "restricted-state" },
+          { userId: "user_restricted" },
+        )
+      ).success,
+    ).toBe(false);
+    expect(exchange).not.toHaveBeenCalled();
+    expect(await db.query.notificationDestination.findFirst()).toBeUndefined();
   });
 
   test("deduplicates Slack mention events before they are queued", async () => {
