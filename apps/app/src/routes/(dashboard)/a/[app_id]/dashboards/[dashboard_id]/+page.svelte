@@ -581,8 +581,6 @@
   ];
 </script>
 
-<svelte:head><title>{name} · Dashboards · Orvo</title></svelte:head>
-
 <PageContainer
   title={name || "Dashboard"}
   scout={dashboardChatContext}

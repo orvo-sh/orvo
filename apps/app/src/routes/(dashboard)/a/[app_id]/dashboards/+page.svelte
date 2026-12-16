@@ -145,8 +145,6 @@
     });
 </script>
 
-<svelte:head><title>Dashboards · Orvo</title></svelte:head>
-
 <PageContainer title="Dashboards" contentClass="min-h-0 p-0! overflow-hidden">
   {#snippet actions()}
     <ButtonGroup.Root aria-label="Create dashboard">

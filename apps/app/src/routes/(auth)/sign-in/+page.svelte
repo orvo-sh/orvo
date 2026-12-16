@@ -83,6 +83,8 @@
   };
 </script>
 
+<svelte:head><title>Sign in · Orvo</title></svelte:head>
+
 <div class="flex flex-col gap-6">
   <form
     id="sign-in-form"

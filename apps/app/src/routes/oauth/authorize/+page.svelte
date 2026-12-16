@@ -24,7 +24,7 @@
 </script>
 
 <svelte:head>
-  <title>Authorize MCP access</title>
+  <title>Authorize MCP access · Orvo</title>
 </svelte:head>
 
 <main

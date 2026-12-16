@@ -82,6 +82,10 @@
   });
 </script>
 
+<svelte:head>
+  <title>{back ? `${title} · ${back.title}` : title} · Orvo</title>
+</svelte:head>
+
 <div
   class={cn(
     `flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background`,

@@ -31,6 +31,10 @@
   };
 </script>
 
+<svelte:head
+  ><title>Join {data.invitation.organizationName} · Orvo</title></svelte:head
+>
+
 <main class="mx-auto flex min-h-screen w-full max-w-md items-center px-6 py-12">
   <section class="w-full space-y-6 rounded-xl border bg-card p-6">
     <div class="space-y-3">

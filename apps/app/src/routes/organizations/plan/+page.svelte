@@ -35,6 +35,8 @@
   };
 </script>
 
+<svelte:head><title>Choose a plan · Orvo</title></svelte:head>
+
 <div class="flex min-h-svh flex-col items-center px-6 py-10 md:px-10">
   <div class="flex w-full max-w-5xl flex-col gap-12">
     <div class="flex flex-col items-center gap-2 text-center">

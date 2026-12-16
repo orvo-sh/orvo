@@ -96,6 +96,8 @@
   };
 </script>
 
+<svelte:head><title>Verify your email · Orvo</title></svelte:head>
+
 <div class="flex flex-col gap-6">
   <form
     id="verify-email-form"

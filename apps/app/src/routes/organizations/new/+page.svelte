@@ -74,6 +74,8 @@
   };
 </script>
 
+<svelte:head><title>Create your organization · Orvo</title></svelte:head>
+
 <div
   class="flex min-h-svh flex-col items-center gap-6 p-6 not-sm:pt-20 sm:justify-center md:p-10"
 >

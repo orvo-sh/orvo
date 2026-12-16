@@ -132,6 +132,8 @@
   };
 </script>
 
+<svelte:head><title>Create an app · Orvo</title></svelte:head>
+
 <Sidebar.Provider class="h-dvh min-h-0 overflow-hidden">
   <AppSidebar
     organizations={data.organizations}
