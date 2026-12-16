@@ -86,8 +86,8 @@ durable pull consumer, `telemetry-writer-v1`; do not create a consumer per write
 Any replica can process any envelope. The initial API bounds concurrent admitted
 requests to two, the writer fetches one envelope at a time, and ClickHouse inserts
 use at most 1,000 records per chunk. Each envelope is at most 15 MiB and 10,000
-records. The stream is also capped at 100,000 queued envelopes to bound broker
-index memory. This bounds work without an in-memory backlog.
+records. The local example caps the stream at 100,000 queued envelopes to bound broker
+index memory; production sizing belongs to infrastructure provisioning. This bounds work without an in-memory backlog.
 
 SIGTERM stops API admission and allows up to 30 seconds for active HTTP requests.
 Writer SIGTERM stops fetching and gives its current delivery up to 45 seconds,
@@ -108,3 +108,53 @@ marked `X-Orvo-Self-Telemetry` carry an `Orvo-Self-Telemetry` message header
 across the broker, and the writer neither traces nor logs their delivery, so
 Orvo's own telemetry cannot feed back into the queue. In production the writer's
 logs are exported only through OpenTelemetry; without an endpoint they are dropped.
+
+## Provisioning and service boundaries
+
+Run `make provision` locally before starting either service. For other environments,
+run `/service provision /path/to/config.json` using the telemetry-writer image.
+This command requires only NATS credentials; it does not initialize PostgreSQL,
+ClickHouse, or telemetry exporters. The native JetStream JSON has separate `stream`
+and `consumer` objects; see `apps/ingest/config/telemetry.local.json`.
+
+Stream `num_replicas`, `max_bytes`, `max_msgs`, and consumer `max_ack_pending`
+belong to that provisioning file. Services only connect and validate the delivery
+settings they depend on: file-backed work-queue retention, the subject, explicit
+ACKs, and the shared durable pull consumer. They neither create broker assets nor
+reset capacity or replica settings on startup. Provisioning updates existing assets
+without deleting them and refuses limits below the observed backlog. Quiesce
+publishers before reducing limits so concurrent publications cannot race that check.
+A later R3 broker cluster requires infrastructure and provisioning changes, with
+no new service build.
+
+The shared Dockerfile has separate `ingest` and `telemetry-writer` final targets.
+Both use `/service healthcheck`, which reads only their listener environment and
+always probes `127.0.0.1`. The API uses `INGEST_HTTP_PORT` (default 4318); the writer
+uses the port in `WRITER_HTTP_ADDR` (default `0.0.0.0:4319`). Healthcheck mode does
+not load database, queue, or exporter configuration. Keep the writer's port inside
+its container network: do not publish it or register it with a proxy. Its readiness
+checks its own broker, PostgreSQL, and ClickHouse dependencies. The writer does
+not probe or require the ingest API; optional OTEL exports are diagnostics.
+
+`POSTGRES_MAX_CONNS` sets each Go process's pool limit (default 4). Configure it
+separately for APIs and writers. Budget total connections as API instances × API
+pool size + writer instances × writer pool size + app pools + pg-boss pools +
+migrations, monitoring, and an administration reserve. Rolling deployments can
+briefly double service instances. PgBouncer can pool database connections when
+replica growth approaches PostgreSQL's connection budget; it does not replace
+these per-process bounds.
+
+## Envelope compatibility and deploy order
+
+Writers must accept the current and next envelope version **before** producers
+emit the next version. Deploy every writer replica first, then the ingest APIs.
+Do not run incompatible old writers against new messages. This release reads
+versions 1 and 2 and emits version 2, which adds lossless NaN and infinite metric
+values. Finite metric values keep their JSON number representation. The stable
+NATS subject `orvo.telemetry.v1` is a queue identifier, independent of the envelope
+version in the message body.
+
+Keep old-version decoding until old producers are gone and their backlog has
+drained. A rollback must retain readers for every version already queued; an
+older API can be rolled back independently while compatible writers remain.
+Unknown versions remain pending for operator repair rather than being discarded.

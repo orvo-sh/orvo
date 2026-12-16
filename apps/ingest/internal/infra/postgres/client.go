@@ -18,8 +18,16 @@ type Client struct {
 	queries *pgdb.Queries
 }
 
-func New(ctx context.Context, connectionString string) (*Client, error) {
-	postgresURL, err := url.Parse(connectionString)
+type Config struct {
+	URL      string
+	MaxConns int32
+}
+
+func New(ctx context.Context, config Config) (*Client, error) {
+	if config.MaxConns < 0 {
+		return nil, fmt.Errorf("postgres: pool size must be positive")
+	}
+	postgresURL, err := url.Parse(config.URL)
 	if err != nil {
 		return nil, fmt.Errorf("postgres: parse URL: %w", err)
 	}
@@ -33,6 +41,10 @@ func New(ctx context.Context, connectionString string) (*Client, error) {
 	poolConfig, err := pgxpool.ParseConfig(postgresURL.String())
 	if err != nil {
 		return nil, fmt.Errorf("postgres: parse config: %w", err)
+	}
+
+	if config.MaxConns > 0 {
+		poolConfig.MaxConns = config.MaxConns
 	}
 
 	poolConfig.ConnConfig.Tracer = otelpgx.NewTracer(otelpgx.WithTracerAttributes(

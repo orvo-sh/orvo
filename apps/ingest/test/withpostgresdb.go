@@ -49,7 +49,7 @@ func WithPostgresDB(t *testing.T, fn func(*pgclient.Client)) {
 
 	applyPostgresMigrations(t, pool)
 
-	client, err := pgclient.New(ctx, connectionString)
+	client, err := pgclient.New(ctx, pgclient.Config{URL: connectionString})
 	if err != nil {
 		t.Fatalf("create postgres client: %v", err)
 	}

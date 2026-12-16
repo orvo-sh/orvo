@@ -24,7 +24,7 @@ Orvo is an observability platform built as a Turborepo monorepo. Orvo ingests lo
 | `@repo/encryption`        | Encryption utilities                       |
 | `@repo/storage`           | S3-compatible object storage client        |
 | `@repo/analytics`         | Shared product and site analytics          |
-| `@repo/cache`             | Shared caching utilities                  |
+| `@repo/cache`             | Shared caching utilities                   |
 | `@repo/utils`             | Shared utilities (ULID generation, etc.)   |
 | `@repo/eslint-config`     | Shared ESLint configuration                |
 | `@repo/typescript-config` | Shared TypeScript configuration            |
@@ -79,9 +79,10 @@ docker run --name orvo-nats -d -p 127.0.0.1:4222:4222 \
   nats:2.12.15-alpine -c /etc/nats/nats.conf
 ```
 
-Run the writer before the API; it initializes the stream and shared consumer:
+Provision the stream and shared consumer explicitly, then start both services:
 
 ```sh
+(cd apps/ingest && make provision) # Once, and after queue configuration changes
 pnpm dev                      # App and site, or use --filter app / --filter site
 (cd apps/ingest && make run-writer) # Telemetry writer in a separate terminal
 (cd apps/ingest && make run)   # Go ingest in a separate terminal

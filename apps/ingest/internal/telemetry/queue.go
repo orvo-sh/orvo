@@ -16,14 +16,10 @@ const Stream = "ORVO_TELEMETRY"
 const Consumer = "telemetry-writer-v1"
 const Subject = "orvo.telemetry.v1"
 
-// Bound broker index memory as well as payload bytes on small hosts.
-const MaxQueuedMessages int64 = 100000
-
 type QueueConfig struct {
 	URL      string
 	User     string
 	Password string
-	MaxBytes int64
 }
 
 type Queue struct {
@@ -48,39 +44,47 @@ func Connect(ctx context.Context, config QueueConfig) (*Queue, error) {
 	return q, nil
 }
 
-// The writer initializes a single shared work queue. Producers never change
-// retention or consumer configuration. A conflicting existing stream fails closed.
-func (q *Queue) Ensure(ctx context.Context, maxBytes int64) error {
-	if maxBytes <= 0 {
-		return errors.New("telemetry stream capacity must be positive")
+// CheckDependencies is read-only. Runtime replicas never create/update broker
+// assets or compare infrastructure sizing to process-local settings.
+func (q *Queue) CheckDependencies(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if !q.Conn.IsConnected() {
+		return errors.New("telemetry broker disconnected")
 	}
-	info, err := q.JS.StreamInfo(Stream, nats.Context(ctx))
-	if errors.Is(err, nats.ErrStreamNotFound) {
-		info, err = q.JS.AddStream(&nats.StreamConfig{Name: Stream, Subjects: []string{Subject}, Storage: nats.FileStorage, Retention: nats.WorkQueuePolicy, Discard: nats.DiscardNew, MaxBytes: maxBytes, MaxMsgs: MaxQueuedMessages, MaxMsgSize: MaxEnvelopeBytes, MaxAge: 0, Replicas: 1, Duplicates: 10 * time.Minute}, nats.Context(ctx))
-		if err != nil {
-			info, err = q.JS.StreamInfo(Stream, nats.Context(ctx))
-		}
-	}
+	stream, err := q.JS.StreamInfo(Stream, nats.Context(ctx))
 	if err != nil {
-		return errors.New("initialize telemetry stream failed")
+		return errors.New("telemetry stream unavailable; run queue provisioning")
 	}
-	c := info.Config
-	if c.Storage != nats.FileStorage || c.Retention != nats.WorkQueuePolicy || c.Discard != nats.DiscardNew || c.MaxAge != 0 || c.MaxBytes != maxBytes || c.MaxMsgs != MaxQueuedMessages || c.MaxMsgSize != MaxEnvelopeBytes || len(c.Subjects) != 1 || c.Subjects[0] != Subject {
-		return errors.New("telemetry stream has incompatible retention or capacity; migrate explicitly")
+	if err := validateStream(stream.Config); err != nil {
+		return err
 	}
 	consumer, err := q.JS.ConsumerInfo(Stream, Consumer, nats.Context(ctx))
-	if errors.Is(err, nats.ErrConsumerNotFound) {
-		consumer, err = q.JS.AddConsumer(Stream, &nats.ConsumerConfig{Durable: Consumer, AckPolicy: nats.AckExplicitPolicy, AckWait: time.Minute, MaxDeliver: -1, FilterSubject: Subject, MaxAckPending: 64, MaxRequestBatch: 1, MaxRequestExpires: 5 * time.Second}, nats.Context(ctx))
-		if err != nil {
-			consumer, err = q.JS.ConsumerInfo(Stream, Consumer, nats.Context(ctx))
+	if err != nil {
+		return errors.New("telemetry consumer unavailable; run queue provisioning")
+	}
+	return validateConsumer(consumer.Config)
+}
+
+func validateStream(c nats.StreamConfig) error {
+	if c.Name != Stream || c.Storage != nats.FileStorage || c.Retention != nats.WorkQueuePolicy || c.Discard != nats.DiscardNew || c.MaxAge != 0 || c.MaxMsgsPerSubject > 0 || c.NoAck || c.Sealed {
+		return errors.New("telemetry stream has unsafe delivery/retention settings")
+	}
+	found := false
+	for _, subject := range c.Subjects {
+		if subject == Subject {
+			found = true
 		}
 	}
-	if err != nil {
-		return errors.New("initialize telemetry consumer failed")
+	if !found {
+		return errors.New("telemetry stream does not include the telemetry subject")
 	}
-	cc := consumer.Config
-	if cc.AckPolicy != nats.AckExplicitPolicy || cc.FilterSubject != Subject || cc.DeliverSubject != "" || cc.MaxDeliver != -1 || cc.AckWait < 30*time.Second {
-		return errors.New("telemetry consumer has incompatible delivery policy")
+	return nil
+}
+
+func validateConsumer(c nats.ConsumerConfig) error {
+	if c.Durable != Consumer || c.AckPolicy != nats.AckExplicitPolicy || c.FilterSubject != Subject || c.DeliverSubject != "" || c.MaxDeliver != -1 || c.AckWait < 30*time.Second || c.InactiveThreshold != 0 || c.HeadersOnly {
+		return errors.New("telemetry consumer has unsafe delivery settings")
 	}
 	return nil
 }
@@ -128,15 +132,15 @@ func (q *Queue) Publish(ctx context.Context, e Envelope) error {
 }
 
 func (q *Queue) Ready(ctx context.Context) error {
-	if !q.Conn.IsConnected() {
-		return errors.New("telemetry broker disconnected")
+	if err := q.CheckDependencies(ctx); err != nil {
+		return err
 	}
 	info, err := q.JS.StreamInfo(Stream, nats.Context(ctx))
 	if err != nil {
 		return errors.New("telemetry stream unavailable")
 	}
-	if info.Config.Discard != nats.DiscardNew || info.Config.MaxAge != 0 || info.Config.Storage != nats.FileStorage || info.State.Msgs >= uint64(MaxQueuedMessages) || int64(info.State.Bytes)+MaxEnvelopeBytes > info.Config.MaxBytes {
-		return errors.New("telemetry stream not accepting safely")
+	if (info.Config.MaxMsgs > 0 && info.State.Msgs >= uint64(info.Config.MaxMsgs)) || (info.Config.MaxBytes > 0 && info.State.Bytes >= uint64(info.Config.MaxBytes)) {
+		return errors.New("telemetry stream is full")
 	}
 	return nil
 }

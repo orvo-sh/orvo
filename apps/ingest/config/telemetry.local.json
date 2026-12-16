@@ -1,0 +1,26 @@
+{
+  "stream": {
+    "name": "ORVO_TELEMETRY",
+    "subjects": ["orvo.telemetry.v1"],
+    "retention": "workqueue",
+    "storage": "file",
+    "discard": "new",
+    "max_age": 0,
+    "max_bytes": 1073741824,
+    "max_msgs": 100000,
+    "max_msg_size": 16777216,
+    "num_replicas": 1,
+    "duplicate_window": 600000000000
+  },
+  "consumer": {
+    "durable_name": "telemetry-writer-v1",
+    "filter_subject": "orvo.telemetry.v1",
+    "ack_policy": "explicit",
+    "ack_wait": 60000000000,
+    "max_deliver": -1,
+    "max_ack_pending": 64,
+    "max_batch": 1,
+    "max_expires": 5000000000,
+    "num_replicas": 0
+  }
+}

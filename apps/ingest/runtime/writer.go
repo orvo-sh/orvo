@@ -20,15 +20,16 @@ import (
 
 type WriterConfig struct {
 	PostgresURL, ClickHouseURL, Environment, HTTPAddr string
+	PostgresMaxConns                                  int32
 	BuildSHA, OTELEndpoint, OTELIngestionKey          string
 	Queue                                             telemetry.QueueConfig
 }
 
 func queueConfigFromEnv() telemetry.QueueConfig {
-	return telemetry.QueueConfig{URL: env.MustString("NATS_URL"), User: env.GetString("NATS_USER", ""), Password: env.GetString("NATS_PASSWORD", ""), MaxBytes: env.GetInt64("NATS_TELEMETRY_MAX_BYTES", 30*1024*1024*1024)}
+	return telemetry.QueueConfig{URL: env.MustString("NATS_URL"), User: env.GetString("NATS_USER", ""), Password: env.GetString("NATS_PASSWORD", "")}
 }
 func WriterConfigFromEnv() WriterConfig {
-	return WriterConfig{PostgresURL: env.MustString("POSTGRES_URL"), ClickHouseURL: env.MustString("CLICKHOUSE_URL"), Environment: env.GetString("ENVIRONMENT", "development"), HTTPAddr: env.GetString("WRITER_HTTP_ADDR", "0.0.0.0:4319"), BuildSHA: env.GetString("ORVO_BUILD_SHA", ""), OTELEndpoint: env.GetString("OTEL_ENDPOINT", ""), OTELIngestionKey: env.GetString("OTEL_INGESTION_KEY", ""), Queue: queueConfigFromEnv()}
+	return WriterConfig{PostgresURL: env.MustString("POSTGRES_URL"), PostgresMaxConns: postgresMaxConnsFromEnv(), ClickHouseURL: env.MustString("CLICKHOUSE_URL"), Environment: env.GetString("ENVIRONMENT", "development"), HTTPAddr: env.GetString("WRITER_HTTP_ADDR", "0.0.0.0:4319"), BuildSHA: env.GetString("ORVO_BUILD_SHA", ""), OTELEndpoint: env.GetString("OTEL_ENDPOINT", ""), OTELIngestionKey: env.GetString("OTEL_INGESTION_KEY", ""), Queue: queueConfigFromEnv()}
 }
 
 func RunWriter(ctx context.Context, c WriterConfig) error {
@@ -52,7 +53,7 @@ func RunWriter(ctx context.Context, c WriterConfig) error {
 	}()
 	startup, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	pg, err := postgres.New(startup, c.PostgresURL)
+	pg, err := postgres.New(startup, postgres.Config{URL: c.PostgresURL, MaxConns: c.PostgresMaxConns})
 	if err != nil {
 		return errors.New("writer: PostgreSQL initialization failed")
 	}
@@ -67,7 +68,7 @@ func RunWriter(ctx context.Context, c WriterConfig) error {
 		return err
 	}
 	defer q.Close()
-	if err = q.Ensure(startup, c.Queue.MaxBytes); err != nil {
+	if err = q.CheckDependencies(startup); err != nil {
 		return err
 	}
 	var stopping atomic.Bool
@@ -76,7 +77,7 @@ func RunWriter(ctx context.Context, c WriterConfig) error {
 	mux.HandleFunc("/ready", func(w http.ResponseWriter, r *http.Request) {
 		check, cancel := context.WithTimeout(r.Context(), time.Second)
 		defer cancel()
-		if stopping.Load() || !q.Conn.IsConnected() || pg.Ping(check) != nil {
+		if stopping.Load() || q.CheckDependencies(check) != nil || pg.Ping(check) != nil || ch.Ping(check) != nil {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
 		}

@@ -13,7 +13,8 @@ and generate a local app encryption secret. Set `ORIGIN` to the URL your browser
 and MCP client use, and `INGEST_BASE_URL` to your ingest endpoint. Do not put
 hosted credentials in the source repo.
 
-Run the PostgreSQL and ClickHouse migrations before starting the services.
+Run the PostgreSQL and ClickHouse migrations and explicit JetStream provisioning
+(`make provision` in `apps/ingest`) before starting the services.
 Back up both stores before an upgrade; verify app `/health` and ingest `/ready`
 afterward. Keep the original ordered migration history for existing databases.
 

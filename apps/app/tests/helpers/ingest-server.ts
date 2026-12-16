@@ -65,11 +65,33 @@ const startIngestServer = async () => {
     INGEST_HTTP_HOST: "127.0.0.1",
     INGEST_HTTP_PORT: String(port),
     NATS_URL: `nats://${broker.getHost()}:${broker.getMappedPort(4222)}`,
-    NATS_TELEMETRY_MAX_BYTES: String(1024 * 1024 * 1024),
     WRITER_HTTP_ADDR: `127.0.0.1:${writerPort}`,
     OTEL_ENDPOINT: "",
     OTEL_INGESTION_KEY: "",
   };
+  const writerBinary = join(
+    scratch,
+    process.platform === "win32" ? "telemetry-writer.exe" : "telemetry-writer",
+  );
+  try {
+    await promisify(execFile)(
+      writerBinary,
+      [
+        "provision",
+        fileURLToPath(
+          new URL(
+            "../../../ingest/config/telemetry.local.json",
+            import.meta.url,
+          ),
+        ),
+      ],
+      { env, timeout: 60_000 },
+    );
+  } catch (error) {
+    await broker.stop();
+    await rm(scratch, { recursive: true, force: true });
+    throw error;
+  }
   const writer = spawn(
     join(
       scratch,

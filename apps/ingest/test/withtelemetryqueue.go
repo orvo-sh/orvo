@@ -2,6 +2,7 @@ package test
 
 import (
 	"context"
+	"encoding/json"
 	"net"
 	"os"
 	"path/filepath"
@@ -33,13 +34,21 @@ func WithTelemetryQueue(t *testing.T, fn func(*telemetry.Queue, testcontainers.C
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := telemetry.QueueConfig{URL: "nats://" + net.JoinHostPort(host, port.Port()), MaxBytes: 1024 * 1024 * 1024}
+	cfg := telemetry.QueueConfig{URL: "nats://" + net.JoinHostPort(host, port.Port())}
 	q, err := telemetry.Connect(ctx, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer q.Close()
-	if err = q.Ensure(ctx, cfg.MaxBytes); err != nil {
+	data, err := os.ReadFile(filepath.Join(repoRoot(t), "apps/ingest/config/telemetry.local.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var config telemetry.ProvisionConfig
+	if err := json.Unmarshal(data, &config); err != nil {
+		t.Fatal(err)
+	}
+	if err = q.Provision(ctx, config); err != nil {
 		t.Fatal(err)
 	}
 	fn(q, c, cfg)
