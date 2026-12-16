@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { createCanAccessApp } from "$lib/server/services/app/methods/can-access-app";
 import { createGetApp } from "$lib/server/services/app/methods/get-app";
+import { createUpdateApp } from "$lib/server/services/app/methods/update-app";
 import { createOrganization, createApp } from "../../helpers/app-fixtures";
 import {
   startPostgresContainer,
@@ -27,15 +28,13 @@ beforeAll(async () => {
   appId = (await createApp(db, { organizationId })).id;
   otherAppId = (await createApp(db, { organizationId: otherOrganizationId }))
     .id;
-  await db
-    .insert(user)
-    .values(
-      ["all", "selected", "outsider"].map((id) => ({
-        id,
-        name: id,
-        email: `${id}@access.test`,
-      })),
-    );
+  await db.insert(user).values(
+    ["all", "selected", "outsider"].map((id) => ({
+      id,
+      name: id,
+      email: `${id}@access.test`,
+    })),
+  );
   await db.insert(member).values([
     {
       id: "member_all",
@@ -116,5 +115,27 @@ test("enforces membership, explicit grants, tenant boundaries, and revocation in
   // Organization-only internal callers retain their existing behavior.
   expect(await getApp({ id: appId }, { organizationId })).toMatchObject({
     success: true,
+  });
+});
+
+test("app updates require the same app grant as reads", async () => {
+  const updateApp = createUpdateApp({
+    db,
+    logger: createTestLogger() as never,
+  });
+  const rename = (userId: string, name: string) =>
+    updateApp({ id: appId, name }, { organizationId, userId });
+  for (const userId of ["selected", "outsider"]) {
+    expect(await rename(userId, `Renamed by ${userId}`)).toMatchObject({
+      success: false,
+      error: "App not found.",
+    });
+  }
+  await db
+    .insert(memberAppAccess)
+    .values({ memberId: "member_selected", appId });
+  expect(await rename("selected", "Renamed by grant")).toMatchObject({
+    success: true,
+    data: { app: { name: "Renamed by grant" } },
   });
 });

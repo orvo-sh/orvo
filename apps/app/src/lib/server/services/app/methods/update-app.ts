@@ -7,7 +7,7 @@ import { ne } from "drizzle-orm";
 import { z } from "zod";
 
 import { updateAppInputSchema } from "../schema";
-import { isAppNameConflict } from "./shared";
+import { appAccessCondition, isAppNameConflict } from "./shared";
 
 const createUpdateApp =
   ({ db, logger }: { db: DB; logger: Logger }) =>
@@ -47,6 +47,7 @@ const createUpdateApp =
           and(
             eq(app.id, validated.data.id),
             eq(app.organizationId, context.organizationId),
+            appAccessCondition(db, context),
           ),
         )
         .returning();
