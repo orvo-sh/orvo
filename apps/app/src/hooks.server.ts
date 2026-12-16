@@ -25,6 +25,19 @@ for (const name of ["ENCRYPTION_SECRET", "BETTER_AUTH_SECRET"] as const) {
   }
 }
 
+// Billing with a missing price or webhook secret fails every sync instead of at startup.
+const missingStripeConfig = [
+  "STRIPE_WEBHOOK_SECRET",
+  "STRIPE_PRO_PRICE_ID",
+  "STRIPE_INGEST_OVERAGE_PRICE_ID",
+  "STRIPE_SCOUT_OVERAGE_PRICE_ID",
+].filter((name) => !env[name]);
+if (!building && env.STRIPE_SECRET_KEY && missingStripeConfig.length) {
+  throw new Error(
+    `STRIPE_SECRET_KEY is set, so billing also needs ${missingStripeConfig.join(", ")}.`,
+  );
+}
+
 const baseLogger = new Logger("Orvo", { pretty: dev, loggerProvider });
 void ensureWorkersStarted(baseLogger);
 
