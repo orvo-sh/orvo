@@ -3,6 +3,7 @@ package models
 import "time"
 
 type MessageMeta struct {
+	ID             string
 	Version        string
 	Signal         string
 	AppID          string

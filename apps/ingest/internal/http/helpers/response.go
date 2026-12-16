@@ -14,6 +14,9 @@ func WriteJSON(writer http.ResponseWriter, status int, value any) {
 }
 
 func WriteAppErr(writer http.ResponseWriter, err apperr.Error) {
+	if err.Status() == 503 || err.Status() == 429 {
+		writer.Header().Set("Retry-After", "1")
+	}
 	WriteJSON(writer, err.Status(), map[string]string{
 		"error": err.Code(),
 	})

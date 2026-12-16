@@ -42,3 +42,5 @@ export * from './verification.schema.js';
 export * from './dashboard.schema.js';
 export * from './onboarding.schema.js';
 export * from './billing-email.schema.js';
+
+export * from './telemetry-delivery-receipt.schema.js';

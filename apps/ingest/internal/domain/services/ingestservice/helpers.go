@@ -1,11 +1,9 @@
 package ingestservice
 
 import (
-	"context"
 	"time"
 
 	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/models"
-	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/services/billingservice"
 	"github.com/orvo-sh/orvo/apps/ingest/pkg/chutil"
 )
 
@@ -27,22 +25,4 @@ func computeExpiresAt(eventTime time.Time, receivedAt time.Time, retentionDays i
 		return baseTime
 	}
 	return baseTime.Add(time.Duration(retentionDays) * 24 * time.Hour)
-}
-
-func (service *service) getSignalRetentionDays(ctx context.Context, signal billingservice.ReservationSignal, appID string) (int, error) {
-	policy, err := service.postgres.Queries().GetAppRetentionPolicy(ctx, appID)
-	if err != nil {
-		return 0, err
-	}
-
-	switch signal {
-	case billingservice.ReservationSignal_Logs:
-		return int(policy.LogsRetentionDays.Int32), nil
-	case billingservice.ReservationSignal_Traces:
-		return int(policy.TracesRetentionDays.Int32), nil
-	case billingservice.ReservationSignal_Metrics:
-		return int(policy.MetricsRetentionDays.Int32), nil
-	default:
-		return 0, nil
-	}
 }

@@ -16,7 +16,9 @@ import (
 	ingesthttp "github.com/orvo-sh/orvo/apps/ingest/internal/http"
 	chclient "github.com/orvo-sh/orvo/apps/ingest/internal/infra/clickhouse"
 	pgclient "github.com/orvo-sh/orvo/apps/ingest/internal/infra/postgres"
+	"github.com/orvo-sh/orvo/apps/ingest/internal/telemetry"
 	"github.com/orvo-sh/orvo/apps/ingest/pkg/background"
+	"github.com/testcontainers/testcontainers-go"
 )
 
 func WithIngestServer(
@@ -27,49 +29,49 @@ func WithIngestServer(
 	fn func(addr string),
 ) {
 	t.Helper()
+	WithQueuedIngestServer(t, postgresDB, clickhouseDB, true, func(addr string, _ *telemetry.Queue) { fn(addr) })
+}
 
-	logger := NewLogger(t)
-	backgroundManager := background.New(logger)
+// Tests may accept requests without starting a consumer, then restart the broker
+// or add competing consumers before verifying persisted telemetry and accounting.
+func WithQueuedIngestServer(t *testing.T, postgresDB *pgclient.Client, clickhouseDB *chclient.Client, startWriter bool, fn func(string, *telemetry.Queue)) {
+	t.Helper()
+	WithTelemetryQueue(t, func(q *telemetry.Queue, _ testcontainers.Container, _ telemetry.QueueConfig) {
+		logger := NewLogger(t)
+		bg := background.New(logger)
+		auth := authservice.New(postgresDB, logger, bg, 0)
+		billing := billingservice.New(postgresDB, logger, 0)
+		svc := ingestservice.New(postgresDB, logger, billing, ingestservice.Config{Publisher: q})
+		server, addr := newServer(t, auth, svc, logger)
+		workerCtx, cancel := context.WithCancel(context.Background())
+		done := make(chan error, 1)
+		if startWriter {
+			go func() {
+				done <- q.RunWriter(workerCtx, logger, ingestservice.NewWriter(postgresDB, clickhouseDB, logger))
+			}()
+		}
+		defer func() {
+			shutdownServer(t, server)
+			cancel()
+			if startWriter {
+				if err := <-done; err != nil {
+					t.Error(err)
+				}
+			}
+			bg.Wait()
+		}()
+		waitForServer(t, "http://"+addr+"/health")
+		fn(addr, q)
+	})
+}
 
-	authService := authservice.New(postgresDB, logger, backgroundManager)
-	billingService := billingservice.New(postgresDB, logger)
-	ingestService := ingestservice.New(
-		postgresDB,
-		clickhouseDB,
-		logger,
-		billingService,
-		ingestservice.Config{
-			Logs: ingestservice.IngestBatcherConfig{
-				FlushInterval: 10 * time.Millisecond,
-				MaxQueueSize:  10,
-				BatchSize:     1,
-			},
-			Traces: ingestservice.IngestBatcherConfig{
-				FlushInterval: 10 * time.Millisecond,
-				MaxQueueSize:  10,
-				BatchSize:     1,
-			},
-			Metrics: ingestservice.IngestBatcherConfig{
-				FlushInterval: 10 * time.Millisecond,
-				MaxQueueSize:  10,
-				BatchSize:     1,
-			},
-			HeartbeatCheckIns: ingestservice.IngestBatcherConfig{
-				FlushInterval: 10 * time.Millisecond,
-				MaxQueueSize:  10,
-				BatchSize:     1,
-			},
-		},
-	)
-	defer func() {
-		ingestService.Close()
-		backgroundManager.Wait()
-	}()
-
-	server, addr := newServer(t, authService, ingestService, logger)
-	defer shutdownServer(t, server)
-
-	waitForServer(t, "http://"+addr+"/health")
+func WithIngestAPI(t *testing.T, pg *pgclient.Client, publisher telemetry.Publisher, fn func(string)) {
+	t.Helper()
+	l := NewLogger(t)
+	bg := background.New(l)
+	svc := ingestservice.New(pg, l, billingservice.New(pg, l, 0), ingestservice.Config{Publisher: publisher})
+	server, addr := newServer(t, authservice.New(pg, l, bg, 0), svc, l)
+	defer func() { shutdownServer(t, server); bg.Wait() }()
 	fn(addr)
 }
 

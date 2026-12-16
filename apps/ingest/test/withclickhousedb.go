@@ -16,6 +16,17 @@ import (
 
 func WithClickhouseDB(t *testing.T, fn func(*chclient.Client, chdriver.Conn)) {
 	t.Helper()
+	withClickhouseDB(t, false, fn)
+}
+
+// Exercise the same driver protocol used by production's HTTP ClickHouse URL.
+func WithClickhouseHTTPDB(t *testing.T, fn func(*chclient.Client, chdriver.Conn)) {
+	t.Helper()
+	withClickhouseDB(t, true, fn)
+}
+
+func withClickhouseDB(t *testing.T, useHTTP bool, fn func(*chclient.Client, chdriver.Conn)) {
+	t.Helper()
 
 	ctx := context.Background()
 	container, err := clickhouse.Run(
@@ -70,7 +81,15 @@ func WithClickhouseDB(t *testing.T, fn func(*chclient.Client, chdriver.Conn)) {
 
 	applyClickhouseMigrations(t, rawConn)
 
-	client, err := chclient.New(ctx, fmt.Sprintf("clickhouse://default:password@%s/orvo_ingest_test", addr))
+	dsn := fmt.Sprintf("clickhouse://default:password@%s/orvo_ingest_test", addr)
+	if useHTTP {
+		httpPort, err := container.MappedPort(ctx, "8123")
+		if err != nil {
+			t.Fatal(err)
+		}
+		dsn = fmt.Sprintf("http://default:password@%s/orvo_ingest_test", net.JoinHostPort(host, httpPort.Port()))
+	}
+	client, err := chclient.New(ctx, dsn)
 	if err != nil {
 		t.Fatalf("create clickhouse client: %v", err)
 	}

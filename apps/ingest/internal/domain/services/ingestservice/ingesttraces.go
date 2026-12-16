@@ -2,11 +2,11 @@ package ingestservice
 
 import (
 	"context"
-
-	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/errs"
 	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/models"
 	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/services/billingservice"
+	"github.com/orvo-sh/orvo/apps/ingest/internal/telemetry"
 	"github.com/orvo-sh/orvo/apps/ingest/pkg/apperr"
+	"github.com/orvo-sh/orvo/apps/ingest/pkg/util"
 )
 
 func (service *service) IngestTraces(ctx context.Context, input IngestTracesInput) apperr.Error {
@@ -14,44 +14,13 @@ func (service *service) IngestTraces(ctx context.Context, input IngestTracesInpu
 	if len(spans) == 0 {
 		return nil
 	}
-
-	retentionDays, err := service.getSignalRetentionDays(ctx, billingservice.ReservationSignal_Traces, input.ResolvedIngestionKey.AppID)
-	if err != nil {
-		service.logger.ErrorContext(ctx, "IngestTraces: failed to get app retention policy", "error", err)
-		return errs.ErrInternal
-	}
-
-	appErr := service.billingService.ReserveSignalUsage(
-		ctx,
-		billingservice.ReserveSignalUsageInput{
-			OrganizationID: input.ResolvedIngestionKey.OrganizationID,
-			Signal:         billingservice.ReservationSignal_Traces,
-			Bytes:          int64(input.AcceptedBytes),
-		},
-	)
+	policy, appErr := service.billingService.CheckSignalUsage(ctx, billingservice.CheckSignalUsageInput{OrganizationID: input.ResolvedIngestionKey.OrganizationID, AppID: input.ResolvedIngestionKey.AppID, Signal: billingservice.ReservationSignal_Traces, Bytes: int64(input.AcceptedBytes)})
 	if appErr != nil {
 		return appErr
 	}
-
-	if err := service.postgres.Queries().MarkAppTracesFirstReceived(ctx, input.ResolvedIngestionKey.AppID); err != nil {
-		service.logger.ErrorContext(ctx, "IngestTraces: failed to update first received timestamp", "error", err)
+	meta := withSignalMeta(input.Meta, "traces", input.ResolvedIngestionKey.AppID, input.ResolvedIngestionKey.IngestionKeyID, policy.RetentionDays)
+	if meta.ID == "" {
+		meta.ID = util.GenerateID("tel")
 	}
-
-	message := withSignalMeta(input.Meta, "traces", input.ResolvedIngestionKey.AppID, input.ResolvedIngestionKey.IngestionKeyID, retentionDays)
-	if err := service.tracesBatcher.Push(ctx, models.TracesMessage{
-		MessageMeta: message,
-		Spans:       spans,
-	}); err != nil {
-		if releaseErr := service.billingService.ReleaseSignalUsage(ctx, billingservice.ReleaseSignalUsageInput{
-			OrganizationID: input.ResolvedIngestionKey.OrganizationID,
-			Signal:         billingservice.ReservationSignal_Traces,
-			Bytes:          int64(input.AcceptedBytes),
-		}); releaseErr != nil {
-			service.logger.ErrorContext(ctx, "IngestTraces: failed to release reserved usage", "error", releaseErr)
-		}
-		service.logger.ErrorContext(ctx, "IngestTraces: failed to enqueue traces", "error", err)
-		return errs.ErrQueueUnavailable
-	}
-
-	return nil
+	return service.publish(ctx, telemetry.Envelope{Version: telemetry.Version, ID: meta.ID, OrganizationID: input.ResolvedIngestionKey.OrganizationID, AppID: meta.AppID, Signal: meta.Signal, AcceptedBytes: int64(input.AcceptedBytes), PeriodStart: policy.PeriodStart, ReceivedAt: meta.ReceivedAt, Traces: &models.TracesMessage{MessageMeta: meta, Spans: spans}})
 }

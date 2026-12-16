@@ -80,7 +80,7 @@ func TestIngestDeployments(t *testing.T) {
 								t.Fatalf("unexpected payload: %v", body)
 							}
 						}),
-						test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+						test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 							Name:  "persists deployment row to matching app",
 							Query: "SELECT app_id, service, environment, version, status, author, author_avatar_url FROM deployment WHERE app_id = $1 AND idempotency_key = $2",
 							Args:  []any{app.AppID, "explicit:gha-1001-deploy"},
@@ -121,7 +121,7 @@ func TestIngestDeployments(t *testing.T) {
 								t.Fatalf("unexpected replay payload: %v", body)
 							}
 						}),
-						test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+						test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 							Name:  "updates status and keeps single row",
 							Query: "SELECT status, commit_message FROM deployment WHERE app_id = $1 AND idempotency_key = $2",
 							Args:  []any{app.AppID, "explicit:gha-1001-deploy"},
@@ -160,7 +160,7 @@ func TestIngestDeployments(t *testing.T) {
 					},
 					Validators: []test.Validator{
 						test.HttpStatusCodeValidator(http.StatusOK),
-						test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+						test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 							Name:  "only one fallback deployment row exists",
 							Query: "SELECT count(*)::bigint AS total FROM deployment WHERE app_id = $1 AND service = 'payments-api'",
 							Args:  []any{app.AppID},
@@ -183,7 +183,7 @@ func TestIngestDeployments(t *testing.T) {
 					},
 					Validators: []test.Validator{
 						test.HttpStatusCodeValidator(http.StatusBadRequest),
-						test.PostgresDBValidator(test.NewPostgresDBValidatorInput{
+						test.EventuallyPostgresDBValidator(test.NewPostgresDBValidatorInput{
 							Name:     "no row persisted for bad url",
 							Query:    "SELECT id FROM deployment WHERE app_id = $1 AND service = 'bad-svc'",
 							Args:     []any{app.AppID},

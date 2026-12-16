@@ -27,6 +27,10 @@ jobs:
             context: apps/ingest
             file: apps/ingest/Dockerfile
             image: orvo-ingest
+          - service: telemetry-writer
+            context: apps/ingest
+            file: apps/ingest/Dockerfile
+            image: orvo-telemetry-writer
     runs-on: blacksmith-4vcpu-ubuntu-2404-arm
     steps:
       - name: Check out the release commit
@@ -52,7 +56,9 @@ jobs:
           file: ${{ matrix.file }}
           platforms: linux/arm64
           push: true
-          build-args: ORVO_BUILD_SHA=${{ github.sha }}
+          build-args: |
+            ORVO_BUILD_SHA=${{ github.sha }}
+            SERVICE=${{ matrix.service }}
           tags: ghcr.io/orvo-sh/${{ matrix.image }}:${{ github.sha }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}

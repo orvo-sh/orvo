@@ -58,7 +58,7 @@ test("a new app receives its first log through real Go ingest", async ({
         ],
       }),
     });
-    expect(response.status, await response.text()).toBe(202);
+    expect(response.status, await response.text()).toBe(200);
 
     const clickhouse = getClickHouseClient({
       url: process.env.CLICKHOUSE_URL!,

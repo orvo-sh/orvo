@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"sync/atomic"
 	"time"
 
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
@@ -21,11 +22,14 @@ import (
 type requestIDContextKey struct{}
 
 type Config struct {
-	Host string
-	Port string
+	Ready func(context.Context) error
+	Host  string
+	Port  string
 }
 
 type Server struct {
+	errors     chan error
+	stopping   *atomic.Bool
 	logger     *slog.Logger
 	httpServer *http.Server
 	listener   net.Listener
@@ -38,6 +42,8 @@ func New(
 	config Config,
 ) (*Server, error) {
 	mux := http.NewServeMux()
+	stopping := &atomic.Bool{}
+	admission := make(chan struct{}, 2)
 	resolveIngestionKey := httpmiddleware.NewIngestionKeyResolver(authService)
 	mux.Handle("/v1/logs", otelhttp.WithRouteTag("/v1/logs", resolveIngestionKey(handlers.NewLogsHandler(ingestService))))
 	mux.Handle("/v1/traces", otelhttp.WithRouteTag("/v1/traces", resolveIngestionKey(handlers.NewTracesHandler(ingestService))))
@@ -49,15 +55,38 @@ func New(
 		writer.WriteHeader(http.StatusOK)
 		_, _ = writer.Write([]byte(`{"ok":true}`))
 	})))
-	mux.Handle("/ready", otelhttp.WithRouteTag("/ready", http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
-		writer.Header().Set("Content-Type", "application/json")
-		writer.WriteHeader(http.StatusOK)
-		_, _ = writer.Write([]byte(`{"ok":true}`))
-	})))
+	mux.Handle("/ready", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+		defer cancel()
+		if stopping.Load() || (config.Ready != nil && config.Ready(ctx) != nil) {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"ok":true}`))
+	}))
 
 	serverLogger := logger.With("component", "http")
 	handler := chain(
-		otelhttp.NewHandler(mux, "ingest.http", otelhttp.WithFilter(func(request *http.Request) bool {
+		otelhttp.NewHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/health" || r.URL.Path == "/ready" {
+				mux.ServeHTTP(w, r)
+				return
+			}
+			if stopping.Load() {
+				w.Header().Set("Retry-After", "1")
+				w.WriteHeader(503)
+				return
+			}
+			select {
+			case admission <- struct{}{}:
+				defer func() { <-admission }()
+				mux.ServeHTTP(w, r)
+			default:
+				w.Header().Set("Retry-After", "1")
+				w.WriteHeader(503)
+			}
+		}), "ingest.http", otelhttp.WithFilter(func(request *http.Request) bool {
 			return request.Header.Get("X-Orvo-Self-Telemetry") != "true"
 		})),
 		func(next http.Handler) http.Handler {
@@ -92,7 +121,7 @@ func New(
 				if recorder.status >= http.StatusBadRequest {
 					serverLogger.WarnContext(request.Context(), "Request: request failed",
 						slog.String("method", request.Method),
-						slog.String("path", request.URL.Path),
+						slog.String("route", request.Pattern),
 						slog.Int("status", recorder.status),
 						slog.Int("response_bytes", recorder.bytes),
 						slog.Duration("duration", time.Since(startedAt)),
@@ -123,13 +152,16 @@ func New(
 	}
 
 	return &Server{
-		logger: serverLogger,
+		errors:   make(chan error, 1),
+		stopping: stopping,
+		logger:   serverLogger,
 		httpServer: &http.Server{
-			Addr:         addr,
-			Handler:      handler,
-			ReadTimeout:  15 * time.Second,
-			WriteTimeout: 15 * time.Second,
-			IdleTimeout:  60 * time.Second,
+			Addr:              addr,
+			Handler:           handler,
+			ReadHeaderTimeout: 5 * time.Second,
+			ReadTimeout:       15 * time.Second,
+			WriteTimeout:      15 * time.Second,
+			IdleTimeout:       60 * time.Second,
 		},
 		listener: listener,
 	}, nil
@@ -168,11 +200,15 @@ func (server *Server) Start() {
 		server.logger.Info("Start: serving http", slog.String("addr", server.listener.Addr().String()))
 		if err := server.httpServer.Serve(server.listener); err != nil && err != http.ErrServerClosed {
 			server.logger.Error("Start: http server stopped unexpectedly", slog.Any("error", err))
+			server.errors <- err
 		}
 	}()
 }
 
+func (server *Server) Errors() <-chan error { return server.errors }
+
 func (server *Server) Shutdown(ctx context.Context) error {
+	server.stopping.Store(true)
 	if err := server.httpServer.Shutdown(ctx); err != nil {
 		return fmt.Errorf("shutdown ingest http server: %w", err)
 	}

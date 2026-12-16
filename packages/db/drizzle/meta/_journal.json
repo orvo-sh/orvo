@@ -281,6 +281,13 @@
       "when": 1796910258715,
       "tag": "0039_ambitious_wild_pack",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797350721602,
+      "tag": "0040_telemetry_delivery_receipts",
+      "breakpoints": true
     }
   ]
 }

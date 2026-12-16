@@ -2,12 +2,10 @@ package handlers
 
 import (
 	"net/http"
-	"time"
 
 	collectortracepb "go.opentelemetry.io/proto/otlp/collector/trace/v1"
 
 	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/errs"
-	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/models"
 	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/services/ingestservice"
 	httphelpers "github.com/orvo-sh/orvo/apps/ingest/internal/http/helpers"
 	httpmiddleware "github.com/orvo-sh/orvo/apps/ingest/internal/http/middleware"
@@ -48,11 +46,9 @@ func NewTracesHandler(
 
 		if appErr := ingestService.IngestTraces(request.Context(), ingestservice.IngestTracesInput{
 			ResolvedIngestionKey: resolved,
-			Meta: models.MessageMeta{
-				ReceivedAt: time.Now().UTC(),
-			},
-			AcceptedBytes: len(body),
-			ResourceSpans: payload.GetResourceSpans(),
+			Meta:                 receiptMeta(request, resolved, body, "traces"),
+			AcceptedBytes:        len(body),
+			ResourceSpans:        payload.GetResourceSpans(),
 		}); appErr != nil {
 			httphelpers.WriteAppErr(writer, appErr)
 			return
