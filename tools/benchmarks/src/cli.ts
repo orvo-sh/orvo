@@ -7,6 +7,7 @@ import { SUITES, findSuite } from './suites';
 import { runMetricDefinitionsSuite } from './suites/metric-definitions';
 import { runMetricHistorySuite, type MetricHistoryProfile } from './suites/metric-history';
 import { runMetricViewLookupsSuite } from './suites/metric-view-lookups';
+import { runTracesSuite, type TracesProfile } from './suites/traces';
 
 const USAGE = `Orvo Benchmark CLI (@orvo/benchmarks)
 
@@ -27,7 +28,7 @@ Run options:
   --compare <label>           Strict exact output comparison against saved baseline label
   --compare-fixtures <label>  Optional fixtures baseline label (e.g. before-fx)
   --image <docker-image>      ClickHouse image (default: clickhouse/clickhouse-server:latest)
-  --only <substring>          Filter perf scenarios by substring (metric-history)
+  --only <substring>          Filter perf scenarios by substring (metric-history, traces)
   --debug <substring>         Print SQL for matching correctness scenarios
   --fixed-warm                Disable moving warm windows (moving windows enabled by default)
   --allow-condition-cache     Allow ClickHouse query condition cache (disabled by default)
@@ -294,6 +295,27 @@ const main = async () => {
         samples: getInt(flags, 'samples', 1),
         noConditionCache,
         outDir: resolveUserPath(getString(flags, 'out-dir'))
+      }));
+    } else if (suite.name === 'traces') {
+      if (compareFixtures) {
+        throw new Error(`--compare-fixtures is only supported for suite 'metric-history'.`);
+      }
+      ({ ok } = await runTracesSuite({
+        label,
+        profile: profile as TracesProfile,
+        overwrite,
+        compare,
+        image: getString(flags, 'image'),
+        only: getString(flags, 'only'),
+        fixedWarm: flags.get('fixed-warm') === true,
+        noConditionCache,
+        warmup: getInt(flags, 'warmup', 0),
+        samples: getInt(flags, 'samples', 1),
+        coldSamples: getInt(flags, 'cold', 0),
+        concurrency: getInt(flags, 'concurrency', 1),
+        concurrencyRounds: getInt(flags, 'concurrency-rounds', 1),
+        outDir: resolveUserPath(getString(flags, 'out-dir')),
+        verbose: flags.get('verbose') === true
       }));
     } else {
       if (compareFixtures) {

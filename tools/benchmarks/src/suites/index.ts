@@ -1,5 +1,5 @@
 type SuiteMetadata = {
-  name: 'metric-history' | 'metric-definitions' | 'metric-view-lookups';
+  name: 'metric-history' | 'metric-definitions' | 'metric-view-lookups' | 'traces';
   description: string;
   profiles: readonly string[];
   defaultProfile: string;
@@ -25,6 +25,13 @@ const SUITES: readonly SuiteMetadata[] = [
     description:
       'getMetricView lookup counts and latency across 26 fixture + 2-day bench scenarios',
     profiles: ['full', 'smoke'],
+    defaultProfile: 'full'
+  },
+  {
+    name: 'traces',
+    description:
+      'TracesService list pagination (all sorts/filters, deep pages) and trace charts: exact fixtures + 7-day bench app',
+    profiles: ['full', 'smoke', 'fixtures'],
     defaultProfile: 'full'
   }
 ] as const;
