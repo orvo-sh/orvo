@@ -326,14 +326,15 @@
 
       <div class="space-y-2">
         <Label for="invite-app-access">App access</Label>
-        <select
-          id="invite-app-access"
-          bind:value={inviteAppAccessMode}
-          class="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-        >
-          <option value="all">All apps</option>
-          <option value="selected">Selected apps</option>
-        </select>
+        <Select.Root type="single" bind:value={inviteAppAccessMode}>
+          <Select.Trigger id="invite-app-access" class="w-full bg-background">
+            {inviteAppAccessMode === "all" ? "All apps" : "Selected apps"}
+          </Select.Trigger>
+          <Select.Content>
+            <Select.Item value="all" label="All apps" />
+            <Select.Item value="selected" label="Selected apps" />
+          </Select.Content>
+        </Select.Root>
       </div>
 
       {#if inviteAppAccessMode === "selected"}

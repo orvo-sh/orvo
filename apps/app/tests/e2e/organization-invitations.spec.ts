@@ -48,7 +48,12 @@ for (const accessMode of ["all", "selected"] as const) {
     await dialog.getByRole("button", { name: "Role", exact: true }).click();
     await page.getByRole("option", { name: "Admin", exact: true }).click();
     if (accessMode === "selected") {
-      await dialog.getByLabel("App access").selectOption("selected");
+      await dialog
+        .getByRole("button", { name: "App access", exact: true })
+        .click();
+      await page
+        .getByRole("option", { name: "Selected apps", exact: true })
+        .click();
       await dialog.getByRole("button", { name: "Send invite" }).click();
       await expect(
         dialog.getByText("Select at least one app for this invitation."),
