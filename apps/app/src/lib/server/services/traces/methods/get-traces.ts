@@ -61,25 +61,29 @@ const createGetTraces = ({
 
       const outerWhereClauses = [];
 
+      // Per-trace sort and filter values only. The page's heavier root-span and
+      // service columns are aggregated below for the selected traces alone.
+      const traceStats = (extraCondition = "") => `
+        SELECT
+          trace_id,
+          argMin(name, ${rootPickOrder}) AS name,
+          min(start_time) AS trace_start_time,
+          toInt64(
+            toUnixTimestamp64Nano(max(end_time)) -
+            toUnixTimestamp64Nano(min(start_time))
+          ) AS duration_ns,
+          count() AS span_count,
+          countIf(status_code = 2) AS error_count
+        FROM traces_raw
+        WHERE ${whereClause}${extraCondition}
+        GROUP BY trace_id
+      `;
+
       if (validated.data.cursor) {
         const comparisonOperator = validated.data.sortOrder === "asc" ? ">" : "<";
         const cursorSortValue = `(
           SELECT ${sortColumn}
-          FROM (
-            SELECT
-              trace_id,
-              argMin(name, ${rootPickOrder}) AS name,
-              min(start_time) AS trace_start_time,
-              toInt64(
-                toUnixTimestamp64Nano(max(end_time)) -
-                toUnixTimestamp64Nano(min(start_time))
-              ) AS duration_ns,
-              count() AS span_count
-            FROM traces_raw
-            WHERE ${whereClause}
-            GROUP BY trace_id
-          )
-          WHERE trace_id = ${quote(validated.data.cursor)}
+          FROM (${traceStats(` AND trace_id = ${quote(validated.data.cursor)}`)})
           LIMIT 1
         )`;
 
@@ -174,9 +178,15 @@ const createGetTraces = ({
 
           FROM traces_raw
           WHERE ${whereClause}
+            AND trace_id IN (
+              SELECT trace_id
+              FROM (${traceStats()})
+              ${outerWhere}
+              ORDER BY ${sortColumn} ${sortDirection}, trace_id ${traceIdDirection}
+              LIMIT ${pageSize}
+            )
           GROUP BY trace_id
         )
-        ${outerWhere}
         ORDER BY ${sortColumn} ${sortDirection}, trace_id ${traceIdDirection}
         LIMIT ${pageSize}
       `,

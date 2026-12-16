@@ -45,6 +45,22 @@ const child = {
   }),
   status_code: 2,
 };
+// A slow failing span from another service: a service filter must exclude it from
+// the second trace's duration, span count and error count, not only from matching.
+const secondBackground = {
+  ...buildSpan({
+    appId,
+    traceId: second.trace_id,
+    spanId: "0000000000000007",
+    parentSpanId: second.span_id,
+    name: "Background retry",
+    service: "background",
+    startTime: new Date(startTime.getTime() + 2),
+  }),
+  end_time: "2099-06-28 10:00:05.000",
+  duration_ns: 4_998_000_000,
+  status_code: 2,
+};
 const foreign = buildSpan({
   appId: otherAppId,
   traceId: first.trace_id,
@@ -67,6 +83,7 @@ beforeAll(async () => {
     first,
     child,
     second,
+    secondBackground,
     foreign,
     buildSpan({
       appId,
@@ -74,6 +91,14 @@ beforeAll(async () => {
       spanId: "0000000000000005",
       name: "Before the window",
       startTime: new Date(startTime.getTime() - 1),
+    }),
+    buildSpan({
+      appId,
+      traceId: "00000000000000000000000000000008",
+      spanId: "0000000000000008",
+      name: "Later background job",
+      service: "background",
+      startTime: new Date(startTime.getTime() + 30_000),
     }),
     buildSpan({
       appId,
@@ -130,6 +155,65 @@ test("trace browsing preserves filters and pages through timestamp ties with no 
     success: true,
     data: { traces: [], nextCursor: null },
   });
+});
+
+test("duration-sorted trace pages aggregate only spans that match the filters", async () => {
+  const input = {
+    time,
+    services: ["checkout"],
+    sortBy: "duration" as const,
+    limit: 1,
+  };
+  const firstPage = await traces.getTraces(input, { appId });
+  expect(firstPage).toMatchObject({
+    success: true,
+    data: {
+      traces: [
+        { trace_id: first.trace_id, duration_ns: 101_000_000, span_count: 2 },
+      ],
+      nextCursor: first.trace_id,
+    },
+  });
+
+  const secondPage = await traces.getTraces(
+    { ...input, cursor: first.trace_id },
+    { appId },
+  );
+  expect(secondPage).toMatchObject({
+    success: true,
+    data: {
+      traces: [
+        {
+          trace_id: second.trace_id,
+          duration_ns: 100_000_000,
+          span_count: 1,
+          error_count: 0,
+          service_names: ["checkout"],
+        },
+      ],
+      nextCursor: null,
+    },
+  });
+});
+
+test("trace metrics report the window summary alongside its buckets", async () => {
+  const result = await traces.getTraceMetrics(
+    { time, bucketCount: 10 },
+    { appId },
+  );
+  expect(result.success).toBe(true);
+  if (!result.success) throw new Error(result.error);
+  expect(result.data.buckets.map((bucket) => bucket.total)).toEqual([
+    5, 0, 0, 0, 0, 1, 0, 0, 0, 0,
+  ]);
+  expect(result.data.buckets[0]).toMatchObject({ errors: 2, errorRate: 0.4 });
+  expect(result.data.summary).toMatchObject({
+    total: 6,
+    errors: 2,
+    errorRate: 2 / 6,
+  });
+  // p95 over all six spans (five 100 ms spans and one 4998 ms span).
+  expect(result.data.summary.p95LatencyMs).toBeCloseTo(3773.5, 6);
 });
 
 test("trace detail resolves an owned row ID and does not join a different tenant's spans", async () => {

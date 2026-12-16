@@ -38,61 +38,54 @@ const createGetTraceMetrics = ({
     const bucketCount = validated.data.bucketCount;
     const bucketSizeMs = Math.max(Math.ceil(rangeMs / bucketCount), 1);
 
-    const [bucketResult, currentSummaryResult, baselineSummaryResult] =
-      await Promise.all([
-        clickhouse.query({
-          format: "JSONEachRow",
-          query: `
-            WITH
-              ${timeRange.startAtUtc.getTime()} AS start_ms,
-              ${bucketSizeMs} AS bucket_ms
-            SELECT
-              least(toInt32(intDiv(toUnixTimestamp64Milli(start_time) - start_ms, bucket_ms)), ${bucketCount - 1}) AS bucket_index,
-              count() AS total,
-              countIf(status_code = 2) AS errors,
-              quantile(0.95)(duration_ns / 1000000) AS p95_latency_ms
-            FROM traces_raw
-            WHERE app_id = ${quote(context.appId)}
-              AND start_time >= ${toDateTime64(timeRange.startAtUtc)}
-              AND start_time <= ${toDateTime64(timeRange.endAtUtc)}
-            GROUP BY bucket_index
-            ORDER BY bucket_index ASC
-          `,
-        }),
-        clickhouse.query({
-          format: "JSONEachRow",
-          query: `
-            SELECT
-              count() AS total,
-              countIf(status_code = 2) AS errors,
-              quantile(0.95)(duration_ns / 1000000) AS p95_latency_ms
-            FROM traces_raw
-            WHERE app_id = ${quote(context.appId)}
-              AND start_time >= ${toDateTime64(timeRange.startAtUtc)}
-              AND start_time <= ${toDateTime64(timeRange.endAtUtc)}
-          `,
-        }),
-        clickhouse.query({
-          format: "JSONEachRow",
-          query: `
-            SELECT
-              count() AS total,
-              countIf(status_code = 2) AS errors,
-              quantile(0.95)(duration_ns / 1000000) AS p95_latency_ms
-            FROM traces_raw
-            WHERE app_id = ${quote(context.appId)}
-              AND start_time >= ${toDateTime64(baselineStart)}
-              AND start_time <= ${toDateTime64(baselineEnd)}
-          `,
-        }),
-      ]);
+    // One scan of the current window yields both the buckets and the window
+    // summary (the empty grouping set); grouping() marks the summary row.
+    const [bucketResult, baselineSummaryResult] = await Promise.all([
+      clickhouse.query({
+        format: "JSONEachRow",
+        query: `
+          WITH
+            ${timeRange.startAtUtc.getTime()} AS start_ms,
+            ${bucketSizeMs} AS bucket_ms
+          SELECT
+            least(toInt32(intDiv(toUnixTimestamp64Milli(start_time) - start_ms, bucket_ms)), ${bucketCount - 1}) AS bucket_index,
+            grouping(bucket_index) AS is_summary,
+            count() AS total,
+            countIf(status_code = 2) AS errors,
+            quantile(0.95)(duration_ns / 1000000) AS p95_latency_ms
+          FROM traces_raw
+          WHERE app_id = ${quote(context.appId)}
+            AND start_time >= ${toDateTime64(timeRange.startAtUtc)}
+            AND start_time <= ${toDateTime64(timeRange.endAtUtc)}
+          GROUP BY GROUPING SETS ((bucket_index), ())
+        `,
+      }),
+      clickhouse.query({
+        format: "JSONEachRow",
+        query: `
+          SELECT
+            count() AS total,
+            countIf(status_code = 2) AS errors,
+            quantile(0.95)(duration_ns / 1000000) AS p95_latency_ms
+          FROM traces_raw
+          WHERE app_id = ${quote(context.appId)}
+            AND start_time >= ${toDateTime64(baselineStart)}
+            AND start_time <= ${toDateTime64(baselineEnd)}
+        `,
+      }),
+    ]);
 
-    const rows = (await bucketResult.json()) as unknown as {
+    const resultRows = (await bucketResult.json()) as unknown as {
       bucket_index: number;
+      is_summary: number;
       total: number;
       errors: number;
       p95_latency_ms: number;
     }[];
+    const rows = resultRows.filter((row) => Number(row.is_summary) === 0);
+    const currentSummaryRow = resultRows.find(
+      (row) => Number(row.is_summary) === 1,
+    ) as RawTraceMetricSummaryRow | undefined;
     const rowMap = new Map(rows.map((row) => [row.bucket_index, row]));
     const buckets = Array.from({ length: bucketCount }, (_, index) => {
       const bucketStart = new Date(
@@ -118,8 +111,6 @@ const createGetTraceMetrics = ({
       };
     });
 
-    const [currentSummaryRow] =
-      (await currentSummaryResult.json()) as unknown as RawTraceMetricSummaryRow[];
     const [baselineSummaryRow] =
       (await baselineSummaryResult.json()) as unknown as RawTraceMetricSummaryRow[];
 
