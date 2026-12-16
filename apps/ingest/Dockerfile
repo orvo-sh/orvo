@@ -22,4 +22,6 @@ COPY --from=builder /out/service /service
 
 EXPOSE 4318
 
+HEALTHCHECK --interval=5s --timeout=4s --retries=3 CMD ["/service", "healthcheck"]
+
 ENTRYPOINT ["/service"]
