@@ -4,7 +4,7 @@ import type { StepResult, ToolSet } from "ai";
 // One usage-bearing span per completed model call; never record aggregate turn
 // usage here, because a turn may include several model/tool steps.
 const createScoutTelemetry = (
-  purpose: "conversation" | "title",
+  purpose: "conversation" | "title" | "compaction",
   identity: { userId: string; organizationId: string; appId: string; chatId: string },
 ) => {
   const parent = context.active();

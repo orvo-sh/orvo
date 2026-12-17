@@ -15,6 +15,10 @@ import type { Logger } from "@repo/logger";
 import type { LanguageModel } from "ai";
 import { z } from "zod";
 
+import {
+  createScoutContextPolicy,
+  type ScoutContextPolicy,
+} from "./compaction";
 import { createCreateChat } from "./methods/create-chat";
 import { createDeleteChat } from "./methods/delete-chat";
 import { createGetChat } from "./methods/get-chat";
@@ -55,6 +59,7 @@ class ChatService {
     },
     toolApprovalSecret: string,
     cdnBaseUrl: string,
+    contextPolicy: ScoutContextPolicy,
   ) {
     const childLogger = logger.child("ChatService");
     this.createChatMethod = createCreateChat({ db, logger: childLogger });
@@ -69,6 +74,7 @@ class ChatService {
       toolServices,
       toolApprovalSecret,
       cdnBaseUrl,
+      contextPolicy,
     });
   }
 
@@ -115,4 +121,4 @@ class ChatService {
 }
 
 export * from "./schema";
-export { ChatService };
+export { ChatService, createScoutContextPolicy, type ScoutContextPolicy };

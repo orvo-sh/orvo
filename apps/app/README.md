@@ -47,6 +47,34 @@ toasts, and adds a removable preview. Image files can also be selected or pasted
 Closing the dialog keeps the draft while the sidebar is mounted. Successful
 submission clears it; a failure preserves the description and attachments for retry.
 
+## Scout conversation context
+
+Scout replays each chat to OpenAI statelessly (`store: false`), so no request depends
+on provider-retained items. When the conservative estimate of instructions, tool
+schemas, history, and an output reserve crosses `scoutContextPolicy` in
+`src/lib/server/container.ts`, Scout first asks the configured model for a native
+Responses compaction item using the same instructions and tools. The canonical
+response is stored in `chat_compaction` with a fixed covered message boundary and the
+provider/model that produced it; later turns replay the latest compatible completed
+checkpoint plus every message after it. Chats larger than one context window are
+recovered in several bounded native steps. History is never trimmed by count or
+characters. Long tool runs also enable provider-side compaction, and later steps
+continue from the emitted item.
+
+`chat_message` rows remain the unchanged transcript. Scout can read them with
+`get_chat_history` in bounded chunks, scoped to the current chat, organization, and
+app. Encrypted reasoning and compaction items stay in the database and are removed
+from the live stream and chat reloads. A failed or cancelled compaction is marked
+failed, never moves the boundary, and ends the request with an explicit error; if
+even the unsettled tail cannot fit, Scout asks for a new chat. Pending approvals and
+live-editor calls are never covered, so their signed inputs replay exactly.
+
+One run may write a chat at a time. `chat_run_lease` is claimed under a per-chat
+advisory lock (a competing request gets `409`), renewed while the run streams, capped
+by `maxRunMs`, and checked again in the transaction that persists the answer. An
+expired lease can be taken over; the stale run then cannot persist. Compaction usage
+is billed with the turn.
+
 ## Scout dashboards and token usage
 
 Use **Dashboards → Create with Scout**, or open a dashboard and select Scout in
@@ -64,8 +92,8 @@ Scout emits one `orvo-scout` client span per completed model step, including too
 loop steps and title generation. The spans include `gen_ai.provider.name`,
 `gen_ai.request.model`, `gen_ai.response.model`, and reported
 `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, and
-`gen_ai.usage.total_tokens`. `orvo.scout.purpose` distinguishes `conversation` from
-`title`. Prompt and response contents are not added to these spans. No aggregate
+`gen_ai.usage.total_tokens`. `orvo.scout.purpose` distinguishes `conversation`,
+`compaction`, and `title`. Prompt and response contents are not added to these spans. No aggregate
 turn span repeats those token fields. Usage spans are retained independently of
 parent HTTP trace sampling, while normal self-telemetry keeps its sampler choice.
 

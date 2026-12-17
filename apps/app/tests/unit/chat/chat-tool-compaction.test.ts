@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { convertToModelMessages } from "ai";
 
+import { prepareMessagesForModel } from "$lib/server/services/chat/compaction";
 import {
-  compactMessagesForModel,
   compactToolOutput,
   createToolOutputBudget,
 } from "$lib/server/services/chat/tools/compact";
@@ -40,76 +40,40 @@ describe("chat tool result compaction", () => {
     );
   });
 
-  it("sanitizes oversized tool results already stored in chat history", () => {
-    const messages = compactMessagesForModel([
-      {
-        id: "message-1",
-        role: "assistant",
-        metadata: { providerPayload: "x".repeat(20_000) },
-        parts: [
-          {
-            type: "dynamic-tool",
-            toolName: "search_logs",
-            toolCallId: "call-1",
-            state: "output-available",
-            input: {},
-            output: {
-              data: {
-                logs: [
+  it("replays signed approval responses exactly for tool execution", async () => {
+    const { messages } = prepareMessagesForModel(
+      [
+        {
+          id: "assistant-approval",
+          role: "assistant",
+          parts: [
+            {
+              type: "dynamic-tool",
+              toolName: "create_heartbeat_monitor",
+              toolCallId: "call-1",
+              state: "approval-responded",
+              input: {
+                intent: "Create five heartbeat monitors",
+                monitors: [
                   {
-                    id: "log-1",
-                    app_id: "internal-app",
-                    body: "x".repeat(10_000),
-                    resource_attributes: {
-                      secret: "y".repeat(10_000),
-                    },
+                    name: "Worker one",
+                    expectedEverySeconds: 300,
+                    graceSeconds: 60,
+                    destinationIds: [],
                   },
                 ],
               },
+              approval: {
+                id: "approval-1",
+                signature: "signed-input",
+                approved: true,
+              },
             },
-          },
-        ],
-      },
-    ]);
-    const serialized = JSON.stringify(messages);
-
-    expect(serialized).not.toContain("providerPayload");
-    expect(serialized).not.toContain("internal-app");
-    expect(serialized).not.toContain("resource_attributes");
-    expect(serialized.length).toBeLessThan(2_000);
-  });
-
-  it("preserves signed approval responses for tool execution", async () => {
-    const messages = compactMessagesForModel([
-      {
-        id: "assistant-approval",
-        role: "assistant",
-        parts: [
-          {
-            type: "dynamic-tool",
-            toolName: "create_heartbeat_monitor",
-            toolCallId: "call-1",
-            state: "approval-responded",
-            input: {
-              intent: "Create five heartbeat monitors",
-              monitors: [
-                {
-                  name: "Worker one",
-                  expectedEverySeconds: 300,
-                  graceSeconds: 60,
-                  destinationIds: [],
-                },
-              ],
-            },
-            approval: {
-              id: "approval-1",
-              signature: "signed-input",
-              approved: true,
-            },
-          },
-        ],
-      },
-    ]);
+          ],
+        },
+      ],
+      "openai.responses:gpt-5",
+    );
 
     expect(messages[0]?.parts[0]).toEqual(
       expect.objectContaining({
@@ -131,81 +95,6 @@ describe("chat tool result compaction", () => {
         }),
       ]),
     });
-  });
-
-  it("bounds history while preserving required OpenAI reasoning references", async () => {
-    const messages = compactMessagesForModel([
-      ...Array.from({ length: 45 }, (_, index) => ({
-        id: `message-${index}`,
-        role: "user" as const,
-        parts: [{ type: "text" as const, text: `question ${index}` }],
-      })),
-      {
-        id: "assistant-message",
-        role: "assistant",
-        parts: [
-          {
-            type: "reasoning",
-            text: "private reasoning that should not be replayed",
-            state: "done",
-            providerMetadata: {
-              openai: { itemId: "rs_reasoning" },
-            },
-          },
-          {
-            type: "text",
-            text: "x".repeat(20_000),
-            state: "done",
-            providerMetadata: {
-              openai: { itemId: "msg_response" },
-            },
-          },
-        ],
-      },
-    ]);
-    const serialized = JSON.stringify(messages);
-
-    expect(messages).toHaveLength(40);
-    expect(messages[0]?.id).toBe("message-6");
-    expect(serialized).not.toContain("private reasoning");
-    expect(messages.at(-1)?.parts[0]).toEqual({
-      type: "reasoning",
-      text: "",
-      state: "done",
-      providerMetadata: {
-        openai: { itemId: "rs_reasoning" },
-      },
-    });
-    expect(serialized).toContain("rs_reasoning");
-    expect(serialized).toContain("msg_response");
-    expect(serialized).not.toContain("question 5");
-    expect(serialized.length).toBeLessThan(16_000);
-    expect(await convertToModelMessages(messages)).toContainEqual({
-      role: "assistant",
-      content: expect.arrayContaining([
-        {
-          type: "reasoning",
-          text: "",
-          providerOptions: {
-            openai: { itemId: "rs_reasoning" },
-          },
-        },
-      ]),
-    });
-  });
-
-  it("keeps the replayed model context inside a fixed character budget", () => {
-    const messages = compactMessagesForModel(
-      Array.from({ length: 40 }, (_, index) => ({
-        id: `message-${index}`,
-        role: "user" as const,
-        parts: [{ type: "text" as const, text: "x".repeat(10_000) }],
-      })),
-    );
-
-    expect(messages.at(-1)?.id).toBe("message-39");
-    expect(messages.length).toBeLessThan(12);
-    expect(JSON.stringify(messages).length).toBeLessThanOrEqual(100_000);
   });
 
   it("caps cumulative output across a multi-tool turn", () => {

@@ -164,6 +164,13 @@ describe("ChatUsageService", () => {
       toolServices: {} as never,
       toolApprovalSecret: "metering-test",
       cdnBaseUrl: "https://cdn.example.com/",
+      contextPolicy: {
+        contextTokens: 272_000,
+        outputReserveTokens: 32_000,
+        compactAtRatio: 0.75,
+        leaseMs: 60_000,
+        maxRunMs: 900_000,
+      },
     });
     const response = await stream({
       id: chatId,

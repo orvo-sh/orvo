@@ -22,13 +22,31 @@ describe("server-authoritative chat messages", () => {
             state: "output-available",
             input: { intent: "Find checkout errors" },
             output: { data: { logs: [{ body: "secret evidence" }] } },
+            callProviderMetadata: { openai: { itemId: "fc_secret" } },
+            resultProviderMetadata: { openai: { itemId: "result_secret" } },
+          },
+          {
+            type: "reasoning",
+            text: "",
+            providerMetadata: {
+              openai: { reasoningEncryptedContent: "encrypted_secret" },
+            },
+          },
+          {
+            type: "custom",
+            kind: "openai.compaction",
+            providerMetadata: {
+              openai: { itemId: "cmp_1", encryptedContent: "window_secret" },
+            },
           },
         ],
       },
     ] as UIMessage[]);
 
     expect(messages[0]?.metadata).toBeUndefined();
-    expect(JSON.stringify(messages)).not.toContain("secret evidence");
+    expect(JSON.stringify(messages)).not.toMatch(
+      /secret evidence|fc_secret|result_secret|encrypted_secret|window_secret|"custom"/,
+    );
     expect(messages[0]?.parts[0]).toEqual(
       expect.objectContaining({
         input: { intent: "Find checkout errors" },

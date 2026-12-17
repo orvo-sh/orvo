@@ -12,7 +12,10 @@ import { AppSearchService } from "$lib/server/services/app-search";
 import { DashboardService } from "$lib/server/services/dashboard";
 import { DeploymentService } from "$lib/server/services/deployments";
 import { BillingService } from "$lib/server/services/billing";
-import { ChatService } from "$lib/server/services/chat";
+import {
+  ChatService,
+  createScoutContextPolicy,
+} from "$lib/server/services/chat";
 import { ChatUsageService } from "$lib/server/services/chat-usage";
 import { HeartbeatService } from "$lib/server/services/heartbeat";
 import { IncidentService } from "$lib/server/services/incident";
@@ -46,6 +49,15 @@ const createScoutModel = () =>
         env.OPENAI_MODEL || "gpt-6-luna",
       )
     : null;
+
+// Scout's per-request token budget. The default is a conservative baseline, not the limit
+// of any particular model; set the variables to match the deployed OPENAI_MODEL. Invalid
+// values fail startup rather than silently over-filling a smaller context.
+const createScoutPolicy = () =>
+  createScoutContextPolicy({
+    contextTokens: Number(env.OPENAI_CONTEXT_TOKENS || 128_000),
+    outputReserveTokens: Number(env.OPENAI_OUTPUT_RESERVE_TOKENS || 32_000),
+  });
 
 const createInfrastructure = () => {
   const db = getDb(env.POSTGRES_URL);
@@ -259,6 +271,7 @@ const createServerContainer = (logger: Logger) => {
     },
     env.ENCRYPTION_SECRET,
     env.CDN_BASE_URL,
+    createScoutPolicy(),
   );
   const slackIntegrationService = new SlackIntegrationService(
     db,
@@ -370,6 +383,7 @@ const createWorkerContainer = (logger: Logger) => {
     },
     env.ENCRYPTION_SECRET,
     env.CDN_BASE_URL,
+    createScoutPolicy(),
   );
   const slackIntegrationService = new SlackIntegrationService(
     db,

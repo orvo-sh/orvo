@@ -1,6 +1,3 @@
-import { isDashboardEditorTool } from "$lib/dashboards/editor-schema";
-import { isRuleEditorTool } from "$lib/alerts/editor-schema";
-import type { UIMessage } from "ai";
 import { getScoutSkill } from "../skills";
 
 const asRecord = (value: unknown) =>
@@ -579,83 +576,10 @@ const createToolOutputBudget = (limit = 120_000) => {
   };
 };
 
-const compactMessagesForModel = (messages: UIMessage[]) => {
-  const compacted = messages
-    .filter((message) => message.role !== "system")
-    .slice(-40)
-    .map((message) => {
-      const parts: UIMessage["parts"] = [];
-      for (const part of message.parts) {
-        if (part.type === "reasoning") {
-          if (typeof part.providerMetadata?.openai?.itemId === "string") {
-            parts.push({ ...part, text: "" });
-          }
-          continue;
-        }
-        if (part.type === "text") {
-          parts.push({
-            ...part,
-            text: String(truncate(part.text, 12_000)),
-          });
-          continue;
-        }
-        if (
-          "state" in part &&
-          (part.state === "approval-requested" ||
-            part.state === "approval-responded")
-        ) {
-          // Approval signatures cover the exact tool input, so keep the
-          // server-authoritative part intact until the tool is executed.
-          parts.push(part);
-          continue;
-        }
-        if (!("output" in part)) continue;
-        const toolName =
-          "toolName" in part && typeof part.toolName === "string"
-            ? part.toolName
-            : part.type.replace(/^tool-/, "");
-        if (isRuleEditorTool(toolName) || isDashboardEditorTool(toolName)) {
-          parts.push(part);
-          continue;
-        }
-        parts.push({
-          ...part,
-          ...(typeof part.input === "object" && part.input !== null
-            ? {
-                input: compactValue(part.input, {
-                  maxDepth: 3,
-                  maxEntries: 20,
-                }),
-              }
-            : {}),
-          output: compactToolOutput(toolName, part.output),
-        } as UIMessage["parts"][number]);
-      }
-      return { ...message, metadata: undefined, parts };
-    })
-    .filter((message) => message.parts.length) as UIMessage[];
-  const selected: UIMessage[] = [];
-  let contextCharacters = 0;
-
-  for (let index = compacted.length - 1; index >= 0; index -= 1) {
-    const message = compacted[index];
-    if (!message) continue;
-    const messageCharacters = JSON.stringify(message).length;
-    if (selected.length && contextCharacters + messageCharacters > 100_000) {
-      break;
-    }
-    selected.unshift(message);
-    contextCharacters += messageCharacters;
-  }
-
-  return selected;
-};
-
 export {
   compactHeartbeat,
   compactIncident,
   compactLog,
-  compactMessagesForModel,
   compactMetrics,
   compactServiceGraph,
   compactToolOutput,

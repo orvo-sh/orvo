@@ -14,29 +14,50 @@ const clientToolOutput = (output: unknown, isSuggestion = false) => {
     : { success: true };
 };
 
+const clientMetadata = (metadata: unknown) =>
+  metadata &&
+  typeof metadata === "object" &&
+  "finishReason" in metadata &&
+  typeof metadata.finishReason === "string"
+    ? { finishReason: metadata.finishReason }
+    : undefined;
+
+// Provider metadata carries replay state such as encrypted reasoning and native compaction
+// items. It stays in the database for model replay and never reaches the browser.
+const providerMetadataKeys = new Set([
+  "providerMetadata",
+  "callProviderMetadata",
+  "resultProviderMetadata",
+]);
+
+const withoutProviderMetadata = <T extends object>(value: T) =>
+  Object.fromEntries(
+    Object.entries(value).filter(([key]) => !providerMetadataKeys.has(key)),
+  ) as T;
+
 const sanitizeChatMessagesForClient = (messages: UIMessage[]) =>
   messages.map((message) => ({
     ...message,
-    metadata:
-      message.metadata &&
-      typeof message.metadata === "object" &&
-      "finishReason" in message.metadata &&
-      typeof message.metadata.finishReason === "string"
-        ? { finishReason: message.metadata.finishReason }
-        : undefined,
-    parts: message.parts.map((part) =>
-      "output" in part && "state" in part && part.state === "output-available"
-        ? {
-            ...part,
-            output: clientToolOutput(
-              part.output,
-              part.type === "tool-suggest_next_actions" ||
-                (part.type === "dynamic-tool" &&
-                  part.toolName === "suggest_next_actions"),
-            ),
-          }
-        : part,
-    ),
+    metadata: clientMetadata(message.metadata),
+    parts: message.parts
+      .filter((part) => part.type !== "custom")
+      .map((part) =>
+        withoutProviderMetadata(
+          "output" in part &&
+            "state" in part &&
+            part.state === "output-available"
+            ? {
+                ...part,
+                output: clientToolOutput(
+                  part.output,
+                  part.type === "tool-suggest_next_actions" ||
+                    (part.type === "dynamic-tool" &&
+                      part.toolName === "suggest_next_actions"),
+                ),
+              }
+            : part,
+        ),
+      ),
   }));
 
 const createClientChatStream = (stream: ReadableStream<UIMessageChunk>) => {
@@ -50,7 +71,13 @@ const createClientChatStream = (stream: ReadableStream<UIMessageChunk>) => {
           chunk.toolName === "suggest_next_actions"
         )
           suggestionCalls.add(chunk.toolCallId);
-        controller.enqueue(
+        if (
+          chunk.type === "custom" ||
+          (chunk.type === "message-metadata" &&
+            !clientMetadata(chunk.messageMetadata))
+        )
+          return;
+        const sanitized = withoutProviderMetadata(
           chunk.type === "tool-output-available"
             ? {
                 ...chunk,
@@ -60,6 +87,14 @@ const createClientChatStream = (stream: ReadableStream<UIMessageChunk>) => {
                 ),
               }
             : chunk,
+        );
+        controller.enqueue(
+          "messageMetadata" in sanitized
+            ? ({
+                ...sanitized,
+                messageMetadata: clientMetadata(sanitized.messageMetadata),
+              } as UIMessageChunk)
+            : sanitized,
         );
       },
     }),

@@ -10,6 +10,12 @@ vi.mock("ai", async (importOriginal) => ({
   ),
   createUIMessageStreamResponse: vi.fn(() => new Response()),
 }));
+vi.mock("$lib/server/services/chat/run-lease", () => ({
+  claimChatRun: vi.fn(async () => "chatrun_1"),
+  renewChatRun: vi.fn(async () => true),
+  releaseChatRun: vi.fn(async () => undefined),
+  assertChatRunOwner: vi.fn(async () => undefined),
+}));
 
 const createHarness = async () => {
   const info = vi.fn();
@@ -30,6 +36,8 @@ const createHarness = async () => {
         from: () => ({ where: () => ({ orderBy: async () => [] }) }),
       }),
       insert: () => ({ values: async () => undefined }),
+      // The first transaction writes the incoming message under the run lease; the
+      // second persists the answer.
       transaction: async () => persist(),
     } as never,
     logger: { child, info, error } as never,
@@ -41,6 +49,13 @@ const createHarness = async () => {
     toolServices: {} as never,
     toolApprovalSecret: "test-secret",
     cdnBaseUrl: "https://files.example.com/",
+    contextPolicy: {
+      contextTokens: 272_000,
+      outputReserveTokens: 32_000,
+      compactAtRatio: 0.75,
+      leaseMs: 60_000,
+      maxRunMs: 900_000,
+    },
   });
   vi.mocked(streamText).mockReturnValue({
     stream: new ReadableStream(),
@@ -92,7 +107,7 @@ describe("chat run logging", () => {
       isAborted: false,
       finishReason: "stop",
     } as never);
-    expect(persist).toHaveBeenCalledOnce();
+    expect(persist).toHaveBeenCalledTimes(2);
     expect(info).toHaveBeenCalledExactlyOnceWith(
       "streamChat: chat run ended",
       expect.objectContaining({

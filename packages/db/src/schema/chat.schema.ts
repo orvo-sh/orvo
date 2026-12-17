@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  check,
   index,
   integer,
   jsonb,
@@ -105,4 +106,62 @@ const chatMessage = pgTable(
   ]
 );
 
-export { chat, chatContext, chatContextKind, chatMessage, chatMessageRole };
+const chatCompactionStatus = pgEnum('chat_compaction_status', ['pending', 'completed', 'failed']);
+
+// A native provider checkpoint that replaces model input for chat_message rows at or before
+// covered_position. Original chat_message rows stay unchanged for the transcript and evidence.
+const chatCompaction = pgTable(
+  'chat_compaction',
+  {
+    id: text('id').primaryKey(),
+    chatId: text('chat_id')
+      .notNull()
+      .references(() => chat.id, { onDelete: 'cascade' }),
+    status: chatCompactionStatus('status').notNull().default('pending'),
+    coveredMessageId: text('covered_message_id').notNull(),
+    coveredPosition: integer('covered_position').notNull(),
+    format: text('format').notNull(),
+    provider: text('provider').notNull(),
+    modelId: text('model_id').notNull(),
+    // Canonical provider response messages (AI SDK ModelMessage[]), replayed intact.
+    messages: jsonb('messages').$type<Array<Record<string, unknown>>>(),
+    usage: jsonb('usage').$type<Record<string, unknown>>(),
+    error: text('error'),
+    createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    completedAt: timestamp('completed_at')
+  },
+  (table) => [
+    index('chat_compaction_chat_id_status_position_idx').on(
+      table.chatId,
+      table.status,
+      table.coveredPosition
+    ),
+    check(
+      'chat_compaction_completed_messages_check',
+      sql`${table.status} <> 'completed' OR ${table.messages} IS NOT NULL`
+    )
+  ]
+);
+
+// At most one Scout run may write a chat at a time. The owner renews expires_at while it
+// streams and must still hold run_id when it persists.
+const chatRunLease = pgTable('chat_run_lease', {
+  chatId: text('chat_id')
+    .primaryKey()
+    .references(() => chat.id, { onDelete: 'cascade' }),
+  runId: text('run_id').notNull(),
+  expiresAt: timestamp('expires_at').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull()
+});
+
+export {
+  chat,
+  chatCompaction,
+  chatCompactionStatus,
+  chatContext,
+  chatContextKind,
+  chatMessage,
+  chatMessageRole,
+  chatRunLease
+};

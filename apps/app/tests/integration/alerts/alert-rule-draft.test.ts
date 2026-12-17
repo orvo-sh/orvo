@@ -357,6 +357,13 @@ test("a streamed Scout turn resumes after browser actions and saves without repl
     toolServices: { alertRuleService: service } as never,
     toolApprovalSecret: "stream-test-secret",
     cdnBaseUrl: "https://cdn.example.com/",
+    contextPolicy: {
+      contextTokens: 272_000,
+      outputReserveTokens: 32_000,
+      compactAtRatio: 0.75,
+      leaseMs: 60_000,
+      maxRunMs: 900_000,
+    },
   });
   let incoming: {
     id: string;
