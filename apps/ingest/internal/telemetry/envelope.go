@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/models"
@@ -150,6 +151,19 @@ func Decode(b []byte) (Envelope, error) {
 
 // IDs are fixed before insertion, including on redelivery by another writer.
 func RecordID(receipt, signal string, index int) string {
-	h := sha256.Sum256([]byte(fmt.Sprintf("%s/%s/%d", receipt, signal, index)))
-	return signal + "_" + hex.EncodeToString(h[:16])
+	var inputBuf [128]byte
+	b := append(inputBuf[:0], receipt...)
+	b = append(b, '/')
+	b = append(b, signal...)
+	b = append(b, '/')
+	b = strconv.AppendInt(b, int64(index), 10)
+	h := sha256.Sum256(b)
+
+	var outBuf [48]byte
+	out := append(outBuf[:0], signal...)
+	out = append(out, '_')
+	start := len(out)
+	out = out[:start+32]
+	hex.Encode(out[start:], h[:16])
+	return string(out)
 }

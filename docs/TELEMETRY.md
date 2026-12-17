@@ -84,16 +84,28 @@ synchronous PostgreSQL behavior.
 Additional APIs share the same stream. Additional writers bind to the same
 durable pull consumer, `telemetry-writer-v1`; do not create a consumer per writer.
 Any replica can process any envelope. The initial API bounds concurrent admitted
-requests to two, the writer fetches one envelope at a time, and ClickHouse inserts
-use at most 1,000 records per chunk. Each envelope is at most 15 MiB and 10,000
-records. The local example caps the stream at 100,000 queued envelopes to bound broker
-index memory; production sizing belongs to infrastructure provisioning. This bounds work without an in-memory backlog.
+requests to two. Each writer runs up to `WRITER_CONCURRENCY` deliveries at once
+(default 3, at most 16, and below `POSTGRES_MAX_CONNS`; the writer refuses to start
+otherwise). A delivery slot fetches one envelope and, only while the stream reports
+a backlog, takes further queued envelopes up to `WRITER_BATCH_SIZE` (default 16,
+max 64) until the batch reaches 2 MiB, in one request bounded by the consumer's
+`max_batch`. It never waits for more work, so a quiet stream adds no latency. A
+consumer still provisioned with `max_batch: 1` works, but each slot then delivers
+one envelope at a time; reprovision it to enable batching. A batch shares one PostgreSQL transaction, but ClickHouse
+still receives one insert per 1,000-record receipt chunk, so an insert's dedup
+token never depends on which receipts shared its batch. A redelivered envelope is
+always delivered alone, so an envelope that keeps failing delays only itself.
+Each envelope is at most 15 MiB and 10,000 records. The local example caps the
+stream at 100,000 queued envelopes to bound broker index memory; production sizing
+belongs to infrastructure provisioning. This bounds work without an in-memory
+backlog.
 
 SIGTERM stops API admission and allows up to 30 seconds for active HTTP requests.
-Writer SIGTERM stops fetching and gives its current delivery up to 45 seconds,
-with progress ACKs extending the delivery lease. Give the writer at least 60
-seconds before SIGKILL. An unfinished delivery remains pending and another writer
-retries it. Deploying either process leaves NATS running. Health endpoints are
+Writer SIGTERM stops fetching and gives each slot's current delivery up to 45
+seconds; fetched envelopes that haven't started are NAKed for another writer.
+Every fetched envelope gets progress ACKs until it is acknowledged or NAKed.
+Give the writer at least 60 seconds before SIGKILL. An unfinished delivery remains
+pending and another writer retries it. Deploying either process leaves NATS running. Health endpoints are
 process liveness/readiness checks; they are not end-to-end write/read canaries.
 
 ## Self-observability
@@ -137,7 +149,9 @@ checks its own broker, PostgreSQL, and ClickHouse dependencies. The writer does
 not probe or require the ingest API; optional OTEL exports are diagnostics.
 
 `POSTGRES_MAX_CONNS` sets each Go process's pool limit (default 4). Configure it
-separately for APIs and writers. Budget total connections as API instances × API
+separately for APIs and writers. Each writer delivery holds a connection through
+its ClickHouse writes and readiness needs one more, so a writer's pool must be at
+least `WRITER_CONCURRENCY` + 1. Budget total connections as API instances × API
 pool size + writer instances × writer pool size + app pools + pg-boss pools +
 migrations, monitoring, and an administration reserve. Rolling deployments can
 briefly double service instances. PgBouncer can pool database connections when

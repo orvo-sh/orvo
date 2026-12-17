@@ -62,6 +62,13 @@ func New(ctx context.Context, url string) (*Client, error) {
 	if err != nil {
 		return nil, fmt.Errorf("clickhouse: parse dsn: %w", err)
 	}
+	// Room for a writer's maximum 16 concurrent deliveries plus readiness.
+	if options.MaxOpenConns == 0 {
+		options.MaxOpenConns = 20
+	}
+	if options.MaxIdleConns == 0 {
+		options.MaxIdleConns = 8
+	}
 
 	conn, err := ch.Open(options)
 	if err != nil {

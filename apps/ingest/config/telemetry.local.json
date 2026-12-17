@@ -19,7 +19,7 @@
     "ack_wait": 60000000000,
     "max_deliver": -1,
     "max_ack_pending": 64,
-    "max_batch": 1,
+    "max_batch": 16,
     "max_expires": 5000000000,
     "num_replicas": 0
   }

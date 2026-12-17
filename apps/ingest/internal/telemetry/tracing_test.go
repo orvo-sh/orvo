@@ -66,11 +66,12 @@ func TestConsumerSpanContinuesProducerTrace(t *testing.T) {
 	header = nats.Header{"TRACEPARENT": header["traceparent"]}
 
 	var deliveredIn trace.SpanContext
-	q := &Queue{}
-	q.process(context.Background(), slog.New(slog.NewTextHandler(io.Discard, nil)), deliverFunc(func(ctx context.Context, _ Envelope) error {
+	w := writerRun{q: &Queue{}, logger: slog.New(slog.NewTextHandler(io.Discard, nil)), progressEvery: time.Second}
+	w.deliver = deliverFunc(func(ctx context.Context, _ Envelope) error {
 		deliveredIn = trace.SpanContextFromContext(ctx)
 		return nil
-	}), testMessage(t, header))
+	})
+	w.run(context.Background(), []*nats.Msg{testMessage(t, header)})
 
 	var consumer sdktrace.ReadOnlySpan
 	for _, span := range recorder.Ended() {
@@ -107,11 +108,12 @@ func TestSelfTelemetryMarkerCrossesBroker(t *testing.T) {
 	}
 
 	marked := false
-	q := &Queue{}
-	q.process(context.Background(), slog.New(slog.NewTextHandler(io.Discard, nil)), deliverFunc(func(ctx context.Context, _ Envelope) error {
+	w := writerRun{q: &Queue{}, logger: slog.New(slog.NewTextHandler(io.Discard, nil)), progressEvery: time.Second}
+	w.deliver = deliverFunc(func(ctx context.Context, _ Envelope) error {
 		marked = appotel.IsSelfTelemetry(ctx)
 		return nil
-	}), testMessage(t, header))
+	})
+	w.run(context.Background(), []*nats.Msg{testMessage(t, header)})
 	if !marked {
 		t.Fatal("writer delivery context lost the self-telemetry marker")
 	}

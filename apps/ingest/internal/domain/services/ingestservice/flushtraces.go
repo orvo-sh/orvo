@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/models"
 	chdb "github.com/orvo-sh/orvo/apps/ingest/internal/infra/clickhouse/db"
 	"github.com/orvo-sh/orvo/apps/ingest/internal/telemetry"
@@ -11,10 +12,19 @@ import (
 )
 
 func (service *service) flushTraces(ctx context.Context, batch []models.TracesMessage) error {
-	rows := make([]chdb.InsertTracesRawParams, 0)
-
+	total := 0
 	for _, message := range batch {
-		receivedAt := chutil.NormalizeTime(message.ReceivedAt, time.Now().UTC())
+		total += len(message.Spans)
+	}
+	rows := make([]chdb.InsertTracesRawParams, 0, total)
+
+	// One insert group per message (receipt chunk) keeps each chunk's
+	// ClickHouse dedup token independent of the rest of the delivery.
+	groups := make([][]chdb.InsertTracesRawParams, 0, len(batch))
+	now := time.Now().UTC()
+	for _, message := range batch {
+		first := len(rows)
+		receivedAt := chutil.NormalizeTime(message.ReceivedAt, now)
 		for index, span := range message.Spans {
 			startTime := chutil.NormalizeTime(span.StartTime, receivedAt)
 			endTime := chutil.NormalizeTime(span.EndTime, startTime)
@@ -53,8 +63,12 @@ func (service *service) flushTraces(ctx context.Context, batch []models.TracesMe
 				DeploymentEnvironment: span.DeploymentEnvironment,
 			})
 		}
+		groups = append(groups, rows[first:len(rows):len(rows)])
 	}
 
+	if _, ok := ctx.Value(deliveryTxKey{}).(pgx.Tx); ok {
+		return service.clickhouse.InsertTracesRaw(ctx, groups...)
+	}
 	appIDs := make([]string, 0, len(rows))
 	for _, row := range rows {
 		appIDs = append(appIDs, row.AppID)
@@ -62,13 +76,17 @@ func (service *service) flushTraces(ctx context.Context, batch []models.TracesMe
 	return service.withWritableApps(ctx, writableAppsInput{
 		AppIDs: appIDs,
 		Write: func(allowed map[string]bool) error {
-			writable := rows[:0]
-			for _, row := range rows {
-				if allowed[row.AppID] {
-					writable = append(writable, row)
+			writable := make([][]chdb.InsertTracesRawParams, 0, len(groups))
+			for _, group := range groups {
+				kept := make([]chdb.InsertTracesRawParams, 0, len(group))
+				for _, row := range group {
+					if allowed[row.AppID] {
+						kept = append(kept, row)
+					}
 				}
+				writable = append(writable, kept)
 			}
-			return service.clickhouse.InsertTracesRaw(ctx, writable)
+			return service.clickhouse.InsertTracesRaw(ctx, writable...)
 		},
 	})
 }

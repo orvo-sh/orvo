@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"strconv"
 	"sync/atomic"
 	"time"
 
@@ -23,13 +24,53 @@ type WriterConfig struct {
 	PostgresMaxConns                                  int32
 	BuildSHA, OTELEndpoint, OTELIngestionKey          string
 	Queue                                             telemetry.QueueConfig
+	Writer                                            telemetry.WriterOptions
+}
+
+// Each delivery holds a PostgreSQL connection through its ClickHouse IO, so one
+// connection stays free for /ready. A pool too small for that fails startup
+// instead of reporting the writer unhealthy under load.
+func writerOptionsFromEnv(postgresMaxConns int32) telemetry.WriterOptions {
+	options := telemetry.DefaultWriterOptions()
+	limit := min(int(postgresMaxConns)-1, telemetry.MaxWriterConcurrency)
+	if limit < 1 {
+		panic("POSTGRES_MAX_CONNS must be at least 2 for the writer: one connection is reserved for readiness")
+	}
+	options.Concurrency = min(options.Concurrency, limit)
+	if raw := env.GetString("WRITER_CONCURRENCY", ""); raw != "" {
+		value, err := strconv.Atoi(raw)
+		if err != nil || value < 1 || value > limit {
+			panic(fmt.Sprintf("WRITER_CONCURRENCY must be between 1 and %d: at most %d and below POSTGRES_MAX_CONNS", limit, telemetry.MaxWriterConcurrency))
+		}
+		options.Concurrency = value
+	}
+	if raw := env.GetString("WRITER_BATCH_SIZE", ""); raw != "" {
+		value, err := strconv.Atoi(raw)
+		if err != nil || value < 1 || value > telemetry.MaxWriterBatchSize {
+			panic(fmt.Sprintf("WRITER_BATCH_SIZE must be between 1 and %d", telemetry.MaxWriterBatchSize))
+		}
+		options.BatchSize = value
+	}
+	return options
 }
 
 func queueConfigFromEnv() telemetry.QueueConfig {
 	return telemetry.QueueConfig{URL: env.MustString("NATS_URL"), User: env.GetString("NATS_USER", ""), Password: env.GetString("NATS_PASSWORD", "")}
 }
 func WriterConfigFromEnv() WriterConfig {
-	return WriterConfig{PostgresURL: env.MustString("POSTGRES_URL"), PostgresMaxConns: postgresMaxConnsFromEnv(), ClickHouseURL: env.MustString("CLICKHOUSE_URL"), Environment: env.GetString("ENVIRONMENT", "development"), HTTPAddr: env.GetString("WRITER_HTTP_ADDR", "0.0.0.0:4319"), BuildSHA: env.GetString("ORVO_BUILD_SHA", ""), OTELEndpoint: env.GetString("OTEL_ENDPOINT", ""), OTELIngestionKey: env.GetString("OTEL_INGESTION_KEY", ""), Queue: queueConfigFromEnv()}
+	maxConns := postgresMaxConnsFromEnv()
+	return WriterConfig{
+		PostgresURL:      env.MustString("POSTGRES_URL"),
+		PostgresMaxConns: maxConns,
+		ClickHouseURL:    env.MustString("CLICKHOUSE_URL"),
+		Environment:      env.GetString("ENVIRONMENT", "development"),
+		HTTPAddr:         env.GetString("WRITER_HTTP_ADDR", "0.0.0.0:4319"),
+		BuildSHA:         env.GetString("ORVO_BUILD_SHA", ""),
+		OTELEndpoint:     env.GetString("OTEL_ENDPOINT", ""),
+		OTELIngestionKey: env.GetString("OTEL_INGESTION_KEY", ""),
+		Queue:            queueConfigFromEnv(),
+		Writer:           writerOptionsFromEnv(maxConns),
+	}
 }
 
 func RunWriter(ctx context.Context, c WriterConfig) error {
@@ -93,7 +134,9 @@ func RunWriter(ctx context.Context, c WriterConfig) error {
 	serverErr := make(chan error, 1)
 	go func() { serverErr <- server.Serve(listener) }()
 	workerErr := make(chan error, 1)
-	go func() { workerErr <- q.RunWriter(workerCtx, l, ingestservice.NewWriter(pg, ch, l)) }()
+	go func() {
+		workerErr <- q.RunWriterWithOptions(workerCtx, l, ingestservice.NewWriter(pg, ch, l), c.Writer)
+	}()
 	l.Info("RunWriter: started")
 	var result error
 	workerFinished := false

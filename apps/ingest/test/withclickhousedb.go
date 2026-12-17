@@ -25,7 +25,30 @@ func WithClickhouseHTTPDB(t *testing.T, fn func(*chclient.Client, chdriver.Conn)
 	withClickhouseDB(t, true, fn)
 }
 
+// WithClickhouseHTTPDSN starts a migrated ClickHouse and passes its HTTP DSN,
+// for tests that start the writer runtime or put a proxy in front of it.
+func WithClickhouseHTTPDSN(t *testing.T, fn func(dsn string, raw chdriver.Conn)) {
+	t.Helper()
+	withClickhouseContainer(t, true, fn)
+}
+
 func withClickhouseDB(t *testing.T, useHTTP bool, fn func(*chclient.Client, chdriver.Conn)) {
+	t.Helper()
+	withClickhouseContainer(t, useHTTP, func(dsn string, rawConn chdriver.Conn) {
+		client, err := chclient.New(context.Background(), dsn)
+		if err != nil {
+			t.Fatalf("create clickhouse client: %v", err)
+		}
+		defer func() {
+			if err := client.Close(); err != nil {
+				t.Fatalf("close clickhouse client: %v", err)
+			}
+		}()
+		fn(client, rawConn)
+	})
+}
+
+func withClickhouseContainer(t *testing.T, useHTTP bool, fn func(string, chdriver.Conn)) {
 	t.Helper()
 
 	ctx := context.Background()
@@ -89,17 +112,7 @@ func withClickhouseDB(t *testing.T, useHTTP bool, fn func(*chclient.Client, chdr
 		}
 		dsn = fmt.Sprintf("http://default:password@%s/orvo_ingest_test", net.JoinHostPort(host, httpPort.Port()))
 	}
-	client, err := chclient.New(ctx, dsn)
-	if err != nil {
-		t.Fatalf("create clickhouse client: %v", err)
-	}
-	defer func() {
-		if err := client.Close(); err != nil {
-			t.Fatalf("close clickhouse client: %v", err)
-		}
-	}()
-
-	fn(client, rawConn)
+	fn(dsn, rawConn)
 }
 
 func applyClickhouseMigrations(t *testing.T, conn chdriver.Conn) {
