@@ -44,6 +44,7 @@ const child = {
     startTime: new Date(startTime.getTime() + 1),
   }),
   status_code: 2,
+  span_attributes: { "payment.provider": "stripe" },
 };
 // A slow failing span from another service: a service filter must exclude it from
 // the second trace's duration, span count and error count, not only from matching.
@@ -152,6 +153,32 @@ test("trace browsing preserves filters and pages through timestamp ties with no 
     { appId },
   );
   expect(empty).toMatchObject({
+    success: true,
+    data: { traces: [], nextCursor: null },
+  });
+});
+
+test("span attribute filters match traces by their spans' attributes", async () => {
+  const condition = {
+    attribute: "span.payment.provider",
+    operator: "eq" as const,
+    value: "stripe",
+  };
+  const matching = await traces.getTraces(
+    { time, conditions: [condition] },
+    { appId },
+  );
+  expect(matching).toMatchObject({
+    success: true,
+    data: { traces: [{ trace_id: first.trace_id }], nextCursor: null },
+  });
+  expect(matching.success && matching.data.traces).toHaveLength(1);
+
+  const other = await traces.getTraces(
+    { time, conditions: [{ ...condition, value: "adyen" }] },
+    { appId },
+  );
+  expect(other).toMatchObject({
     success: true,
     data: { traces: [], nextCursor: null },
   });

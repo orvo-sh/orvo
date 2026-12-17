@@ -429,7 +429,10 @@ const buildInnerConditionClause = (
   }
 
   if (definition.kind === "dynamic") {
-    const expression = `toString(${definition.mapColumn}[${quote(definition.mapKey)}])`;
+    // Qualified: the trace list selects an aggregate aliased `span_attributes`,
+    // which an unqualified name in WHERE would resolve to.
+    const column = `traces_raw.${definition.mapColumn}`;
+    const expression = `toString(${column}[${quote(definition.mapKey)}])`;
     const clause = buildStringOperatorClause(
       expression,
       condition.operator,
@@ -439,7 +442,7 @@ const buildInnerConditionClause = (
       return null;
     }
 
-    return `(mapContains(${definition.mapColumn}, ${quote(definition.mapKey)}) AND ${clause})`;
+    return `(mapContains(${column}, ${quote(definition.mapKey)}) AND ${clause})`;
   }
 
   if (!definition.column) {
