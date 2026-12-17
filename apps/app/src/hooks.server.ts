@@ -2,17 +2,22 @@ import { building, dev } from "$app/environment";
 import { env } from "$env/dynamic/private";
 import { createServerContainer } from "$lib/server/container";
 import { resolveRequestAppContext } from "$lib/server/request-context";
-import { ensureWorkersStarted } from "$lib/server/workers";
+import { ensureWorkersStarted, stopWorkers } from "$lib/server/workers";
 import {
   getThemeDocumentAttributes,
   resolveThemeMode,
   themeModeCookieName,
 } from "$lib/theme/theme";
+import { getDbClient } from "@repo/db";
 import { Logger } from "@repo/logger";
 import { genId } from "@repo/utils";
 import { redirect } from "@sveltejs/kit";
 import { svelteKitHandler } from "better-auth/svelte-kit";
-import { httpServerSpans, loggerProvider } from "./instrumentation.server";
+import {
+  httpServerSpans,
+  loggerProvider,
+  shutdownTelemetry,
+} from "./instrumentation.server";
 
 // Stored integration secrets and auth signatures depend on these, so refuse to start with a guessable value.
 for (const name of ["ENCRYPTION_SECRET", "BETTER_AUTH_SECRET"] as const) {
@@ -40,6 +45,30 @@ if (!building && env.STRIPE_SECRET_KEY && missingStripeConfig.length) {
 
 const baseLogger = new Logger("Orvo", { pretty: dev, loggerProvider });
 void ensureWorkersStarted(baseLogger);
+
+// adapter-node emits this on SIGTERM/SIGINT once in-flight requests have finished.
+// Workers, database pools and telemetry timers would otherwise keep the process alive
+// until the deploy force-kills it.
+const shutdownGlobal = globalThis as typeof globalThis & {
+  __orvoShutdownRegistered?: boolean;
+};
+if (!building && !shutdownGlobal.__orvoShutdownRegistered) {
+  shutdownGlobal.__orvoShutdownRegistered = true;
+  process.once("sveltekit:shutdown", async () => {
+    const shutdownLogger = baseLogger.child("Shutdown");
+    // Last resort if something below hangs; stays under the deploy stop timeout.
+    setTimeout(() => process.exit(1), 25_000).unref();
+    try {
+      await stopWorkers();
+      await getDbClient(env.POSTGRES_URL).end();
+      shutdownLogger.info("Shutdown: workers stopped, exiting");
+    } catch (error) {
+      shutdownLogger.error("Shutdown: clean shutdown failed", error as Error);
+    }
+    await shutdownTelemetry();
+    process.exit(0);
+  });
+}
 
 const unsafeMethods = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const oauthFormEndpoints = new Set([

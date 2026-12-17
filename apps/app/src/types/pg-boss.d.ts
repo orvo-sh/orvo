@@ -3,7 +3,7 @@ declare module "pg-boss" {
     constructor(options: { connectionString: string; migrate?: boolean });
     on(event: "error", handler: (error: Error) => void): void;
     start(): Promise<this>;
-    stop(options?: { graceful?: boolean }): Promise<void>;
+    stop(options?: { graceful?: boolean; timeout?: number }): Promise<void>;
     createQueue(name: string): Promise<void>;
     schedule(
       name: string,

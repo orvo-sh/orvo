@@ -28,6 +28,7 @@ const telemetryGlobal = globalThis as typeof globalThis & {
   __orvoHttpServerSpans?: ReturnType<typeof createHttpServerSpanProcessor>;
   __orvoTelemetryInitialized?: boolean;
   __orvoLoggerProvider?: LoggerProvider;
+  __orvoTelemetrySdk?: NodeSDK;
 };
 const httpServerSpans = (telemetryGlobal.__orvoHttpServerSpans ??=
   createHttpServerSpanProcessor());
@@ -83,6 +84,7 @@ if (orvoOtlpBaseUrl && orvoIngestKey && !telemetryGlobal.__orvoTelemetryInitiali
   });
 
   void sdk.start();
+  telemetryGlobal.__orvoTelemetrySdk = sdk;
 
   loggerProvider = new LoggerProvider({
     resource,
@@ -107,4 +109,12 @@ if (orvoOtlpBaseUrl && orvoIngestKey && !telemetryGlobal.__orvoTelemetryInitiali
   telemetryGlobal.__orvoTelemetryInitialized = true;
 }
 
-export { httpServerSpans, loggerProvider };
+// Flush spans and logs still waiting in their batch processors.
+const shutdownTelemetry = async () => {
+  await Promise.allSettled([
+    telemetryGlobal.__orvoTelemetrySdk?.shutdown(),
+    loggerProvider?.shutdown(),
+  ]);
+};
+
+export { httpServerSpans, loggerProvider, shutdownTelemetry };

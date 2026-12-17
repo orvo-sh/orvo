@@ -126,4 +126,10 @@ const enqueueSlackScoutRun = async (job: SlackScoutJob) => {
   });
 };
 
-export { enqueueSlackScoutRun, ensureWorkersStarted };
+// Let running jobs finish (up to 20s); pg-boss fails whatever is left so it retries
+// on the next instance.
+const stopWorkers = async () => {
+  await globalWorkers.__orvoBoss?.stop({ graceful: true, timeout: 20_000 });
+};
+
+export { enqueueSlackScoutRun, ensureWorkersStarted, stopWorkers };
