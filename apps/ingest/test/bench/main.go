@@ -92,21 +92,21 @@ type WriterProcessStats struct {
 }
 
 type ScenarioMetrics struct {
-	Mode                   string             `json:"mode"`
-	Envelopes              int                `json:"envelopes"`
-	Rows                   int                `json:"rows"`
-	ElapsedMs              float64            `json:"elapsedMs"`
-	EnvelopesPerSec        float64            `json:"envelopesPerSec"`
-	RowsPerSec             float64            `json:"rowsPerSec"`
-	AcceptedToQueryableMs  *LatencyStats      `json:"acceptedToQueryableMs"`
-	DeliverDurationMs      *LatencyStats      `json:"deliverDurationMs"`
-	PeakQueueLagMsgs       uint64             `json:"peakQueueLagMsgs"`
-	PeakAckPending         int                `json:"peakAckPending"`
-	DeliveryErrors         int64              `json:"deliveryErrors"`
-	Redeliveries           int64              `json:"redeliveries"`
-	ClickHouse             ClickHouseStats    `json:"clickhouse"`
-	Postgres               PostgresStats      `json:"postgres"`
-	Writer                 WriterProcessStats `json:"writer"`
+	Mode                  string             `json:"mode"`
+	Envelopes             int                `json:"envelopes"`
+	Rows                  int                `json:"rows"`
+	ElapsedMs             float64            `json:"elapsedMs"`
+	EnvelopesPerSec       float64            `json:"envelopesPerSec"`
+	RowsPerSec            float64            `json:"rowsPerSec"`
+	AcceptedToQueryableMs *LatencyStats      `json:"acceptedToQueryableMs"`
+	DeliverDurationMs     *LatencyStats      `json:"deliverDurationMs"`
+	PeakQueueLagMsgs      uint64             `json:"peakQueueLagMsgs"`
+	PeakAckPending        int                `json:"peakAckPending"`
+	DeliveryErrors        int64              `json:"deliveryErrors"`
+	Redeliveries          int64              `json:"redeliveries"`
+	ClickHouse            ClickHouseStats    `json:"clickhouse"`
+	Postgres              PostgresStats      `json:"postgres"`
+	Writer                WriterProcessStats `json:"writer"`
 }
 
 type TableState struct {
@@ -129,11 +129,11 @@ type AppFirstSeenState struct {
 }
 
 type ReceiptSummary struct {
-	Total               int64            `json:"total"`
-	Delivered           int64            `json:"delivered"`
-	Pending             int64            `json:"pending"`
-	TotalAcceptedBytes  int64            `json:"totalAcceptedBytes"`
-	BySignalAndState    map[string]int64 `json:"bySignalAndState"`
+	Total              int64            `json:"total"`
+	Delivered          int64            `json:"delivered"`
+	Pending            int64            `json:"pending"`
+	TotalAcceptedBytes int64            `json:"totalAcceptedBytes"`
+	BySignalAndState   map[string]int64 `json:"bySignalAndState"`
 }
 
 type ScenarioState struct {
@@ -507,15 +507,15 @@ func warmupPipeline(ctx context.Context, adminPG *pgxpool.Pool, writerPG *pgclie
 }
 
 type instrumentedDeliverer struct {
-	inner             ingestservice.DeliveryService
-	mu                sync.Mutex
-	publishedAt       map[string]time.Time
-	deliveredAt       map[string]time.Time
-	deliverDurations  []float64
-	seenCounts        map[string]int
-	deliveryErrors    atomic.Int64
-	redeliveries      atomic.Int64
-	onDelivered       func()
+	inner            ingestservice.DeliveryService
+	mu               sync.Mutex
+	publishedAt      map[string]time.Time
+	deliveredAt      map[string]time.Time
+	deliverDurations []float64
+	seenCounts       map[string]int
+	deliveryErrors   atomic.Int64
+	redeliveries     atomic.Int64
+	onDelivered      func()
 }
 
 func newInstrumentedDeliverer(inner ingestservice.DeliveryService) *instrumentedDeliverer {
