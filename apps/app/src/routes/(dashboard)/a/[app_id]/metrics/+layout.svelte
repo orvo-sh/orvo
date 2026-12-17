@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto, invalidateAll } from "$app/navigation";
   import { navigating, page } from "$app/state";
+  import { startAutoRefresh } from "$lib/browser/auto-refresh";
   import { cn } from "@repo/components";
   import { Input } from "@repo/components/ui/input";
   import { IconSearch } from "@tabler/icons-svelte";
@@ -84,20 +85,24 @@
       };
     }
 
-    const id = setInterval(() => {
-      if (time.kind === "range") {
-        time = {
-          kind: "range",
-          start: time.start,
-          end: new Date().toISOString(),
-        };
-        return;
-      }
+    // Live ticks pause while the tab is hidden, refresh as soon as it is
+    // visible again, and never overlap a slow previous refresh.
+    return startAutoRefresh({
+      intervalMs: 2000,
+      refreshOnFocus: false,
+      refresh: async () => {
+        if (time.kind === "range") {
+          time = {
+            kind: "range",
+            start: time.start,
+            end: new Date().toISOString(),
+          };
+          return;
+        }
 
-      void invalidateAll();
-    }, 2000);
-
-    return () => clearInterval(id);
+        await invalidateAll();
+      },
+    });
   });
 
   $effect(() => {
