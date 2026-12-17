@@ -69,7 +69,9 @@ format and response shape are unchanged.
   - `ORDER BY total DESC` ties in the service summary
   - bench-window `quantile(0.95)` values above the 8,192-sample reservoir; these are kept
     in `<label>.sampled.json` and reported below
-    Fixture p95 values are below the reservoir size and are compared exactly.
+    Fixture p95 values are below the reservoir size and are compared exactly. The runs
+    below masked every bench chart p95; the suite now masks only a p95 whose own `total`
+    exceeds 8,192 (see "Sampled p95" below).
 
 ## Results: ClickHouse 26.10.4.207 (latest)
 
@@ -160,7 +162,13 @@ result depends on how rows are split across threads, which is not deterministic:
 - 1h and 24h sampled values were identical between `before` and `after`.
 
 The algorithm, precision and expression are unchanged. Every window at or below 8,192
-spans, including all fixtures and the new integration test, is compared exactly.
+spans, including all fixtures and the new integration test, is compared exactly. Rebuilding
+the masked values from `before`/`after` (and `before-253`/`after-253`) `sampled.json` shows
+62 of the 203 masked bench p95 values per run come from populations of at most 8,192 spans
+(60 of the 1h buckets, one 7d bucket, one service); all 62 are identical before and after on
+both images. The suite now compares those exactly and masks only p95 values whose own
+`total` is above 8,192, so runs recorded before this change are not comparable for those
+nodes.
 
 ## Trace chart rollup (`trace_metrics_1m`) and aggregate projections: not eligible
 
@@ -216,15 +224,24 @@ bucket grouping set, for a ~19 ms query, so it was left unchanged.
 - **Regression:** a selective full-text `search` (24h, `route-17`) went 35→42 ms median on 26.10, because the text predicate runs in both passes. On 25.3 it
   went 42→32 ms. An explicit `PREWHERE trace_id IN (…)` variant made every other list
   scenario slower (24h start desc 63→100 ms), so it was rejected.
+- **Search fallback rejected.** Integration runs `int-search-old` (original list query) and
+  `int-search-new` (26.10, `--only search`, 77/77 outputs identical) measured the selective
+  search at 29.7→40.6 ms and a new broad search (`SELECT`, matches about half the child
+  spans) at 115.4→65.3 ms (CPU 688→296 ms, peak memory 186→52 MB). Sending searches down
+  the original path would save about 11 ms on selective searches and cost about 50 ms on
+  broad ones. Selectivity is not known before the query runs, so searches keep the two-pass
+  query.
 - The list query is one SQL statement, but its two reads of `traces_raw` can see different
   part sets if an insert lands between them. A span arriving in that gap can be counted in
   a page trace's aggregate after the ranking pass. Cursor pagination over live data
   already has this class of race between pages.
 - **Pre-existing, unchanged behaviour** (kept identical, recorded in the fixtures):
-  - `span.*` attribute conditions in `getTraces` fail with "aggregate function in WHERE".
-    The unqualified `span_attributes` resolves to the `argMin(…) AS span_attributes`
-    alias, on both 25.3 and 26.10. Fix separately by qualifying it as
-    `traces_raw.span_attributes`.
+  - `span.*` attribute conditions in `getTraces` failed with "aggregate function in WHERE".
+    The unqualified `span_attributes` resolved to the `argMin(…) AS span_attributes`
+    alias, on both 25.3 and 26.10. Fixed during integration by qualifying the map column
+    as `traces_raw.<column>`, with an integration test that fails on the old code. The
+    fixture `fx list condition span attr` now returns its trace instead of the error, so it
+    differs from the `before`/`after` runs above by design.
   - Spans exactly at the window start count in both the current and the previous-window
     chart summaries.
   - `groupUniqArray` service order is unspecified, and the trace table shows
