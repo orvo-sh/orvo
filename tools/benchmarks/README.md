@@ -98,6 +98,7 @@ pnpm bench:compare metric-history before-rerun v7-final-nocache --fixtures befor
 - [Metric history report](reports/metric-history.md)
 - [Metric view lookups report](reports/metric-view-lookups.md)
 - [Traces list and charts report](reports/traces.md)
+- [Telemetry writer delivery report](reports/ingest-delivery.md)
 
 ## Directory layout
 
