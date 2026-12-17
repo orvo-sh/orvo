@@ -125,14 +125,16 @@ serialized through one lock. Raw runs stay in the gitignored `tools/benchmarks/r
   - Peak memory per query rises slightly (one query holds every level); total memory per
     request falls.
 - **Exactness, with a strict bit-exact comparator** (relative-difference stats only diagnose
-  a mismatch and never pass one):
+  a mismatch and never pass one; no broad epsilon is added):
   - Fixtures: 38/38 bit-exact on 26.10 and 25.3.
-  - Full run: 49/52 bit-exact. The 3 counter-rate panels differ only in Float64 sums of the
-    same per-stream rates added in a different order: at most 2.8e-16 relative, with 0
-    structural differences.
+  - Full run (`gs-full` vs `before`): 49/52 bit-exact. The 3 counter-rate panels differ only
+    in Float64 sums of the same per-stream rates added in a different order: at most 2.8e-16
+    relative, with 0 structural differences, 0 missing, and 0 extra. Because the comparator is
+    strictly bit-exact, `gs-full` vs `before` reports `ok=false` / exit 1 on those 3 panels.
   - The original never fixed that summation order, and its own bits already differ between
     25.3 and 26.10.
-  - The integration fixtures run (`int-fx` vs the worker's `before`) is 38/38 identical.
+  - Profile-matched integration fixtures verification (`int-fx-verify` vs `before-fx-main`):
+    38/38 bit-exact, `ok=true`, exit 0 (`0` mismatched, `0` missing, `0` extra).
 - **Integration review:**
   - Bucket, series, coverage, `groups` and units match the original definitions at levels
     0, 2 and 3.
@@ -220,19 +222,48 @@ serialized through one lock. Raw runs stay in the gitignored `tools/benchmarks/r
 
 ## Integration checks (final tree)
 
-| Check                                                           | Result                                                         |
-| --------------------------------------------------------------- | -------------------------------------------------------------- |
-| `pnpm --filter app test:unit`                                   | 39 files, 187 tests passed                                     |
-| `pnpm --filter app test:integration`                            | 24 files, 109 tests passed                                     |
-| `go test -race -count=1 ./...` (`apps/ingest`)                  | 9 packages passed (`test/ingest` 156 s); `go vet` clean        |
-| ESLint on changed app files; benchmarks `tsc`, ESLint, Prettier | Clean                                                          |
-| `svelte-check`                                                  | 27 env-typing errors, all in 5 files this branch doesn't touch |
-| `traces --profile fixtures` vs `int-search-new`                 | 53/53 fixtures identical                                       |
-| `dashboard-panels --profile fixtures` vs worker `before`        | 38/38 bit-exact                                                |
-| `ingest-delivery --profile smoke`, `main` writer vs this branch | 7/7 exact end state, 0 deadlocks                               |
+| Check                                                                                               | Result                                                                                           |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `pnpm --filter app test:unit`                                                                       | 39 files, 187 tests passed (exit 0)                                                              |
+| `pnpm --filter app test:integration`                                                                | 24 files, 109 tests passed (exit 0)                                                              |
+| `go test -race -count=1 ./...` (`apps/ingest`)                                                      | 9 packages passed (`test/ingest` 156 s); `go vet` clean (exit 0)                                 |
+| ESLint on changed app files; benchmarks `tsc`, ESLint, Prettier                                     | Clean (exit 0)                                                                                   |
+| `pnpm --filter app check` (with gitignored `apps/app/.env` copied from `apps/app/.env.example`)     | 0 errors, 0 warnings (exit 0)                                                                    |
+| `pnpm bench:run traces --profile fixtures --label int-fx-verify --compare before-fx-spanfix`        | 53/53 fixtures identical, `ok=true`, 0 mismatched/missing/extra (exit 0); `bench:compare` exit 0 |
+| `pnpm bench:run dashboard-panels --profile fixtures --label int-fx-verify --compare before-fx-main` | 38/38 fixtures bit-exact, `ok=true`, 0 mismatched/missing/extra (exit 0); `bench:compare` exit 0 |
+| `pnpm bench:compare ingest-delivery int-smoke-before int-smoke-after`                               | 7/7 exact end state, 0 deadlocks, 1.04–3.41× envelopes/s (exit 0)                                |
 
-The fixtures runs report `ok=false` only because a fixtures-only run has none of the
-baseline's perf scenarios (`missing`); none of them have mismatches.
+### Baseline provenance and known non-zero strict checks
+
+- **Env-complete `svelte-check`:** copying the tracked safe placeholder file
+  `apps/app/.env.example` to gitignored `apps/app/.env` in the integration checkout lets
+  `svelte-kit sync` type `$env/dynamic/private` keys cleanly (`0 errors, 0 warnings`). Without
+  `apps/app/.env`, `svelte-check` reports 27 pre-existing `string | undefined` env-typing errors
+  across 5 files untouched by this branch (`container.ts`, `workers/index.ts`, `hooks.server.ts`,
+  `routes/api/mcp/+server.ts`, `routes/oauth/authorize/+page.server.ts`).
+- **`dashboard-panels` `before-fx-main` baseline:** recorded on ClickHouse 26.10.4.207 with
+  `--profile fixtures` in a disposable scratch clone of this branch with
+  `apps/app/src/lib/server/services/dashboard/methods/get-panel-data.ts` checked out at `main`
+  (`b45e8e6`). Cross-checked 38/38 byte-identical to the 38 fixture entries in the worker's
+  preserved `before.outputs.json` (`4a835e6`, whose `get-panel-data.ts` is identical to `b45e8e6`).
+- **`traces` `before-fx-spanfix` and `before-fx-main` baselines:** both recorded on ClickHouse
+  26.10.4.207 with `--profile fixtures` in the same disposable scratch clone:
+  - `before-fx-main` checked out `get-traces.ts`, `get-trace-metrics.ts`, and `shared.ts` at
+    `main` (`b45e8e6`); cross-checked 53/53 byte-identical to the 53 fixture entries in the
+    worker's preserved `before.outputs.json` (`d986375`). Strict comparison
+    `pnpm bench:compare traces before-fx-main int-fx-verify` exits 1 as expected with
+    `mismatched=1` (`fx list condition span attr`), `missing=0`, `extra=0`: 52/53 fixtures are
+    bit-identical, and `fx list condition span attr` intentionally changed from an
+    `ILLEGAL_AGGREGATION` error (`success: false`) to returning the matching trace (`success: true`)
+    under bugfix commit `56f65dc`.
+  - `before-fx-spanfix` kept `get-traces.ts` and `get-trace-metrics.ts` at `main` (`b45e8e6`)
+    with only bugfix `56f65dc` (`shared.ts`) applied, isolating the two performance rewrites.
+    Both `bench:run --compare before-fx-spanfix` and `bench:compare traces before-fx-spanfix int-fx-verify`
+    exit 0 (`53/53` identical, `0` mismatched/missing/extra).
+- **`dashboard-panels` full profile (`gs-full` vs `before`):** preserved worker runs match on
+  49/52 scenarios bit-for-bit and differ on 3 counter-rate panels by ≤2.8e-16 relative (~1 ULP)
+  with 0 structural/missing/extra diffs. Because no broad epsilon is added, strict full-profile
+  compare exits 1 on those 3 counter-rate panels.
 
 ## Commits (`main..perf/integration-gzyw60if`)
 
@@ -248,12 +279,15 @@ repository owner's commit rules. Hashes are listed by `git log --oneline main..H
 ## Remaining risks
 
 - Selective trace text search is about 11 ms slower on 26.10, measured and accepted.
-- Counter-rate dashboard values can change by about 1 ULP, because summation order is not
-  fixed (it already wasn't).
+- Counter-rate dashboard values can change by about 1 ULP (≤2.8e-16 relative on 3/52 full-run
+  panels), because summation order is not fixed (it already wasn't). Strict bit-exact full-run
+  comparison exits 1 on those 3 panels by design; no broad epsilon was added.
 - Trace bench runs recorded before the p95 mask change aren't comparable for p95 values in
   buckets of 8,192 spans or fewer. Record new baselines before comparing.
-- The `fx list condition span attr` bench fixture now returns its trace instead of the error,
-  so it differs from older baselines by design.
+- The `fx list condition span attr` bench fixture now returns its trace instead of the old
+  `ILLEGAL_AGGREGATION` error (`56f65dc`), so strict compare against unmodified `main`
+  (`before-fx-main`) exits 1 on that single fixture by design (52/53 identical, 0 missing/extra),
+  while strict compare against `main` + `56f65dc` (`before-fx-spanfix`) exits 0 (53/53 identical).
 - The ingest batching gain needs the consumer reprovisioned. A brief deadlock window exists
   while old and new writers overlap during a rolling deploy.
 - The metrics page still reruns its parent layout loads on every live tick.
