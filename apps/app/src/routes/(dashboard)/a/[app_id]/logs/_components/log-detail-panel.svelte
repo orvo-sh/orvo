@@ -1,92 +1,10 @@
 <script lang="ts">
   import { page } from "$app/state";
   import DetailCard, {
+    toDetailFieldValue,
     type DetailFieldValue,
   } from "../../_components/detail-card.svelte";
   import type { LogRecord } from "../types";
-  import { formatLogBodyForDisplay } from "./log-attribute-display";
-
-  const parseJsonValue = (value: string) => {
-    const trimmed = value.trim();
-    if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) {
-      return null;
-    }
-
-    try {
-      return JSON.parse(trimmed);
-    } catch {
-      return null;
-    }
-  };
-
-  const toJsonPreview = (value: unknown) => {
-    const preview = JSON.stringify(value).replace(/\s+/g, " ");
-    return preview.length <= 96 ? preview : `${preview.slice(0, 95)}…`;
-  };
-
-  const formatJsonTokens = (value: unknown) => {
-    const formatted = JSON.stringify(value, null, 2);
-    const tokens: Array<{ text: string; className: string }> = [];
-    const pattern =
-      /("(?:\\.|[^"\\])*"(?=\s*:))|("(?:\\.|[^"\\])*")|\b(true|false)\b|\bnull\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
-    let lastIndex = 0;
-
-    for (const match of formatted.matchAll(pattern)) {
-      const token = match[0];
-      const index = match.index ?? 0;
-
-      if (index > lastIndex) {
-        tokens.push({
-          text: formatted.slice(lastIndex, index),
-          className: "text-foreground",
-        });
-      }
-
-      tokens.push({
-        text: token,
-        className: match[1]
-          ? "text-sky-600"
-          : match[2]
-            ? "text-emerald-600"
-            : token === "null"
-              ? "text-rose-600"
-              : token === "true" || token === "false"
-                ? "text-violet-600"
-                : "text-amber-600",
-      });
-
-      lastIndex = index + token.length;
-    }
-
-    if (lastIndex < formatted.length) {
-      tokens.push({
-        text: formatted.slice(lastIndex),
-        className: "text-foreground",
-      });
-    }
-
-    return tokens;
-  };
-
-  type DetailField = {
-    label: string;
-    value: DetailFieldValue;
-  };
-
-  const toDetailFieldValue = (value: unknown): DetailFieldValue => {
-    if (typeof value === "number") {
-      return { type: "number", value };
-    }
-
-    if (typeof value === "string") {
-      const json = parseJsonValue(value);
-      return json === null
-        ? { type: "text", value }
-        : { type: "object", value: json };
-    }
-
-    return { type: "object", value };
-  };
 
   let {
     log,
@@ -98,11 +16,6 @@
     onClose: () => void;
   } = $props();
 
-  $effect(() => {
-    console.log(log);
-  });
-
-  const formattedBody = $derived(formatLogBodyForDisplay(log.body));
   const traceHref = $derived(
     log.trace_id
       ? `/a/${page.params.app_id}/traces/${encodeURIComponent(log.trace_id)}`
@@ -191,10 +104,7 @@
     variant="multiple"
     value={Object.entries(log.log_attributes).map(([k, v]) => ({
       label: k,
-      value: {
-        type: "text",
-        value: v,
-      },
+      value: toDetailFieldValue(v),
     }))}
   />
 
@@ -203,10 +113,7 @@
     variant="multiple"
     value={Object.entries(log.resource_attributes).map(([k, v]) => ({
       label: k,
-      value: {
-        type: "text",
-        value: v,
-      },
+      value: toDetailFieldValue(v),
     }))}
   />
 

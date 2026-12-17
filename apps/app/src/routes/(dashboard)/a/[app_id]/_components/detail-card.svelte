@@ -1,12 +1,8 @@
 <script context="module" lang="ts">
-  type DetailFieldValue =
-    | { type: "text"; value: string }
-    | { type: "number"; value: number }
-    | { type: "object"; value: unknown }
-    | { type: "link"; href: string; label: string }
-    | { type: "date"; value: Date };
-
-  export type { DetailFieldValue };
+  export {
+    toDetailFieldValue,
+    type DetailFieldValue,
+  } from "./detail-field-value";
 </script>
 
 <script lang="ts">
@@ -19,12 +15,9 @@
     IconCopy,
     IconExternalLink,
   } from "@tabler/icons-svelte";
+  import type { DetailFieldValue } from "./detail-field-value";
 
-  let {
-    title,
-    variant,
-    value,
-  }: {
+  type Props = {
     title: string;
   } & (
     | { variant: "single"; value: DetailFieldValue }
@@ -35,7 +28,10 @@
           value: DetailFieldValue;
         }[];
       }
-  ) = $props();
+    | { variant: "json"; value: unknown }
+  );
+
+  let props: Props = $props();
 
   const toJsonPreview = (value: unknown) => {
     const preview = JSON.stringify(value).replace(/\s+/g, " ");
@@ -87,59 +83,80 @@
   };
 </script>
 
-<div class="flex min-w-0 flex-col">
-  <div
-    class="flex min-h-10 flex-1 translate-y-2 items-center justify-between rounded-t-xl border border-foreground/10 bg-secondary pr-2 pb-2 pl-3.5 text-sm text-secondary-foreground inset-shadow-[0px_1px_--theme(--color-white)]"
-  >
-    {title}
-    {#if variant == "single" && !Array.isArray(value)}
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        onclick={() => {
-          navigator.clipboard
-            .writeText(
-              (() => {
-                if (value.type === "object") {
-                  return JSON.stringify(value.value, null, 2);
-                } else if (value.type === "link") {
-                  return value.href;
-                } else if (value.type === "date") {
-                  return value.value.toISOString();
-                } else {
-                  return String(value.value);
-                }
-              })(),
-            )
-            .then(() => toast.success("Message copied to clipboard."))
-            .catch(() => toast.error("Failed to copy to clipboard."));
-        }}
+{#if props.variant !== "multiple" || props.value.length > 0}
+  <section class="flex min-w-0 flex-col">
+    <div class="flex translate-y-2 items-center justify-between pb-2">
+      <div
+        class="flex min-h-7 flex-1 items-center justify-between px-2 py-0.75"
       >
-        <IconCopy class="size-3.5" />
-      </Button>
-    {/if}
-  </div>
-  <Card.Root class="z-10 w-full min-w-0 p-0">
-    <div class="divide-y">
-      {#if variant == "single" && !Array.isArray(value)}
-        <div class="px-4 py-2.5">
-          {@render renderValue(value)}
-        </div>
-      {:else if variant == "multiple" && Array.isArray(value)}
-        {#each value as v}
-          <div class="flex min-w-0 items-start gap-3 px-4 py-2.5">
-            <span
-              title={v.label}
-              class="w-24 shrink-0 truncate text-sm text-muted-foreground"
-              >{v.label}</span
-            >
-            {@render renderValue(v.value)}
-          </div>
-        {/each}
-      {/if}
+        <h2
+          class="text-sm font-normal tracking-tight text-secondary-foreground"
+        >
+          {props.title}
+        </h2>
+        {#if props.variant === "single"}
+          {@const value = props.value}
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={`Copy ${props.title.toLowerCase()}`}
+            onclick={() => {
+              navigator.clipboard
+                .writeText(
+                  (() => {
+                    if (value.type === "object") {
+                      return JSON.stringify(value.value, null, 2);
+                    } else if (value.type === "link") {
+                      return value.href;
+                    } else if (value.type === "date") {
+                      return value.value.toISOString();
+                    } else {
+                      return String(value.value);
+                    }
+                  })(),
+                )
+                .then(() =>
+                  toast.success(`${props.title} copied to clipboard.`),
+                )
+                .catch(() => toast.error("Failed to copy to clipboard."));
+            }}
+          >
+            <IconCopy class="size-3.5 text-secondary-foreground opacity-75" />
+          </Button>
+        {/if}
+      </div>
     </div>
-  </Card.Root>
-</div>
+    <Card.Root class="relative w-full min-w-0 gap-0 p-0 shadow-xs">
+      {#if props.variant === "single"}
+        <div class="px-4 py-2.5 text-sm">
+          {@render renderValue(props.value)}
+        </div>
+      {:else if props.variant === "multiple"}
+        <div class="divide-y">
+          {#each props.value as v (v.label)}
+            <div class="flex min-w-0 items-start gap-3 px-4 py-2.5">
+              <span
+                title={v.label}
+                class="w-24 shrink-0 truncate text-sm text-muted-foreground"
+                >{v.label}</span
+              >
+              <div class="min-w-0 flex-1 text-sm">
+                {@render renderValue(v.value)}
+              </div>
+            </div>
+          {/each}
+        </div>
+      {:else}
+        <div class="max-h-96 overflow-auto p-3">
+          <pre
+            class="rounded-md bg-muted/50 p-3 font-mono text-xs leading-5 break-words whitespace-pre-wrap">{#each formatJsonTokens(props.value) as token, i (i)}<span
+                class={token.className}>{token.text}</span
+              >{/each}</pre>
+        </div>
+      {/if}
+    </Card.Root>
+  </section>
+{/if}
 
 {#snippet renderValue(value: DetailFieldValue)}
   <div class="font-mono tabular-nums">
@@ -175,7 +192,7 @@
         >
           <div class="max-h-96 overflow-auto p-3">
             <pre
-              class="rounded-md bg-muted/50 p-3 font-mono text-xs leading-5 break-words whitespace-pre-wrap">{#each jsonTokens as token}<span
+              class="rounded-md bg-muted/50 p-3 font-mono text-xs leading-5 break-words whitespace-pre-wrap">{#each jsonTokens as token, i (i)}<span
                   class={token.className}>{token.text}</span
                 >{/each}</pre>
           </div>
