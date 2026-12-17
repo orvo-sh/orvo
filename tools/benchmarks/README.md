@@ -43,19 +43,23 @@ pnpm bench:run metric-history --profile fixtures --label verify-253 \
 pnpm bench:run ingest-delivery --label before --ingest-ref HEAD
 pnpm bench:run ingest-delivery --label candidate --compare before
 
+# Dashboard panels: strict bit-exact check of all 52 responses against a saved baseline
+pnpm bench:run dashboard-panels --profile full --label candidate --compare before
+
 # Compare two saved runs strictly and generate a Markdown summary
 pnpm bench:compare metric-history before-rerun v7-final-nocache --fixtures before-fx
 ```
 
 ## Suites
 
-| Suite                 | Purpose                                                                                              | Profiles                                               |
-| --------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `metric-history`      | Cumulative counter & histogram history queries (751 exact cases + 12 perf scenarios + concurrency 8) | `full` (default), `smoke`, `fixtures`, `check`, `perf` |
-| `metric-definitions`  | Definition lookup SQL variants across 12M retained rows (7 cases × 2 variants)                       | `full` (default), `smoke`                              |
-| `metric-view-lookups` | `MetricsService.getMetricsExplorer` lookup counts and latency (26 fixture + 2-day bench scenarios)   | `full` (default), `smoke`                              |
-| `traces`              | `TracesService` list pages (sorts, filters, deep cursors) and charts (77 exact + 24 perf scenarios)  | `full` (default), `smoke`, `fixtures`                  |
-| `ingest-delivery`     | Go telemetry-writer throughput, accepted-to-queryable delay, and exact PG/CH/NATS end state          | `full` (default), `smoke`                              |
+| Suite                 | Purpose                                                                                                     | Profiles                                               |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `metric-history`      | Cumulative counter & histogram history queries (751 exact cases + 12 perf scenarios + concurrency 8)        | `full` (default), `smoke`, `fixtures`, `check`, `perf` |
+| `metric-definitions`  | Definition lookup SQL variants across 12M retained rows (7 cases × 2 variants)                              | `full` (default), `smoke`                              |
+| `metric-view-lookups` | `MetricsService.getMetricsExplorer` lookup counts and latency (26 fixture + 2-day bench scenarios)          | `full` (default), `smoke`                              |
+| `traces`              | `TracesService` list pages (sorts, filters, deep cursors) and charts (77 exact + 24 perf scenarios)         | `full` (default), `smoke`, `fixtures`                  |
+| `ingest-delivery`     | Go telemetry-writer throughput, accepted-to-queryable delay, and exact PG/CH/NATS end state                 | `full` (default), `smoke`                              |
+| `dashboard-panels`    | Dashboard `getPanelData` across traces/logs/metrics (38 exact fixtures + 14 perf scenarios + concurrency 8) | `full` (default), `smoke`, `fixtures`                  |
 
 ## Controls & correctness guarantees
 

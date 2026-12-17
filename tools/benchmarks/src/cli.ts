@@ -4,6 +4,7 @@ import { DEFAULT_BASELINE_COMMIT, importBaselines } from './import-baseline';
 import { compareRuns } from './report';
 import { defaultRunLabel, validateLabel } from './runtime/metrics';
 import { SUITES, findSuite } from './suites';
+import { runDashboardPanelsSuite, type DashboardPanelsProfile } from './suites/dashboard-panels';
 import { runIngestDeliverySuite } from './suites/ingest-delivery';
 import { runMetricDefinitionsSuite } from './suites/metric-definitions';
 import { runMetricHistorySuite, type MetricHistoryProfile } from './suites/metric-history';
@@ -338,6 +339,28 @@ const main = async () => {
         outDir: resolveUserPath(getString(flags, 'out-dir')),
         verbose: flags.get('verbose') === true,
         ingestRef: getString(flags, 'ingest-ref')
+      }));
+    } else if (suite.name === 'dashboard-panels') {
+      if (compareFixtures) {
+        throw new Error(`--compare-fixtures is only supported for suite 'metric-history'.`);
+      }
+      ({ ok } = await runDashboardPanelsSuite({
+        label,
+        profile: profile as DashboardPanelsProfile,
+        overwrite,
+        compare,
+        image: getString(flags, 'image'),
+        only: getString(flags, 'only'),
+        debug: getString(flags, 'debug'),
+        fixedWarm: flags.get('fixed-warm') === true,
+        noConditionCache,
+        warmup: getInt(flags, 'warmup', 0),
+        samples: getInt(flags, 'samples', 1),
+        coldSamples: getInt(flags, 'cold', 0),
+        concurrency: getInt(flags, 'concurrency', 1),
+        concurrencyRounds: getInt(flags, 'concurrency-rounds', 1),
+        outDir: resolveUserPath(getString(flags, 'out-dir')),
+        verbose: flags.get('verbose') === true
       }));
     } else {
       if (compareFixtures) {

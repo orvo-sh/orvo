@@ -197,6 +197,58 @@ const compareRuns = async (options: CompareOptions) => {
         `| ${name} | ${b.envelopesPerSec}→${a.envelopesPerSec} (${speedup}) | ${b.rowsPerSec}→${a.rowsPerSec} | ${b.elapsedMs}→${a.elapsedMs} | ${bLat} → ${aLat} | ${b.clickhouse.queries}→${a.clickhouse.queries} | ${b.clickhouse.partsCreated}→${a.clickhouse.partsCreated} | ${b.postgres.deadlocks}/${b.deliveryErrors}→${a.postgres.deadlocks}/${a.deliveryErrors} |`
       );
     }
+  } else if (options.suite === 'dashboard-panels') {
+    type PanelPerfEntry = {
+      queries: number;
+      warm: { median: number; p95: number };
+      cold: { median: number };
+      warmServer?: {
+        readRows: number;
+        readBytes: number;
+        resultRows: number;
+        resultBytes: number;
+        maxQueryMemory: number;
+        cpuMs?: number;
+      };
+      throughput?: {
+        failures?: number;
+        successfulRequestsPerSecond?: number;
+        latency?: { median: number; p95: number };
+      } | null;
+    };
+    lines.push(
+      `# Dashboard panel queries: ${options.before} vs ${options.after}`,
+      '',
+      `ClickHouse ${after.clickhouse} (disposable testcontainer), Node ${after.node}. Warm: ${after.warmup} warmup + ${after.samples} samples (moving=${Boolean(after.movingWarmWindows)}, conditionCacheDisabled=${Boolean(after.conditionCacheDisabled)}); cold: ${after.coldSamples} samples. Performance failures: ${after.performanceFailures ?? 0}.`,
+      ''
+    );
+    if (comparison) {
+      lines.push(
+        `Strict full-response comparison: ${comparison.scenarios} scenarios, mismatched: ${comparison.mismatched.length ? comparison.mismatched.join(', ') : 'none'}, missing: ${comparison.missing.length}, extra: ${comparison.extra.length}.`,
+        ''
+      );
+    } else {
+      lines.push('Output comparison skipped (`--metrics-only` perf comparison).', '');
+    }
+    lines.push(
+      '| Scenario | queries | warm median ms | cold median ms | read rows | result rows | peak query MB | CPU ms |',
+      '| --- | --- | --- | --- | --- | --- | --- | --- |'
+    );
+    const beforePerf = (before.perf ?? {}) as Record<string, PanelPerfEntry>;
+    const afterPerf = (after.perf ?? {}) as Record<string, PanelPerfEntry>;
+    for (const [name, b] of Object.entries(beforePerf)) {
+      const a = afterPerf[name];
+      if (!a) continue;
+      const bs = b.warmServer;
+      const as = a.warmServer;
+      const cpu =
+        bs?.cpuMs !== undefined && as?.cpuMs !== undefined
+          ? `${bs.cpuMs.toFixed(0)}→${as.cpuMs.toFixed(0)}`
+          : 'n/a';
+      lines.push(
+        `| ${name} | ${b.queries}→${a.queries} | ${b.warm.median}→${a.warm.median} (${formatX(b.warm.median, a.warm.median)}) | ${b.cold.median}→${a.cold.median} | ${bs && as ? `${formatM(bs.readRows)}→${formatM(as.readRows)}` : 'n/a'} | ${bs && as ? `${bs.resultRows}→${as.resultRows}` : 'n/a'} | ${bs && as ? `${formatMb(bs.maxQueryMemory)}→${formatMb(as.maxQueryMemory)}` : 'n/a'} | ${cpu} |`
+      );
+    }
   } else {
     throw new Error(`Compare report is not supported for suite '${options.suite}'.`);
   }

@@ -4,7 +4,8 @@ type SuiteMetadata = {
     | 'metric-definitions'
     | 'metric-view-lookups'
     | 'traces'
-    | 'ingest-delivery';
+    | 'ingest-delivery'
+    | 'dashboard-panels';
   description: string;
   profiles: readonly string[];
   defaultProfile: string;
@@ -44,6 +45,13 @@ const SUITES: readonly SuiteMetadata[] = [
     description:
       'Go telemetry-writer delivery throughput, accepted-to-queryable delay, and PG/CH/NATS state verification',
     profiles: ['full', 'smoke'],
+    defaultProfile: 'full'
+  },
+  {
+    name: 'dashboard-panels',
+    description:
+      'Dashboard getPanelData queries across traces/logs/metrics (38 exact fixtures + 14 perf scenarios + concurrency 8)',
+    profiles: ['full', 'smoke', 'fixtures'],
     defaultProfile: 'full'
   }
 ] as const;
