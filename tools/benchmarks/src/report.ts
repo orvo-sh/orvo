@@ -151,6 +151,52 @@ const compareRuns = async (options: CompareOptions) => {
         `| ${name} | ${b.success ? 'yes' : 'error'} | ${b.queries}→${a.queries} | ${b.definitionLookups}→${a.definitionLookups} | ${b.ms.median}→${a.ms.median} | ${pct}% | ${b.ms.p95}→${a.ms.p95} |`
       );
     }
+  } else if (options.suite === 'ingest-delivery') {
+    type IngestScenario = {
+      mode: string;
+      envelopes: number;
+      rows: number;
+      elapsedMs: number;
+      envelopesPerSec: number;
+      rowsPerSec: number;
+      acceptedToQueryableMs?: { median: number; p95: number; max: number };
+      peakQueueLagMsgs: number;
+      deliveryErrors: number;
+      redeliveries: number;
+      clickhouse: { queries: number; partsCreated: number; cpuMs: number; peakMemoryBytes: number };
+      postgres: { xactCommit: number; xactRollback: number; deadlocks: number; tupUpdated: number };
+      writer: { cpuUserMs: number; cpuSysMs: number; peakHeapInuseBytes: number };
+    };
+    lines.push(
+      `# Ingest telemetry delivery: ${options.before} vs ${options.after}`,
+      '',
+      `Go ${after.goVersion}, ClickHouse ${after.clickhouse} (HTTP), ${after.postgresImage} (maxConns=${after.postgresMaxConns}), ${after.natsImage} (JetStream file storage, \`sync_interval: always\`), profile \`${after.profile}\`.`,
+      ''
+    );
+    if (comparison) {
+      lines.push(
+        `Strict exact state comparison (ClickHouse row counts & sorted ID SHA-256 digests, \`trace_metrics_1m\`, \`organization_usage\`, \`telemetry_delivery_receipt\`, \`app.*_first_received_at\`, zero stream residue): ${comparison.scenarios} scenarios, mismatched: ${comparison.mismatched.length ? comparison.mismatched.join(', ') : 'none'}, missing: ${comparison.missing.length}, extra: ${comparison.extra.length}.`,
+        ''
+      );
+    } else {
+      lines.push('Output comparison skipped (`--metrics-only` perf comparison).', '');
+    }
+    lines.push(
+      '| Scenario | env/s b→a | rows/s b→a | elapsed ms b→a | a2q p50→p95 ms (b vs a) | CH queries b→a | CH parts b→a | PG deadlocks/errs b→a |',
+      '| --- | --- | --- | --- | --- | --- | --- | --- |'
+    );
+    const beforeScenarios = (before.scenarios ?? {}) as Record<string, IngestScenario>;
+    const afterScenarios = (after.scenarios ?? {}) as Record<string, IngestScenario>;
+    for (const [name, b] of Object.entries(beforeScenarios)) {
+      const a = afterScenarios[name];
+      if (!a) continue;
+      const speedup = `${(a.envelopesPerSec / Math.max(b.envelopesPerSec, 0.01)).toFixed(2)}×`;
+      const bLat = `${b.acceptedToQueryableMs?.median ?? 0}/${b.acceptedToQueryableMs?.p95 ?? 0}`;
+      const aLat = `${a.acceptedToQueryableMs?.median ?? 0}/${a.acceptedToQueryableMs?.p95 ?? 0}`;
+      lines.push(
+        `| ${name} | ${b.envelopesPerSec}→${a.envelopesPerSec} (${speedup}) | ${b.rowsPerSec}→${a.rowsPerSec} | ${b.elapsedMs}→${a.elapsedMs} | ${bLat} → ${aLat} | ${b.clickhouse.queries}→${a.clickhouse.queries} | ${b.clickhouse.partsCreated}→${a.clickhouse.partsCreated} | ${b.postgres.deadlocks}/${b.deliveryErrors}→${a.postgres.deadlocks}/${a.deliveryErrors} |`
+      );
+    }
   } else {
     throw new Error(`Compare report is not supported for suite '${options.suite}'.`);
   }

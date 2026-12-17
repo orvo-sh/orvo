@@ -1,5 +1,10 @@
 type SuiteMetadata = {
-  name: 'metric-history' | 'metric-definitions' | 'metric-view-lookups' | 'traces';
+  name:
+    | 'metric-history'
+    | 'metric-definitions'
+    | 'metric-view-lookups'
+    | 'traces'
+    | 'ingest-delivery';
   description: string;
   profiles: readonly string[];
   defaultProfile: string;
@@ -32,6 +37,13 @@ const SUITES: readonly SuiteMetadata[] = [
     description:
       'TracesService list pagination (all sorts/filters, deep pages) and trace charts: exact fixtures + 7-day bench app',
     profiles: ['full', 'smoke', 'fixtures'],
+    defaultProfile: 'full'
+  },
+  {
+    name: 'ingest-delivery',
+    description:
+      'Go telemetry-writer delivery throughput, accepted-to-queryable delay, and PG/CH/NATS state verification',
+    profiles: ['full', 'smoke'],
     defaultProfile: 'full'
   }
 ] as const;

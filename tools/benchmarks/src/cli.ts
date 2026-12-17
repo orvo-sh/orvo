@@ -4,6 +4,7 @@ import { DEFAULT_BASELINE_COMMIT, importBaselines } from './import-baseline';
 import { compareRuns } from './report';
 import { defaultRunLabel, validateLabel } from './runtime/metrics';
 import { SUITES, findSuite } from './suites';
+import { runIngestDeliverySuite } from './suites/ingest-delivery';
 import { runMetricDefinitionsSuite } from './suites/metric-definitions';
 import { runMetricHistorySuite, type MetricHistoryProfile } from './suites/metric-history';
 import { runMetricViewLookupsSuite } from './suites/metric-view-lookups';
@@ -39,6 +40,7 @@ Run options:
   --concurrency-rounds <n>    Concurrent rounds (positive integer)
   --out-dir <path>            Override output directory (default: tools/benchmarks/runs/<suite>)
   --verbose                   Print service warning/error logs
+  --ingest-ref <git-ref>      Build the writer from this ref with the current harness (ingest-delivery)
 
 Compare options:
   --fixtures <label>          Optional fixtures baseline label (e.g. before-fx)
@@ -105,7 +107,8 @@ const parseArgs = (argv: string[]) => {
       'fixtures',
       'out',
       'commit',
-      'suite'
+      'suite',
+      'ingest-ref'
     ]);
     if (!knownValueFlags.has(name)) {
       throw new Error(`Unknown flag '--${name}'. Run with --help.`);
@@ -233,7 +236,8 @@ const main = async () => {
       'concurrency',
       'concurrency-rounds',
       'out-dir',
-      'verbose'
+      'verbose',
+      'ingest-ref'
     ]);
     const [, suiteName, extraArg] = positionals;
     if (!suiteName || extraArg) {
@@ -244,6 +248,9 @@ const main = async () => {
       throw new Error(
         `Unknown suite '${suiteName}'. Run 'pnpm bench list' to see available suites.`
       );
+    }
+    if (flags.has('ingest-ref') && suite.name !== 'ingest-delivery') {
+      throw new Error(`--ingest-ref is only supported for suite 'ingest-delivery'.`);
     }
     const profile = getString(flags, 'profile') ?? suite.defaultProfile;
     if (!suite.profiles.includes(profile)) {
@@ -316,6 +323,21 @@ const main = async () => {
         concurrencyRounds: getInt(flags, 'concurrency-rounds', 1),
         outDir: resolveUserPath(getString(flags, 'out-dir')),
         verbose: flags.get('verbose') === true
+      }));
+    } else if (suite.name === 'ingest-delivery') {
+      if (compareFixtures) {
+        throw new Error(`--compare-fixtures is only supported for suite 'metric-history'.`);
+      }
+      ({ ok } = await runIngestDeliverySuite({
+        label,
+        profile: profile as 'full' | 'smoke',
+        overwrite,
+        compare,
+        image: getString(flags, 'image'),
+        only: getString(flags, 'only'),
+        outDir: resolveUserPath(getString(flags, 'out-dir')),
+        verbose: flags.get('verbose') === true,
+        ingestRef: getString(flags, 'ingest-ref')
       }));
     } else {
       if (compareFixtures) {

@@ -38,6 +38,11 @@ pnpm bench:run metric-history --profile full --label candidate \
 pnpm bench:run metric-history --profile fixtures --label verify-253 \
   --image clickhouse/clickhouse-server:25.3 --compare before-253
 
+# Ingest writer: baseline built from HEAD with the current harness, then the
+# working tree, with exact end-state comparison
+pnpm bench:run ingest-delivery --label before --ingest-ref HEAD
+pnpm bench:run ingest-delivery --label candidate --compare before
+
 # Compare two saved runs strictly and generate a Markdown summary
 pnpm bench:compare metric-history before-rerun v7-final-nocache --fixtures before-fx
 ```
@@ -50,6 +55,7 @@ pnpm bench:compare metric-history before-rerun v7-final-nocache --fixtures befor
 | `metric-definitions`  | Definition lookup SQL variants across 12M retained rows (7 cases × 2 variants)                       | `full` (default), `smoke`                              |
 | `metric-view-lookups` | `MetricsService.getMetricsExplorer` lookup counts and latency (26 fixture + 2-day bench scenarios)   | `full` (default), `smoke`                              |
 | `traces`              | `TracesService` list pages (sorts, filters, deep cursors) and charts (76 exact + 23 perf scenarios)  | `full` (default), `smoke`, `fixtures`                  |
+| `ingest-delivery`     | Go telemetry-writer throughput, accepted-to-queryable delay, and exact PG/CH/NATS end state          | `full` (default), `smoke`                              |
 
 ## Controls & correctness guarantees
 
