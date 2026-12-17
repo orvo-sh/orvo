@@ -255,51 +255,53 @@ const createGetPanelData =
         panel.source === "metrics" && panel.aggregation === "rate_per_sec";
       const rateRows = `SELECT ${timeColumn}, start_time, aggregation_temporality, ${groupExpression} AS name, cityHash64(host_id, host_name, service_name, deployment_environment, aggregation_temporality, toString(arraySort(arrayZip(mapKeys(attributes), mapValues(attributes))))) AS stream, ${numeric} AS counter, lagInFrame(toNullable(${numeric})) OVER (PARTITION BY stream ORDER BY ${timeColumn} ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS previous, lagInFrame(toNullable(toUnixTimestamp64Milli(${timeColumn}))) OVER (PARTITION BY stream ORDER BY ${timeColumn} ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS previous_time FROM ${table} WHERE ${where.join(" AND ")} AND is_monotonic = true AND ${numeric} >= 0`;
       const rates = `SELECT *, if(aggregation_temporality = 'delta', counter, if(counter >= previous, counter - previous, counter)) AS delta, (toUnixTimestamp64Milli(${timeColumn}) - if(aggregation_temporality = 'delta', toUnixTimestamp64Milli(start_time), previous_time)) / 1000.0 AS elapsed_seconds FROM (${rateRows}) WHERE (aggregation_temporality = 'delta' AND toUnixTimestamp64Milli(start_time) > 0 AND start_time < ${timeColumn}) OR (aggregation_temporality != 'delta' AND previous IS NOT NULL AND previous_time < toUnixTimestamp64Milli(${timeColumn}))`;
-      const [buckets, summaries, [coverage]] = await Promise.all([
-        panel.visualization !== "time_series"
-          ? Promise.resolve([])
-          : clickhouse
-              .query({
-                format: "JSONEachRow",
-                query: rateQuery
-                  ? `SELECT bucket, name, sum(value) AS value FROM (SELECT ${bucketExpression} AS bucket, name, stream, sum(delta) / nullIf(sum(elapsed_seconds), 0) AS value FROM (${rates}) GROUP BY bucket, name, stream) GROUP BY bucket, name ORDER BY bucket, name LIMIT 48000`
-                  : `SELECT ${bucketExpression} AS bucket, ${groupExpression} AS name, ${expression} AS value FROM ${table} WHERE ${where.join(" AND ")} GROUP BY bucket, name ORDER BY bucket, name LIMIT 48000`,
-                query_params: bindings.query_params,
-              })
-              .then((result) =>
-                result.json<{
-                  bucket: number;
-                  name: string;
-                  value: number | null;
-                }>(),
-              ),
-        clickhouse
-          .query({
-            format: "JSONEachRow",
-            query: rateQuery
-              ? `SELECT name, sum(value) AS value FROM (SELECT name, stream, sum(delta) / nullIf(sum(elapsed_seconds), 0) AS value FROM (${rates}) GROUP BY name, stream) GROUP BY name ORDER BY value DESC LIMIT 8`
-              : `SELECT ${groupExpression} AS name, ${expression} AS value FROM ${table} WHERE ${where.join(" AND ")} GROUP BY name ORDER BY value DESC, name LIMIT 8`,
-            query_params: bindings.query_params,
-          })
-          .then((result) =>
-            result.json<{ name: string; value: number | null }>(),
-          ),
-        clickhouse
-          .query({
-            format: "JSONEachRow",
-            query: rateQuery
-              ? `SELECT sum(value) AS value, uniqExact(name) AS groups, [] AS units FROM (SELECT name, stream, sum(delta) / nullIf(sum(elapsed_seconds), 0) AS value FROM (${rates}) GROUP BY name, stream)`
-              : `SELECT ${expression} AS value, uniqExact(${groupExpression}) AS groups, ${panel.source === "metrics" ? "groupUniqArray(metric_unit)" : "[]"} AS units FROM ${table} WHERE ${where.join(" AND ")}`,
-            query_params: bindings.query_params,
-          })
-          .then((result) =>
-            result.json<{
-              value: number | null;
-              groups: number;
-              units: string[];
-            }>(),
-          ),
-      ]);
+      const isTimeSeries = panel.visualization === "time_series";
+      // One scan per panel. GROUPING SETS evaluates the panel's own aggregate
+      // over the same rows for each bucket/series, each series, and the
+      // overall total, instead of merging partial states. Levels: 0 = bucket
+      // value, 2 = series summary, 3 = overall total. Without a group-by the
+      // series name is the constant 'All', which can't be a grouping key, so
+      // the overall total doubles as the series summary.
+      const grouped = groupExpression !== "'All'";
+      const levelRows = rateQuery
+        ? `SELECT multiIf(grouping(stream_level, bucket${grouped ? ", name" : ""}) != 0, if(stream_level = 0, -1, 3), stream_level) AS level, bucket, ${grouped ? "name" : "'All'"} AS name, sum(stream_value) AS level_value, [] AS level_units, count() AS level_rows FROM (SELECT ${isTimeSeries ? `if(grouping(bucket, ${grouped ? "name, " : ""}stream) = 0, 0, 2)` : "2"} AS stream_level, ${isTimeSeries ? bucketExpression : "0"} AS bucket${grouped ? ", name" : ""}, stream, sum(delta) / nullIf(sum(elapsed_seconds), 0) AS stream_value FROM (${rates}) GROUP BY GROUPING SETS (${isTimeSeries ? `(bucket, ${grouped ? "name, " : ""}stream), ` : ""}(${grouped ? "name, " : ""}stream))) GROUP BY GROUPING SETS ((stream_level, bucket${grouped ? ", name" : ""}), (stream_level))`
+        : `SELECT ${isTimeSeries ? (grouped ? "multiIf(grouping(bucket, name) = 0, 0, grouping(bucket, name) = 2, 2, 3)" : "if(grouping(bucket) = 0, 0, 3)") : grouped ? "if(grouping(name) = 0, 2, 3)" : "3"} AS level, ${isTimeSeries ? bucketExpression : "0"} AS bucket, ${groupExpression} AS name, ${expression} AS level_value, ${panel.source === "metrics" ? "groupUniqArray(metric_unit)" : "[]"} AS level_units, count() AS level_rows FROM ${table} WHERE ${where.join(" AND ")}${isTimeSeries || grouped ? ` GROUP BY GROUPING SETS (${isTimeSeries ? `(bucket${grouped ? ", name" : ""}), ` : ""}${grouped ? "(name), " : ""}())` : ""}`;
+      // The total row sorts first, followed by the top 8 series.
+      const rows = await (
+        await clickhouse.query({
+          format: "JSONEachRow",
+          query: `SELECT is_total, name, value, buckets, units, matched, count() OVER () - 1 AS groups FROM (SELECT level = 3 AS is_total, name, anyIf(level_value, level != 0) AS value, groupArrayIf((bucket, level_value), level = 0) AS buckets, anyIf(level_units, level != 0) AS units, sumIf(level_rows, level != 0) AS matched FROM (${levelRows}) WHERE level >= 0 GROUP BY is_total, name) ORDER BY is_total DESC, value DESC${rateQuery ? "" : ", name"} LIMIT 9`,
+          query_params: bindings.query_params,
+        })
+      ).json<{
+        is_total: number;
+        name: string;
+        value: number | string | null;
+        buckets: [number, number | string | null][];
+        units: string[];
+        matched: number | string;
+        groups: number | string;
+      }>();
+      const totalRow = rows[0]?.is_total ? rows[0] : undefined;
+      const summaries =
+        grouped || rateQuery
+          ? rows.filter((row) => !row.is_total)
+          : totalRow && Number(totalRow.matched) > 0
+            ? [
+                {
+                  name: "All",
+                  value: totalRow.value,
+                  buckets: rows.find((row) => !row.is_total)?.buckets ?? [],
+                },
+              ]
+            : [];
+      const coverage = {
+        value: totalRow ? totalRow.value : panel.measure === "count" ? 0 : null,
+        groups: grouped
+          ? Math.max(0, Number(rows[0]?.groups ?? 0))
+          : summaries.length,
+        units: totalRow?.units ?? [],
+      };
       if ((coverage?.units.length ?? 0) > 1)
         return err(
           "This metric has conflicting units. Choose a metric with one consistent unit.",
@@ -324,14 +326,20 @@ const createGetPanelData =
         `${timeColumn} < ${bindings.bindDateTime64("previous_end", startAtUtc)}`,
         ...where.slice(3),
       ];
+      const previousSeriesFilter =
+        panel.visualization === "stat" &&
+        summaries.length &&
+        panel.groupBy !== "none"
+          ? ` AND (${groupExpression}) IN (${summaries.map((summary) => bindings.bindString("previous_series", summary.name)).join(",")})`
+          : "";
       const previousRows =
         panel.visualization === "stat" && summaries.length
           ? await (
               await clickhouse.query({
                 format: "JSONEachRow",
                 query: rateQuery
-                  ? `SELECT name, sum(value) AS value FROM (SELECT name, stream, sum(delta) / nullIf(sum(elapsed_seconds), 0) AS value FROM (${rates.replace(where.join(" AND "), previousWhere.join(" AND "))}) GROUP BY name, stream) WHERE name IN (${summaries.map((summary) => bindings.bindString("previous_series", summary.name)).join(",")}) GROUP BY name`
-                  : `SELECT ${groupExpression} AS name, ${expression} AS value FROM ${table} WHERE ${previousWhere.join(" AND ")} AND (${groupExpression}) IN (${summaries.map((summary) => bindings.bindString("previous_series", summary.name)).join(",")}) GROUP BY name`,
+                  ? `SELECT name, sum(value) AS value FROM (SELECT name, stream, sum(delta) / nullIf(sum(elapsed_seconds), 0) AS value FROM (${rates.replace(where.join(" AND "), `${previousWhere.join(" AND ")}${previousSeriesFilter}`)}) GROUP BY name, stream) GROUP BY name`
+                  : `SELECT ${groupExpression} AS name, ${expression} AS value FROM ${table} WHERE ${previousWhere.join(" AND ")}${previousSeriesFilter} GROUP BY name`,
                 query_params: bindings.query_params,
               })
             ).json<{ name: string; value: number | null }>()
@@ -358,9 +366,7 @@ const createGetPanelData =
           : summaries
         ).map((summary) => {
           const byBucket = new Map(
-            buckets
-              .filter((bucket) => bucket.name === summary.name)
-              .map((bucket) => [Number(bucket.bucket), bucket.value]),
+            summary.buckets.map(([bucket, value]) => [Number(bucket), value]),
           );
           return {
             name: summary.name,

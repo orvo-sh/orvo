@@ -119,28 +119,30 @@ describe("dashboard panel queries", () => {
       success: true,
       data: { series: [{ value: 4, previousValue: 0 }] },
     });
-    expect(queries).toBe(3);
+    expect(queries).toBe(2);
     await get({ ...input, fresh: true }, { appId: "app_a" });
-    expect(queries).toBe(6);
+    expect(queries).toBe(4);
     expect(await get(input, { appId: "app_b" })).toMatchObject({
       success: true,
       data: { series: [{ value: 2 }] },
     });
-    expect(queries).toBe(9);
+    expect(queries).toBe(6);
   });
   test("reports the full total and group coverage beyond the top eight", async () => {
     await clickhouse.command({
       query: `INSERT INTO traces_raw (id, app_id, received_at, expires_at, trace_id, span_id, name, start_time, end_time, duration_ns, service_name) SELECT toString(number), 'app_coverage', now64(3), now64(3) + INTERVAL 7 DAY, toString(number), toString(number), 'GET /', now64(3), now64(3), 1000000, concat('service-', toString(number)) FROM numbers(12)`,
     });
-    const result = await query(
-      { visualization: "donut", groupBy: "service" },
-      "app_coverage",
-    );
-    expect(result).toMatchObject({
-      success: true,
-      data: { total: 12, seriesCount: 12 },
-    });
-    if (result.success) expect(result.data.series).toHaveLength(8);
+    for (const visualization of ["donut", "time_series"] as const) {
+      const result = await query(
+        { visualization, groupBy: "service" },
+        "app_coverage",
+      );
+      expect(result).toMatchObject({
+        success: true,
+        data: { total: 12, seriesCount: 12 },
+      });
+      if (result.success) expect(result.data.series).toHaveLength(8);
+    }
     expect(
       await query({ visualization: "donut", measure: "error_rate" }),
     ).toMatchObject({ success: false });
@@ -509,6 +511,61 @@ describe("dashboard panel queries", () => {
         "app_sparse_ai",
       ),
     ).toMatchObject({ success: true, data: { series: [] } });
+  });
+
+  test("counter rate buckets with no increase report zero, not missing data", async () => {
+    await clickhouse.command({
+      query: `INSERT INTO metrics_raw (id, app_id, received_at, expires_at, time, metric_name, metric_type, metric_unit, value_double, host_name, is_monotonic, aggregation_temporality, attributes)
+      VALUES
+        ('zr_0', 'app_zero_rate', now64(3), now64(3) + INTERVAL 7 DAY, now64(3) - INTERVAL 10 MINUTE, 'zero.net', 'sum', 'By', 100, 'host-z', true, 'cumulative', map('device', 'eth0')),
+        ('zr_1', 'app_zero_rate', now64(3), now64(3) + INTERVAL 7 DAY, now64(3) - INTERVAL 9 MINUTE, 'zero.net', 'sum', 'By', 100, 'host-z', true, 'cumulative', map('device', 'eth0'))`,
+    });
+    const result = await query(
+      {
+        source: "metrics",
+        measure: "value",
+        metricName: "zero.net",
+        aggregation: "rate_per_sec",
+        groupBy: "host",
+      },
+      "app_zero_rate",
+    );
+    expect(result).toMatchObject({
+      success: true,
+      data: { series: [{ name: "host-z", value: 0 }] },
+    });
+    if (result.success) {
+      const values = result.data.series[0]?.buckets.map(
+        (bucket) => bucket.value,
+      );
+      expect(values?.filter((value) => value === 0)).toHaveLength(1);
+      expect(values?.filter((value) => value === null)).toHaveLength(59);
+    }
+  });
+  test("rejects conflicting metric units even outside the top eight series", async () => {
+    await clickhouse.command({
+      query: `INSERT INTO metrics_raw (id, app_id, received_at, expires_at, time, metric_name, metric_type, metric_unit, value_double, host_name)
+      SELECT concat('cu_', toString(number)), 'app_conflict_tail', now64(3), now64(3) + INTERVAL 7 DAY, now64(3) - INTERVAL 5 MINUTE,
+      'tail.conflict', 'gauge', if(number = 9, 's', 'ms'), toFloat64(100 - number * 10), concat('host-', toString(number)) FROM numbers(10)`,
+    });
+    for (const visualization of ["time_series", "table"] as const)
+      expect(
+        await query(
+          {
+            visualization,
+            source: "metrics",
+            measure: "value",
+            metricName: "tail.conflict",
+            aggregation: "avg",
+            groupBy: "host",
+          },
+          "app_conflict_tail",
+        ),
+      ).toMatchObject({
+        success: false,
+        error:
+          "This metric has conflicting units. Choose a metric with one consistent unit.",
+      });
   });
 
   test("all launch template panels execute against the real query engines without manual configuration", async () => {
