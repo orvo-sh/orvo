@@ -218,7 +218,7 @@ serialized through one lock. Raw runs stay in the gitignored `tools/benchmarks/r
     envelope is retried with no data effect.
   - If a stale backlog count makes nats.go fall back to a waiting pull, a reply that lands in
     its last ~20 ms waits in the subscription buffer without progress ACKs until the next fetch.
-    The worst case is one AckWait redelivery, and the receipt lock keeps delivery exactly-once.
+    The worst case is one AckWait redelivery; receipt locking and stable chunk deduplication protect duplicate processing under the existing delivery contract.
 
 ## Integration checks (final tree)
 
