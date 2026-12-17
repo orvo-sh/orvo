@@ -54,7 +54,7 @@ pnpm bench:compare metric-history before-rerun v7-final-nocache --fixtures befor
 | `metric-history`      | Cumulative counter & histogram history queries (751 exact cases + 12 perf scenarios + concurrency 8) | `full` (default), `smoke`, `fixtures`, `check`, `perf` |
 | `metric-definitions`  | Definition lookup SQL variants across 12M retained rows (7 cases × 2 variants)                       | `full` (default), `smoke`                              |
 | `metric-view-lookups` | `MetricsService.getMetricsExplorer` lookup counts and latency (26 fixture + 2-day bench scenarios)   | `full` (default), `smoke`                              |
-| `traces`              | `TracesService` list pages (sorts, filters, deep cursors) and charts (76 exact + 23 perf scenarios)  | `full` (default), `smoke`, `fixtures`                  |
+| `traces`              | `TracesService` list pages (sorts, filters, deep cursors) and charts (77 exact + 24 perf scenarios)  | `full` (default), `smoke`, `fixtures`                  |
 | `ingest-delivery`     | Go telemetry-writer throughput, accepted-to-queryable delay, and exact PG/CH/NATS end state          | `full` (default), `smoke`                              |
 
 ## Controls & correctness guarantees
