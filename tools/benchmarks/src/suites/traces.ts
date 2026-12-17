@@ -616,9 +616,10 @@ const shiftTime = (input: Record<string, unknown>, offsetMs: number) => {
 
 // Only output aspects the unchanged service already leaves unspecified are normalized:
 // groupUniqArray() set order, ORDER BY total DESC ties in the service summary, and
-// quantile(0.95) values on bench windows above ClickHouse's 8192-sample reservoir, which
-// vary between identical baseline runs. Sampled values are kept in <label>.sampled.json;
-// fixture windows stay below the reservoir size, so their p95 values are compared exactly.
+// quantile(0.95) values over more than ClickHouse's 8192-sample reservoir, which vary
+// between identical baseline runs. Only a p95 whose own population (`total`) exceeds the
+// reservoir is masked; sampled values are kept in <label>.sampled.json. Smaller bench
+// buckets and every fixture p95 are compared exactly.
 const canonicalize = (scenario: Scenario, value: unknown, sampled: Record<string, unknown>) => {
   const result = structuredClone(value) as unknown;
   const pages = (Array.isArray(result) ? result : [result]) as {
@@ -639,7 +640,7 @@ const canonicalize = (scenario: Scenario, value: unknown, sampled: Record<string
     const mask = (node: unknown) => {
       if (!node || typeof node !== 'object') return;
       for (const [key, child] of Object.entries(node)) {
-        if (key === 'p95LatencyMs') {
+        if (key === 'p95LatencyMs' && !(Number((node as { total?: unknown }).total) <= 8192)) {
           values.push(child);
           (node as Record<string, unknown>)[key] = 'sampled';
         } else mask(child);
