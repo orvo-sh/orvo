@@ -570,6 +570,7 @@ const benchScenarios = (): Scenario[] => [
   benchList('24h status error p1', bench24h, { statuses: ['error'] }),
   benchList('24h status error p2', bench24h, { statuses: ['error'] }, 1),
   benchList('24h search p1', bench24h, { search: 'route-17' }),
+  benchList('24h broad search p1', bench24h, { search: 'SELECT' }),
   benchList('24h resource attr condition p1', bench24h, {
     conditions: [{ attribute: 'resource.service.version', operator: 'eq', value: '1.2' }]
   }),
