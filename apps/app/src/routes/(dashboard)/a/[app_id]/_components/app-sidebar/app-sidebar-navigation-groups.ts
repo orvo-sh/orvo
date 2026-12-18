@@ -38,6 +38,11 @@ const generateAppNavigationGroups = (appId: string, dashboards: { id: string; na
           icon: IconSphere2,
         },
         {
+          href: `/a/${appId}/chat`,
+          label: "Scout",
+          icon: IconSparkle,
+        },
+        {
           href: `/a/${appId}/dashboards`,
           label: "Dashboards",
           icon: IconLayoutGrid,
@@ -47,11 +52,6 @@ const generateAppNavigationGroups = (appId: string, dashboards: { id: string; na
           href: `/a/${appId}/incidents`,
           label: "Incidents",
           icon: IconFlame,
-        },
-        {
-          href: `/a/${appId}/chat`,
-          label: "Scout",
-          icon: IconSparkle,
         },
         {
           href: `/a/${appId}/service-map`,

@@ -10,7 +10,7 @@
     IconChartBar,
     IconDots,
     IconRocket,
-    IconRoute,
+    IconTelescope,
     IconTerminal2,
   } from "@tabler/icons-svelte";
 
@@ -171,7 +171,7 @@
         {loading}
       />
       <SignalSummaryCard
-        icon={IconRoute}
+        icon={IconTelescope}
         title="Traces"
         value={`${formatNumber(data.traceTrend?.total ?? 0)} traces`}
         trend={data.traceTrend?.trend ?? 0}
