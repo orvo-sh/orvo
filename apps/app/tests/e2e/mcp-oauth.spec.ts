@@ -23,8 +23,17 @@ test("publishes MCP OAuth protected resource metadata", async ({ request }) => {
   expect(nestedResponse.ok()).toBeTruthy();
   await expect(nestedResponse.json()).resolves.toMatchObject({
     resource: `${TEST_APP_ORIGIN}/api/mcp`,
-    authorization_servers: [expect.any(String)],
+    authorization_servers: [`${TEST_APP_ORIGIN}/api/auth`],
     scopes_supported: ["mcp:read"],
+  });
+
+  const issuerUrl = new URL(`${TEST_APP_ORIGIN}/api/auth`);
+  const discoveryResponse = await request.get(
+    `/.well-known/oauth-authorization-server${issuerUrl.pathname}`,
+  );
+  expect(discoveryResponse.ok()).toBeTruthy();
+  await expect(discoveryResponse.json()).resolves.toMatchObject({
+    issuer: issuerUrl.href,
   });
 
   const standardResponse = await request.get(
@@ -33,7 +42,7 @@ test("publishes MCP OAuth protected resource metadata", async ({ request }) => {
   expect(standardResponse.ok()).toBeTruthy();
   await expect(standardResponse.json()).resolves.toMatchObject({
     resource: `${TEST_APP_ORIGIN}/api/mcp`,
-    authorization_servers: [expect.any(String)],
+    authorization_servers: [`${TEST_APP_ORIGIN}/api/auth`],
     scopes_supported: ["mcp:read"],
   });
 });
