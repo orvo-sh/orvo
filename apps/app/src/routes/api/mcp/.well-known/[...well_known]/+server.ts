@@ -13,6 +13,7 @@ export const GET: RequestHandler = async (event) => {
     .getActions()
     .getProtectedResourceMetadata({
       resource: `${new URL(env.ORIGIN).origin}/api/mcp`,
+      authorization_servers: [`${new URL(env.ORIGIN).origin}/api/auth`],
       scopes_supported: ["mcp:read"],
     });
 
