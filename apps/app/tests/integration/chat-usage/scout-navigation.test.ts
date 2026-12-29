@@ -3,8 +3,13 @@ import { DashboardService } from "$lib/server/services/dashboard";
 import type { TracesService } from "$lib/server/services/traces";
 import { ChatUsageService } from "$lib/server/services/chat-usage";
 import { ScoutNavigationService } from "$lib/server/services/scout-navigation";
-import type { DB } from "@repo/db";
-import { dashboard, organizationUsage, user } from "@repo/db/schema";
+import { eq, type DB } from "@repo/db";
+import {
+  dashboard,
+  organizationUsage,
+  scoutNavigation,
+  user,
+} from "@repo/db/schema";
 import { genId, ok } from "@repo/utils";
 import { MockLanguageModelV4 } from "ai/test";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
@@ -53,7 +58,7 @@ const seedApp = async () => {
   });
 
   const logger = createTestLogger() as never;
-  const usage = new ChatUsageService(db, logger);
+  const usage = new ChatUsageService({ db, logger });
   return {
     context: { organizationId: org.id, appId: app.id, userId },
     logger,
@@ -348,4 +353,30 @@ test("Scout changes the current Logs time range without removing existing filter
     sortOrder: "asc",
     time: { kind: "range", start, end },
   });
+});
+
+test("concurrent navigation receipts cannot spend the last credit twice", async () => {
+  const { context, logger, usage } = await seedApp();
+  const scout = new ScoutNavigationService({ db, logger, model: null, usage });
+  const href = `/a/${context.appId}/logs`;
+  const ids = [genId("nav"), genId("nav")];
+  await db
+    .update(organizationUsage)
+    .set({ chatCreditsUsed: 99 })
+    .where(eq(organizationUsage.organizationId, context.organizationId));
+  await db
+    .insert(scoutNavigation)
+    .values(ids.map((id) => ({ id, ...context, href, credits: 1 })));
+  const results = await Promise.all(
+    ids.map((id) => scout.completeNavigation({ id, href }, context)),
+  );
+  expect(results.filter((result) => result.success)).toHaveLength(1);
+  expect(await usage.getUsage(context)).toMatchObject({
+    success: true,
+    data: { usedCredits: 100 },
+  });
+  const receipts = await db.query.scoutNavigation.findMany({
+    where: eq(scoutNavigation.organizationId, context.organizationId),
+  });
+  expect(receipts.filter((receipt) => receipt.completedAt)).toHaveLength(1);
 });

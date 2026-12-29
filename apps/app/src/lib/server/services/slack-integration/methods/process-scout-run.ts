@@ -1,3 +1,4 @@
+import { createCanAccessApp } from "../../app/methods/can-access-app";
 import { recordError } from "$lib/instrumentation";
 import type { ChatService } from "$lib/server/services/chat";
 import type { DB } from "@repo/db";
@@ -79,6 +80,7 @@ const createProcessScoutRun = ({
   >;
   logger: Logger;
 }) => {
+  const canAccessApp = createCanAccessApp({ db });
   const updateAgentStatus = async (
     token: string,
     input: {
@@ -260,289 +262,357 @@ const createProcessScoutRun = ({
       threadTs: string;
     };
   }) => {
-    if (job.kind === "approval") {
-      if (!job.teamId || !job.slackUserId || !job.action) {
-        throw new Error("Invalid Slack Scout approval job.");
+    try {
+      if (job.kind === "approval") {
+        if (!job.teamId || !job.slackUserId || !job.action) {
+          throw new Error("Invalid Slack Scout approval job.");
+        }
+        const action = job.action;
+        const [link, currentChat, destination, storedMessage] =
+          await Promise.all([
+            db.query.slackUserLink.findFirst({
+              where: and(
+                eq(slackUserLink.teamId, job.teamId),
+                eq(slackUserLink.slackUserId, job.slackUserId),
+              ),
+            }),
+            db.query.chat.findFirst({
+              where: and(
+                eq(chat.id, action.chatId),
+                eq(chat.appId, action.appId),
+              ),
+            }),
+            db.query.notificationDestination.findFirst({
+              where: and(
+                eq(notificationDestination.appId, action.appId),
+                eq(notificationDestination.kind, "slack"),
+                eq(notificationDestination.slackTeamId, job.teamId),
+              ),
+            }),
+            db.query.chatMessage.findFirst({
+              where: and(
+                eq(chatMessage.chatId, action.chatId),
+                eq(chatMessage.id, action.messageId),
+              ),
+            }),
+          ]);
+        if (!link || !currentChat || !destination || !storedMessage) {
+          throw new Error("Slack Scout approval context was not found.");
+        }
+        const currentMember = await db.query.member.findFirst({
+          where: and(
+            eq(member.organizationId, currentChat.organizationId),
+            eq(member.userId, link.userId),
+          ),
+        });
+        if (
+          !currentMember ||
+          !destination.isEnabled ||
+          !destination.slackBotTokenEncrypted ||
+          !(await canAccessApp(
+            { id: currentChat.appId },
+            { organizationId: currentChat.organizationId, userId: link.userId },
+          ))
+        ) {
+          throw new Error("Slack user is no longer authorized.");
+        }
+        const token = encryption.decrypt(destination.slackBotTokenEncrypted);
+        await updateAgentStatus(token, {
+          channelId: action.channelId,
+          threadTs: action.threadTs,
+          status: "processing",
+        });
+        try {
+          const response = await chatService.streamChat(
+            {
+              id: currentChat.id,
+              message: {
+                id: storedMessage.id,
+                role: "assistant",
+                parts: storedMessage.parts.map((part) =>
+                  "toolCallId" in part && part.toolCallId === action.toolCallId
+                    ? {
+                        ...part,
+                        state: "approval-responded",
+                        approval: {
+                          id: action.approvalId,
+                          signature: action.signature,
+                          approved: job.approved === true,
+                        },
+                      }
+                    : part,
+                ),
+              },
+            },
+            {
+              organizationId: currentChat.organizationId,
+              appId: currentChat.appId,
+              userId: link.userId,
+              surface: "slack",
+            },
+          );
+          await streamToSlack({
+            response,
+            token,
+            teamId: job.teamId,
+            slackUserId: job.slackUserId,
+            channelId: action.channelId,
+            threadTs: action.threadTs,
+            chatId: currentChat.id,
+            appId: currentChat.appId,
+          });
+        } finally {
+          await updateAgentStatus(token, {
+            channelId: action.channelId,
+            threadTs: action.threadTs,
+            status: "active",
+          });
+        }
+        return;
       }
-      const action = job.action;
-      const [link, currentChat, destination, storedMessage] = await Promise.all(
-        [
-          db.query.slackUserLink.findFirst({
-            where: and(
-              eq(slackUserLink.teamId, job.teamId),
-              eq(slackUserLink.slackUserId, job.slackUserId),
-            ),
-          }),
-          db.query.chat.findFirst({
-            where: and(
-              eq(chat.id, action.chatId),
-              eq(chat.appId, action.appId),
-            ),
-          }),
-          db.query.notificationDestination.findFirst({
-            where: and(
-              eq(notificationDestination.appId, action.appId),
-              eq(notificationDestination.kind, "slack"),
-              eq(notificationDestination.slackTeamId, job.teamId),
-            ),
-          }),
-          db.query.chatMessage.findFirst({
-            where: and(
-              eq(chatMessage.chatId, action.chatId),
-              eq(chatMessage.id, action.messageId),
-            ),
-          }),
-        ],
+
+      if (!job.eventId) throw new Error("Slack event ID is missing.");
+      const storedEvent = await db.query.slackEvent.findFirst({
+        where: eq(slackEvent.id, job.eventId),
+      });
+      if (!storedEvent) throw new Error("Slack event was not found.");
+      const parsed = slackEventCallbackSchema.safeParse(storedEvent.payload);
+      if (!parsed.success) throw new Error("Stored Slack event is invalid.");
+      const event = parsed.data.event;
+      const destinations = await db
+        .select({
+          destination: notificationDestination,
+          organizationId: app.organizationId,
+        })
+        .from(notificationDestination)
+        .innerJoin(app, eq(app.id, notificationDestination.appId))
+        .where(
+          and(
+            eq(notificationDestination.kind, "slack"),
+            eq(notificationDestination.isEnabled, true),
+            eq(notificationDestination.slackTeamId, parsed.data.team_id),
+            event.channel.startsWith("D")
+              ? undefined
+              : eq(notificationDestination.slackChannelId, event.channel),
+          ),
+        );
+      const available = destinations.filter(
+        ({ destination }) => destination.slackBotTokenEncrypted,
       );
-      if (!link || !currentChat || !destination || !storedMessage) {
-        throw new Error("Slack Scout approval context was not found.");
+      if (!available.length) {
+        await db
+          .update(slackEvent)
+          .set({ processedAt: new Date() })
+          .where(eq(slackEvent.id, storedEvent.id));
+        return;
       }
-      const currentMember = await db.query.member.findFirst({
+      const primary = available[0]!;
+      const token = encryption.decrypt(
+        primary.destination.slackBotTokenEncrypted!,
+      );
+      const threadTs = event.thread_ts ?? event.ts;
+
+      if (available.length > 1) {
+        await postSlackMessage(token, {
+          channel: event.channel,
+          threadTs,
+          text: "This channel is connected to more than one Orvo app. Connect each app to a different Slack channel before asking Scout here.",
+        });
+        await db
+          .update(slackEvent)
+          .set({ processedAt: new Date() })
+          .where(eq(slackEvent.id, storedEvent.id));
+        return;
+      }
+
+      const link = await db.query.slackUserLink.findFirst({
         where: and(
-          eq(member.organizationId, currentChat.organizationId),
-          eq(member.userId, link.userId),
+          eq(slackUserLink.teamId, parsed.data.team_id),
+          eq(slackUserLink.slackUserId, event.user),
         ),
       });
-      if (!currentMember || !destination.slackBotTokenEncrypted) {
-        throw new Error("Slack user is no longer authorized.");
+      const currentMember = link
+        ? await db.query.member.findFirst({
+            where: and(
+              eq(member.organizationId, primary.organizationId),
+              eq(member.userId, link.userId),
+            ),
+          })
+        : null;
+      if (!link || !currentMember) {
+        const linkResult = await createLinkUrl({
+          teamId: parsed.data.team_id,
+          slackUserId: event.user,
+          organizationId: primary.organizationId,
+          appId: primary.destination.appId,
+          eventId: storedEvent.id,
+        });
+        if (!linkResult.success) throw new Error(linkResult.error);
+        const linkMessage = {
+          text: `Connect your Orvo account before using Scout: ${linkResult.data.url}`,
+          blocks: [
+            {
+              type: "section",
+              text: {
+                type: "mrkdwn",
+                text: "*Connect your Orvo account*\nSign in once so Scout can use your Orvo permissions in Slack.",
+              },
+            },
+            {
+              type: "actions",
+              elements: [
+                {
+                  type: "button",
+                  style: "primary",
+                  text: { type: "plain_text", text: "Connect account" },
+                  url: linkResult.data.url,
+                  action_id: "scout_link_account",
+                },
+              ],
+            },
+          ],
+        };
+        await postSlackMessage(token, {
+          channel: event.channel.startsWith("D") ? event.channel : event.user,
+          ...linkMessage,
+        });
+        if (!event.channel.startsWith("D")) {
+          await postSlackMessage(token, {
+            channel: event.channel,
+            threadTs,
+            text: `<@${event.user}> I sent you a private message to connect your Orvo account.`,
+          });
+        }
+        await db
+          .update(slackEvent)
+          .set({ processedAt: new Date() })
+          .where(eq(slackEvent.id, storedEvent.id));
+        return;
       }
-      const token = encryption.decrypt(destination.slackBotTokenEncrypted);
+
+      if (
+        !(await canAccessApp(
+          { id: primary.destination.appId },
+          { organizationId: primary.organizationId, userId: link.userId },
+        ))
+      ) {
+        throw new Error("Slack user no longer has access to this app.");
+      }
+
+      let thread = await db.query.slackScoutThread.findFirst({
+        where: and(
+          eq(slackScoutThread.teamId, parsed.data.team_id),
+          eq(slackScoutThread.channelId, event.channel),
+          eq(slackScoutThread.threadTs, threadTs),
+        ),
+      });
+      if (!thread) {
+        const chatId = genId("chat");
+        await db.transaction(async (tx) => {
+          await tx.insert(chat).values({
+            id: chatId,
+            organizationId: primary.organizationId,
+            appId: primary.destination.appId,
+            title: "Slack investigation",
+            createdBy: link.userId,
+            updatedBy: link.userId,
+          });
+          await tx.insert(slackScoutThread).values({
+            id: genId("slst"),
+            teamId: parsed.data.team_id,
+            channelId: event.channel,
+            threadTs,
+            chatId,
+            appId: primary.destination.appId,
+          });
+        });
+        thread = await db.query.slackScoutThread.findFirst({
+          where: eq(slackScoutThread.chatId, chatId),
+        });
+      }
+      if (!thread) throw new Error("Failed to create Slack Scout thread.");
+
+      const prompt =
+        event.text.replace(/<@[^>]+>/g, "").trim() ||
+        "Give me a quick overview of this app.";
+      const messageId = `slack_${storedEvent.id}`;
+      const previousUserMessage = await db.query.chatMessage.findFirst({
+        where: and(
+          eq(chatMessage.chatId, thread.chatId),
+          eq(chatMessage.id, messageId),
+        ),
+      });
+      if (previousUserMessage) {
+        const previousAssistantMessage = await db.query.chatMessage.findFirst({
+          where: and(
+            eq(chatMessage.chatId, thread.chatId),
+            eq(chatMessage.role, "assistant"),
+            gt(chatMessage.position, previousUserMessage.position),
+          ),
+          orderBy: asc(chatMessage.position),
+        });
+        if (previousAssistantMessage) {
+          const text = previousAssistantMessage.parts
+            .filter(
+              (part) => part.type === "text" && typeof part.text === "string",
+            )
+            .map((part) => String(part.text))
+            .join("");
+          await streamToSlack({
+            response: new Response(
+              text
+                ? `data: ${JSON.stringify({ type: "text-delta", delta: text })}\n\ndata: [DONE]\n\n`
+                : "data: [DONE]\n\n",
+              { status: 200 },
+            ),
+            token,
+            teamId: parsed.data.team_id,
+            slackUserId: event.user,
+            channelId: event.channel,
+            threadTs,
+            chatId: thread.chatId,
+            appId: primary.destination.appId,
+          });
+          await db
+            .update(slackEvent)
+            .set({ processedAt: new Date() })
+            .where(eq(slackEvent.id, storedEvent.id));
+          return;
+        }
+        await db
+          .delete(chatMessage)
+          .where(
+            and(
+              eq(chatMessage.chatId, thread.chatId),
+              eq(chatMessage.id, messageId),
+            ),
+          );
+      }
       await updateAgentStatus(token, {
-        channelId: action.channelId,
-        threadTs: action.threadTs,
+        channelId: event.channel,
+        threadTs,
         status: "processing",
+        title: "Scout investigation",
       });
       try {
         const response = await chatService.streamChat(
           {
-            id: currentChat.id,
+            id: thread.chatId,
             message: {
-              id: storedMessage.id,
-              role: "assistant",
-              parts: storedMessage.parts.map((part) =>
-                "toolCallId" in part && part.toolCallId === action.toolCallId
-                  ? {
-                      ...part,
-                      state: "approval-responded",
-                      approval: {
-                        id: action.approvalId,
-                        signature: action.signature,
-                        approved: job.approved === true,
-                      },
-                    }
-                  : part,
-              ),
+              id: messageId,
+              role: "user",
+              parts: [{ type: "text", text: prompt }],
             },
           },
           {
-            organizationId: currentChat.organizationId,
-            appId: currentChat.appId,
+            organizationId: primary.organizationId,
+            appId: primary.destination.appId,
             userId: link.userId,
             surface: "slack",
           },
         );
         await streamToSlack({
           response,
-          token,
-          teamId: job.teamId,
-          slackUserId: job.slackUserId,
-          channelId: action.channelId,
-          threadTs: action.threadTs,
-          chatId: currentChat.id,
-          appId: currentChat.appId,
-        });
-      } finally {
-        await updateAgentStatus(token, {
-          channelId: action.channelId,
-          threadTs: action.threadTs,
-          status: "active",
-        });
-      }
-      return;
-    }
-
-    if (!job.eventId) throw new Error("Slack event ID is missing.");
-    const storedEvent = await db.query.slackEvent.findFirst({
-      where: eq(slackEvent.id, job.eventId),
-    });
-    if (!storedEvent) throw new Error("Slack event was not found.");
-    const parsed = slackEventCallbackSchema.safeParse(storedEvent.payload);
-    if (!parsed.success) throw new Error("Stored Slack event is invalid.");
-    const event = parsed.data.event;
-    const destinations = await db
-      .select({
-        destination: notificationDestination,
-        organizationId: app.organizationId,
-      })
-      .from(notificationDestination)
-      .innerJoin(app, eq(app.id, notificationDestination.appId))
-      .where(
-        and(
-          eq(notificationDestination.kind, "slack"),
-          eq(notificationDestination.isEnabled, true),
-          eq(notificationDestination.slackTeamId, parsed.data.team_id),
-        ),
-      );
-    const available = destinations.filter(
-      ({ destination }) => destination.slackBotTokenEncrypted,
-    );
-    if (!available.length) {
-      await db
-        .update(slackEvent)
-        .set({ processedAt: new Date() })
-        .where(eq(slackEvent.id, storedEvent.id));
-      return;
-    }
-    const primary = available[0]!;
-    const token = encryption.decrypt(
-      primary.destination.slackBotTokenEncrypted!,
-    );
-    const threadTs = event.thread_ts ?? event.ts;
-
-    if (available.length > 1) {
-      await postSlackMessage(token, {
-        channel: event.channel,
-        threadTs,
-        text: "This channel is connected to more than one Orvo app. Connect each app to a different Slack channel before asking Scout here.",
-      });
-      await db
-        .update(slackEvent)
-        .set({ processedAt: new Date() })
-        .where(eq(slackEvent.id, storedEvent.id));
-      return;
-    }
-
-    const link = await db.query.slackUserLink.findFirst({
-      where: and(
-        eq(slackUserLink.teamId, parsed.data.team_id),
-        eq(slackUserLink.slackUserId, event.user),
-      ),
-    });
-    const currentMember = link
-      ? await db.query.member.findFirst({
-          where: and(
-            eq(member.organizationId, primary.organizationId),
-            eq(member.userId, link.userId),
-          ),
-        })
-      : null;
-    if (!link || !currentMember) {
-      const linkResult = await createLinkUrl({
-        teamId: parsed.data.team_id,
-        slackUserId: event.user,
-        organizationId: primary.organizationId,
-        appId: primary.destination.appId,
-        eventId: storedEvent.id,
-      });
-      if (!linkResult.success) throw new Error(linkResult.error);
-      const linkMessage = {
-        text: `Connect your Orvo account before using Scout: ${linkResult.data.url}`,
-        blocks: [
-          {
-            type: "section",
-            text: {
-              type: "mrkdwn",
-              text: "*Connect your Orvo account*\nSign in once so Scout can use your Orvo permissions in Slack.",
-            },
-          },
-          {
-            type: "actions",
-            elements: [
-              {
-                type: "button",
-                style: "primary",
-                text: { type: "plain_text", text: "Connect account" },
-                url: linkResult.data.url,
-                action_id: "scout_link_account",
-              },
-            ],
-          },
-        ],
-      };
-      await postSlackMessage(token, {
-        channel: event.channel.startsWith("D") ? event.channel : event.user,
-        ...linkMessage,
-      });
-      if (!event.channel.startsWith("D")) {
-        await postSlackMessage(token, {
-          channel: event.channel,
-          threadTs,
-          text: `<@${event.user}> I sent you a private message to connect your Orvo account.`,
-        });
-      }
-      await db
-        .update(slackEvent)
-        .set({ processedAt: new Date() })
-        .where(eq(slackEvent.id, storedEvent.id));
-      return;
-    }
-
-    let thread = await db.query.slackScoutThread.findFirst({
-      where: and(
-        eq(slackScoutThread.teamId, parsed.data.team_id),
-        eq(slackScoutThread.channelId, event.channel),
-        eq(slackScoutThread.threadTs, threadTs),
-      ),
-    });
-    if (!thread) {
-      const chatId = genId("chat");
-      await db.transaction(async (tx) => {
-        await tx.insert(chat).values({
-          id: chatId,
-          organizationId: primary.organizationId,
-          appId: primary.destination.appId,
-          title: "Slack investigation",
-          createdBy: link.userId,
-          updatedBy: link.userId,
-        });
-        await tx.insert(slackScoutThread).values({
-          id: genId("slst"),
-          teamId: parsed.data.team_id,
-          channelId: event.channel,
-          threadTs,
-          chatId,
-          appId: primary.destination.appId,
-        });
-      });
-      thread = await db.query.slackScoutThread.findFirst({
-        where: eq(slackScoutThread.chatId, chatId),
-      });
-    }
-    if (!thread) throw new Error("Failed to create Slack Scout thread.");
-
-    const prompt =
-      event.text.replace(/<@[^>]+>/g, "").trim() ||
-      "Give me a quick overview of this app.";
-    const messageId = `slack_${storedEvent.id}`;
-    const previousUserMessage = await db.query.chatMessage.findFirst({
-      where: and(
-        eq(chatMessage.chatId, thread.chatId),
-        eq(chatMessage.id, messageId),
-      ),
-    });
-    if (previousUserMessage) {
-      const previousAssistantMessage = await db.query.chatMessage.findFirst({
-        where: and(
-          eq(chatMessage.chatId, thread.chatId),
-          eq(chatMessage.role, "assistant"),
-          gt(chatMessage.position, previousUserMessage.position),
-        ),
-        orderBy: asc(chatMessage.position),
-      });
-      if (previousAssistantMessage) {
-        const text = previousAssistantMessage.parts
-          .filter(
-            (part) => part.type === "text" && typeof part.text === "string",
-          )
-          .map((part) => String(part.text))
-          .join("");
-        await streamToSlack({
-          response: new Response(
-            text
-              ? `data: ${JSON.stringify({ type: "text-delta", delta: text })}\n\ndata: [DONE]\n\n`
-              : "data: [DONE]\n\n",
-            { status: 200 },
-          ),
           token,
           teamId: parsed.data.team_id,
           slackUserId: event.user,
@@ -551,73 +621,17 @@ const createProcessScoutRun = ({
           chatId: thread.chatId,
           appId: primary.destination.appId,
         });
-        await db
-          .update(slackEvent)
-          .set({ processedAt: new Date() })
-          .where(eq(slackEvent.id, storedEvent.id));
-        return;
+      } finally {
+        await updateAgentStatus(token, {
+          channelId: event.channel,
+          threadTs,
+          status: "active",
+        });
       }
       await db
-        .delete(chatMessage)
-        .where(
-          and(
-            eq(chatMessage.chatId, thread.chatId),
-            eq(chatMessage.id, messageId),
-          ),
-        );
-    }
-    await updateAgentStatus(token, {
-      channelId: event.channel,
-      threadTs,
-      status: "processing",
-      title: "Scout investigation",
-    });
-    try {
-      const response = await chatService.streamChat(
-        {
-          id: thread.chatId,
-          message: {
-            id: messageId,
-            role: "user",
-            parts: [{ type: "text", text: prompt }],
-          },
-        },
-        {
-          organizationId: primary.organizationId,
-          appId: primary.destination.appId,
-          userId: link.userId,
-          surface: "slack",
-        },
-      );
-      await streamToSlack({
-        response,
-        token,
-        teamId: parsed.data.team_id,
-        slackUserId: event.user,
-        channelId: event.channel,
-        threadTs,
-        chatId: thread.chatId,
-        appId: primary.destination.appId,
-      });
-    } finally {
-      await updateAgentStatus(token, {
-        channelId: event.channel,
-        threadTs,
-        status: "active",
-      });
-    }
-    await db
-      .update(slackEvent)
-      .set({ processedAt: new Date() })
-      .where(eq(slackEvent.id, storedEvent.id));
-  };
-};
-
-const wrapProcessScoutRun =
-  (method: ReturnType<typeof createProcessScoutRun>, logger: Logger) =>
-  async (job: Parameters<typeof method>[0]) => {
-    try {
-      await method(job);
+        .update(slackEvent)
+        .set({ processedAt: new Date() })
+        .where(eq(slackEvent.id, storedEvent.id));
     } catch (error) {
       recordError(error);
       logger.error(
@@ -627,5 +641,6 @@ const wrapProcessScoutRun =
       throw error;
     }
   };
+};
 
-export { createProcessScoutRun, wrapProcessScoutRun };
+export { createProcessScoutRun };

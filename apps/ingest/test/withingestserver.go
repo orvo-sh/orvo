@@ -36,18 +36,31 @@ func WithIngestServer(
 // or add competing consumers before verifying persisted telemetry and accounting.
 func WithQueuedIngestServer(t *testing.T, postgresDB *pgclient.Client, clickhouseDB *chclient.Client, startWriter bool, fn func(string, *telemetry.Queue)) {
 	t.Helper()
+	withQueuedIngestServer(t, postgresDB, clickhouseDB, startWriter, false, fn)
+}
+
+func WithSelfHostedIngestServer(t *testing.T, pg *pgclient.Client, ch *chclient.Client, fn func(string)) {
+	t.Helper()
+	withQueuedIngestServer(t, pg, ch, true, true, func(addr string, _ *telemetry.Queue) { fn(addr) })
+}
+
+func withQueuedIngestServer(t *testing.T, postgresDB *pgclient.Client, clickhouseDB *chclient.Client, startWriter, selfHosted bool, fn func(string, *telemetry.Queue)) {
+	t.Helper()
 	WithTelemetryQueue(t, func(q *telemetry.Queue, _ testcontainers.Container, _ telemetry.QueueConfig) {
 		logger := NewLogger(t)
 		bg := background.New(logger)
 		auth := authservice.New(postgresDB, logger, bg, 0)
-		billing := billingservice.New(postgresDB, logger, 0)
-		svc := ingestservice.New(postgresDB, logger, billing, ingestservice.Config{Publisher: q})
+		var billing billingservice.Service = billingservice.New(postgresDB, logger, 0)
+		if selfHosted {
+			billing = billingservice.SelfHosted{RetentionDays: 30}
+		}
+		svc := ingestservice.New(postgresDB, logger, billing, ingestservice.Config{Publisher: q, SelfHosted: selfHosted})
 		server, addr := newServer(t, auth, svc, logger)
 		workerCtx, cancel := context.WithCancel(context.Background())
 		done := make(chan error, 1)
 		if startWriter {
 			go func() {
-				done <- q.RunWriter(workerCtx, logger, ingestservice.NewWriter(postgresDB, clickhouseDB, logger))
+				done <- q.RunWriter(workerCtx, logger, ingestservice.NewWriterWithConfig(postgresDB, clickhouseDB, logger, ingestservice.Config{SelfHosted: selfHosted}))
 			}()
 		}
 		defer func() {

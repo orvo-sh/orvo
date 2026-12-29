@@ -1,3 +1,4 @@
+import { ResourceDeletionWorker } from "./resource-deletion-worker";
 import { building } from "$app/environment";
 import { env } from "$env/dynamic/private";
 import { createWorkerContainer } from "$lib/server/container";
@@ -77,6 +78,7 @@ const startWorkerManager = async (
           ),
         ]
       : []),
+    new ResourceDeletionWorker(workerLogger, container.organizationService),
     new AlertRuleDraftCleanupWorker(workerLogger, container.db),
     new DashboardDraftCleanupWorker(workerLogger, container.db),
     new HeartbeatWorker(workerLogger, container.heartbeatService),

@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { appAccessCondition } from "./shared";
 import { recordError } from "$lib/instrumentation";
-import { and, eq, type DB } from "@repo/db";
+import { and, eq, isNull, type DB } from "@repo/db";
 import { app } from "@repo/db/schema";
 import type { Logger } from "@repo/logger";
 import { err, ok } from "@repo/utils";
@@ -36,6 +36,7 @@ const createGetApp =
         .where(
           and(
             eq(app.id, validated.data.id),
+            isNull(app.deletionRequestedAt),
             eq(app.organizationId, context.organizationId),
           ),
         )

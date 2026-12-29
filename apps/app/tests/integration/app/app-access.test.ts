@@ -61,14 +61,18 @@ afterAll(async () => {
 });
 
 test("enforces membership, explicit grants, tenant boundaries, and revocation in both access paths", async () => {
-  const canAccess = createCanAccessApp(db);
+  const canAccess = createCanAccessApp({ db });
   const getApp = createGetApp({ db, logger: createTestLogger() as never });
-  expect(await canAccess({ appId, organizationId, userId: "all" })).toBe(true);
+  expect(
+    await canAccess({ id: appId }, { organizationId, userId: "all" }),
+  ).toBe(true);
   expect(
     await getApp({ id: appId }, { organizationId, userId: "all" }),
   ).toMatchObject({ success: true, data: { app: { id: appId } } });
   for (const userId of ["selected", "outsider"]) {
-    expect(await canAccess({ appId, organizationId, userId })).toBe(false);
+    expect(await canAccess({ id: appId }, { organizationId, userId })).toBe(
+      false,
+    );
     expect(
       await getApp({ id: appId }, { organizationId, userId }),
     ).toMatchObject({
@@ -79,21 +83,20 @@ test("enforces membership, explicit grants, tenant boundaries, and revocation in
   await db
     .insert(memberAppAccess)
     .values({ memberId: "member_selected", appId });
-  expect(await canAccess({ appId, organizationId, userId: "selected" })).toBe(
-    true,
-  );
+  expect(
+    await canAccess({ id: appId }, { organizationId, userId: "selected" }),
+  ).toBe(true);
   expect(
     await getApp({ id: appId }, { organizationId, userId: "selected" }),
   ).toMatchObject({ success: true });
   expect(
-    await canAccess({ appId: otherAppId, organizationId, userId: "all" }),
+    await canAccess({ id: otherAppId }, { organizationId, userId: "all" }),
   ).toBe(false);
   expect(
-    await canAccess({
-      appId: otherAppId,
-      organizationId: otherOrganizationId,
-      userId: "all",
-    }),
+    await canAccess(
+      { id: otherAppId },
+      { organizationId: otherOrganizationId, userId: "all" },
+    ),
   ).toBe(false);
   expect(
     await getApp({ id: otherAppId }, { organizationId, userId: "all" }),
@@ -106,9 +109,9 @@ test("enforces membership, explicit grants, tenant boundaries, and revocation in
         eq(memberAppAccess.appId, appId),
       ),
     );
-  expect(await canAccess({ appId, organizationId, userId: "selected" })).toBe(
-    false,
-  );
+  expect(
+    await canAccess({ id: appId }, { organizationId, userId: "selected" }),
+  ).toBe(false);
   expect(
     await getApp({ id: appId }, { organizationId, userId: "selected" }),
   ).toMatchObject({ success: false });
@@ -138,4 +141,37 @@ test("app updates require the same app grant as reads", async () => {
     success: true,
     data: { app: { name: "Renamed by grant" } },
   });
+});
+
+test("app updates require the current grant and never modify an ungranted sibling", async () => {
+  const sibling = await createApp(db, { organizationId });
+  const update = createUpdateApp({ db, logger: createTestLogger() as never });
+  const context = { organizationId, userId: "selected" };
+  expect(
+    (await update({ id: sibling.id, name: "Denied rename" }, context)).success,
+  ).toBe(false);
+  expect(
+    (
+      await db.query.app.findFirst({
+        where: (table, { eq }) => eq(table.id, sibling.id),
+      })
+    )?.name,
+  ).toBe(sibling.name);
+  await db
+    .insert(memberAppAccess)
+    .values({ memberId: "member_selected", appId: sibling.id });
+  expect(
+    (await update({ id: sibling.id, name: "Allowed rename" }, context)).success,
+  ).toBe(true);
+  await db.delete(memberAppAccess).where(eq(memberAppAccess.appId, sibling.id));
+  expect(
+    (await update({ id: sibling.id, name: "Revoked rename" }, context)).success,
+  ).toBe(false);
+  expect(
+    (
+      await db.query.app.findFirst({
+        where: (table, { eq }) => eq(table.id, sibling.id),
+      })
+    )?.name,
+  ).toBe("Allowed rename");
 });

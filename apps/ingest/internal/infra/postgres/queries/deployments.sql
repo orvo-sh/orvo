@@ -27,7 +27,7 @@ VALUES (
   $10,
   $11,
   $12,
-  COALESCE(sqlc.narg('deployed_at'), NOW())
+  COALESCE(sqlc.narg('deployed_at')::timestamp, NOW())
 )
 ON CONFLICT (app_id, idempotency_key) DO UPDATE SET
   status = EXCLUDED.status,
@@ -36,7 +36,7 @@ ON CONFLICT (app_id, idempotency_key) DO UPDATE SET
   repository_url = COALESCE(NULLIF(EXCLUDED.repository_url, ''), deployment.repository_url),
   author = COALESCE(NULLIF(EXCLUDED.author, ''), deployment.author),
   author_avatar_url = COALESCE(NULLIF(EXCLUDED.author_avatar_url, ''), deployment.author_avatar_url),
-  deployed_at = COALESCE(sqlc.narg('deployed_at'), deployment.deployed_at),
+  deployed_at = COALESCE(sqlc.narg('deployed_at')::timestamp, deployment.deployed_at),
   updated_at = NOW()
 RETURNING
   id,

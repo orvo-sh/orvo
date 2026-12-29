@@ -27,6 +27,7 @@ const createUpdateApp =
           eq(app.organizationId, context.organizationId),
           eq(app.name, validated.data.name),
           ne(app.id, validated.data.id),
+          appAccessCondition(db, context),
         ),
       });
       if (existingApp) {

@@ -4,16 +4,19 @@ import { and, eq } from "drizzle-orm";
 import { appAccessCondition } from "./shared";
 
 const createCanAccessApp =
-  (db: DB) =>
-  async (input: { appId: string; organizationId: string; userId: string }) => {
+  ({ db }: { db: DB }) =>
+  async (
+    input: { id: string },
+    context: { organizationId: string; userId: string },
+  ) => {
     const [targetApp] = await db
       .select({ id: app.id })
       .from(app)
       .where(
         and(
-          eq(app.id, input.appId),
-          eq(app.organizationId, input.organizationId),
-          appAccessCondition(db, input),
+          eq(app.id, input.id),
+          eq(app.organizationId, context.organizationId),
+          appAccessCondition(db, context),
         ),
       )
       .limit(1);

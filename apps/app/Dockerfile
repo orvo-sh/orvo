@@ -36,6 +36,12 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
   && cp apps/app/package.json /out/app/package.json \
   && cp -R apps/app/build /out/app/build
 
+FROM deps AS migrate
+
+COPY packages/db packages/db
+COPY packages/clickhouse packages/clickhouse
+CMD ["sh", "-c", "pnpm --filter @repo/db db:migrate && pnpm --filter @repo/clickhouse db:migrate"]
+
 FROM base AS runner
 
 ARG ORVO_BUILD_SHA

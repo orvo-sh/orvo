@@ -17,6 +17,7 @@ SELECT
 FROM ingestion_key
 JOIN app ON app.id = ingestion_key.app_id
 WHERE ingestion_key.key = $1
+  AND app.deletion_requested_at IS NULL
   AND ingestion_key.revoked_at IS NULL
 `
 

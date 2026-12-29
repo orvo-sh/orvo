@@ -20,6 +20,7 @@ import (
 )
 
 type WriterConfig struct {
+	Deployment                                        string
 	PostgresURL, ClickHouseURL, Environment, HTTPAddr string
 	PostgresMaxConns                                  int32
 	BuildSHA, OTELEndpoint, OTELIngestionKey          string
@@ -60,6 +61,7 @@ func queueConfigFromEnv() telemetry.QueueConfig {
 func WriterConfigFromEnv() WriterConfig {
 	maxConns := postgresMaxConnsFromEnv()
 	return WriterConfig{
+		Deployment:       env.GetString("ORVO_DEPLOYMENT", "cloud"),
 		PostgresURL:      env.MustString("POSTGRES_URL"),
 		PostgresMaxConns: maxConns,
 		ClickHouseURL:    env.MustString("CLICKHOUSE_URL"),
@@ -74,6 +76,10 @@ func WriterConfigFromEnv() WriterConfig {
 }
 
 func RunWriter(ctx context.Context, c WriterConfig) error {
+	selfHosted, err := selfHostedDeployment(c.Deployment)
+	if err != nil {
+		return err
+	}
 	l := logger.New(logger.Config{ServiceName: "orvo-telemetry-writer", Environment: c.Environment})
 	// Without this the writer's spans go to the no-op tracer and, in production,
 	// its logs go nowhere: the production logger only writes through OTel.
@@ -135,7 +141,7 @@ func RunWriter(ctx context.Context, c WriterConfig) error {
 	go func() { serverErr <- server.Serve(listener) }()
 	workerErr := make(chan error, 1)
 	go func() {
-		workerErr <- q.RunWriterWithOptions(workerCtx, l, ingestservice.NewWriter(pg, ch, l), c.Writer)
+		workerErr <- q.RunWriterWithOptions(workerCtx, l, ingestservice.NewWriterWithConfig(pg, ch, l, ingestservice.Config{SelfHosted: selfHosted}), c.Writer)
 	}()
 	l.Info("RunWriter: started")
 	var result error

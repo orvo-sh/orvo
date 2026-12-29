@@ -17,6 +17,7 @@ import (
 )
 
 type Config struct {
+	SelfHosted    bool
 	Publisher     telemetry.Publisher
 	AppBaseURL    string
 	IngestBaseURL string

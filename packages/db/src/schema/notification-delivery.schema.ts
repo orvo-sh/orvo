@@ -30,13 +30,15 @@ const notificationDelivery = pgTable(
       .notNull()
       .references(() => notificationDestination.id, { onDelete: 'cascade' }),
     incidentId: text('incident_id').references(() => incident.id, {
-      onDelete: 'cascade',
+      onDelete: 'cascade'
     }),
     sourceKind: notificationSourceKind('source_kind').notNull(),
     sourceId: text('source_id').notNull(),
     eventType: notificationEventType('event_type').notNull(),
     payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
     status: notificationDeliveryStatus('status').notNull().default('pending'),
+    leaseToken: text('lease_token'),
+    leaseExpiresAt: timestamp('lease_expires_at'),
     attemptNumber: integer('attempt_number').notNull().default(0),
     nextAttemptAt: timestamp('next_attempt_at').defaultNow().notNull(),
     lastAttemptAt: timestamp('last_attempt_at'),

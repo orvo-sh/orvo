@@ -50,6 +50,9 @@ jobs:
           pnpm --filter @repo/components check-types
           pnpm --filter site build
 
+      - name: Check app types
+        run: pnpm --filter app check-types
+
       - name: Run app unit, integration, and browser tests
         run: pnpm --filter app test
 

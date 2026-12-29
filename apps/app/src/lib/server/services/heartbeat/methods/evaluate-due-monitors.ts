@@ -11,11 +11,13 @@ import { resolveHeartbeatStatus } from "../shared";
 const createEvaluateDueMonitors =
   ({
     db,
+    subscriptionRequired = true,
     logger,
     openHeartbeatIncident,
     insertHeartbeatDeliveries,
   }: {
     db: DB;
+    subscriptionRequired?: boolean;
     logger: Logger;
     openHeartbeatIncident: (
       currentDb: DB | Tx,
@@ -46,7 +48,10 @@ const createEvaluateDueMonitors =
       let newlyMissed = 0;
 
       const billingAccess = new Map<string, boolean>();
-      const hasBillingAccess = createHasHeartbeatBillingAccess({ db });
+      const hasBillingAccess = createHasHeartbeatBillingAccess({
+        db,
+        subscriptionRequired,
+      });
       for (const monitor of monitors) {
         if (!billingAccess.has(monitor.appId))
           billingAccess.set(

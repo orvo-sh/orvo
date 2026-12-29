@@ -43,6 +43,11 @@ const createHarness = async () => {
     logger: { child, info, error } as never,
     model: "test-model",
     chatUsageService: {
+      startRun: async () => ({
+        success: true,
+        data: { id: "run_test", creditLimit: 1000 },
+      }),
+      finishRun: async () => undefined,
       canStart: async () => ({ success: true }),
       recordUsage,
     } as never,

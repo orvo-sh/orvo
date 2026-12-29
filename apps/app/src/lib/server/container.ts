@@ -41,6 +41,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import Stripe from "stripe";
 
 import { Email } from "./email";
+import { getDeployment } from "./deployment";
 import { OrganizationService } from "./services/organization";
 
 const createScoutModel = () =>
@@ -60,6 +61,13 @@ const createScoutPolicy = () =>
   });
 
 const createInfrastructure = () => {
+  const deployment = getDeployment(
+    env.ORVO_DEPLOYMENT,
+    env.SELF_HOSTED_RETENTION_DAYS,
+    env.SELF_HOSTED_SCOUT_CREDITS,
+  );
+  if (deployment.selfHosted && !env.EMAIL_FROM)
+    throw new Error("EMAIL_FROM is required for self-hosting.");
   const db = getDb(env.POSTGRES_URL);
   const clickhouse = getClickHouseClient({ url: env.CLICKHOUSE_URL });
   const storage =
@@ -72,15 +80,18 @@ const createInfrastructure = () => {
           bucket: env.S3_BUCKET_NAME,
         })
       : null;
-  const stripe = env.STRIPE_SECRET_KEY
-    ? new Stripe(env.STRIPE_SECRET_KEY, { apiVersion: "2026-05-27.dahlia" })
-    : null;
+  const stripe =
+    !deployment.selfHosted && env.STRIPE_SECRET_KEY
+      ? new Stripe(env.STRIPE_SECRET_KEY, { apiVersion: "2026-05-27.dahlia" })
+      : null;
   const email = new Email({
     resendApiKey: env.RESEND_API_KEY,
+    from: env.EMAIL_FROM,
     transport: dev ? "console" : "resend",
   });
 
   return {
+    deployment,
     panelCache: new MemoryCache<
       Awaited<ReturnType<ReturnType<typeof createGetPanelData>>>
     >({
@@ -141,12 +152,12 @@ const createServerContainer = (logger: Logger) => {
       ingestBaseUrl: env.INGEST_BASE_URL,
     },
   );
-  const notificationDeliveryService = new NotificationDeliveryService(
+  const notificationDeliveryService = new NotificationDeliveryService({
     db,
     logger,
     encryption,
     email,
-  );
+  });
   const notificationDestinationService = new NotificationDestinationService(
     db,
     logger,
@@ -177,23 +188,33 @@ const createServerContainer = (logger: Logger) => {
     {
       appBaseUrl: env.ORIGIN,
       ingestBaseUrl: env.INGEST_BASE_URL,
+      subscriptionRequired: !getInfrastructure().deployment.selfHosted,
     },
   );
-  const appService = new AppService(
+  const appService = new AppService({
     db,
     logger,
     ingestionKeyService,
     alertRuleService,
     clickhouse,
-  );
+  });
   const invitationService = new InvitationService(db);
   const onboardingService = new OnboardingService(
     db,
     ingestionKeyService,
-    { otlpBaseUrl: env.INGEST_BASE_URL },
+    { otlpBaseUrl: env.INGEST_INTERNAL_URL || env.INGEST_BASE_URL },
     logger,
   );
-  const chatUsageService = new ChatUsageService(db, logger);
+  const chatUsageService = new ChatUsageService({
+    db,
+    logger,
+    selfHosted: getInfrastructure().deployment.selfHosted
+      ? {
+          credits: getInfrastructure().deployment.scoutCredits,
+          retentionDays: getInfrastructure().deployment.retentionDays,
+        }
+      : undefined,
+  });
   const billingService = createBillingService(logger, getInfrastructure());
   const uploadService = new UploadService(logger, storage, {
     cdnBaseUrl: env.CDN_BASE_URL,
@@ -273,14 +294,14 @@ const createServerContainer = (logger: Logger) => {
     env.CDN_BASE_URL,
     createScoutPolicy(),
   );
-  const slackIntegrationService = new SlackIntegrationService(
+  const slackIntegrationService = new SlackIntegrationService({
     db,
     logger,
     encryption,
     notificationDeliveryService,
     incidentService,
     chatService,
-    {
+    config: {
       clientId: env.SLACK_CLIENT_ID ?? "",
       clientSecret: env.SLACK_CLIENT_SECRET ?? "",
       redirectUri: new URL(
@@ -289,7 +310,7 @@ const createServerContainer = (logger: Logger) => {
       ).toString(),
       origin: env.ORIGIN,
     },
-  );
+  });
 
   return {
     organizationService,
@@ -321,14 +342,14 @@ const createServerContainer = (logger: Logger) => {
 };
 
 const createWorkerContainer = (logger: Logger) => {
-  const { db, clickhouse, email, encryption } = getInfrastructure();
+  const { db, clickhouse, email, encryption, stripe } = getInfrastructure();
   const billingService = createBillingService(logger, getInfrastructure());
-  const notificationDeliveryService = new NotificationDeliveryService(
+  const notificationDeliveryService = new NotificationDeliveryService({
     db,
     logger,
     encryption,
     email,
-  );
+  });
   const notificationDestinationService = new NotificationDestinationService(
     db,
     logger,
@@ -354,16 +375,26 @@ const createWorkerContainer = (logger: Logger) => {
     {
       appBaseUrl: env.ORIGIN,
       ingestBaseUrl: env.INGEST_BASE_URL,
+      subscriptionRequired: !getInfrastructure().deployment.selfHosted,
     },
   );
-  const appService = new AppService(
+  const appService = new AppService({
     db,
     logger,
     ingestionKeyService,
     alertRuleService,
     clickhouse,
-  );
-  const chatUsageService = new ChatUsageService(db, logger);
+  });
+  const chatUsageService = new ChatUsageService({
+    db,
+    logger,
+    selfHosted: getInfrastructure().deployment.selfHosted
+      ? {
+          credits: getInfrastructure().deployment.scoutCredits,
+          retentionDays: getInfrastructure().deployment.retentionDays,
+        }
+      : undefined,
+  });
   const chatService = new ChatService(
     db,
     logger,
@@ -385,14 +416,14 @@ const createWorkerContainer = (logger: Logger) => {
     env.CDN_BASE_URL,
     createScoutPolicy(),
   );
-  const slackIntegrationService = new SlackIntegrationService(
+  const slackIntegrationService = new SlackIntegrationService({
     db,
     logger,
     encryption,
     notificationDeliveryService,
     incidentService,
     chatService,
-    {
+    config: {
       clientId: env.SLACK_CLIENT_ID ?? "",
       clientSecret: env.SLACK_CLIENT_SECRET ?? "",
       redirectUri: new URL(
@@ -401,9 +432,17 @@ const createWorkerContainer = (logger: Logger) => {
       ).toString(),
       origin: env.ORIGIN,
     },
-  );
+  });
+
+  const organizationService = new OrganizationService({
+    db,
+    logger,
+    appService,
+    stripe,
+  });
 
   return {
+    organizationService,
     billingService,
     clickhouse,
     db,

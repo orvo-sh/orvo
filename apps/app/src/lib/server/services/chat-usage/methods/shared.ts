@@ -1,3 +1,5 @@
+import { PLANS } from "$lib/constants";
+
 const CREDIT_MULTIPLIER = 0.00024;
 
 type ChatTokenUsage = {
@@ -11,7 +13,9 @@ type ChatTokenUsage = {
 };
 
 const tokenCount = (value: number | null | undefined) =>
-  value != null && Number.isFinite(value) ? Math.max(0, Math.ceil(value)) : undefined;
+  value != null && Number.isFinite(value)
+    ? Math.max(0, Math.ceil(value))
+    : undefined;
 
 const sumChatUsage = (calls: readonly ChatTokenUsage[]) => {
   let inputTokens = 0;
@@ -24,12 +28,13 @@ const sumChatUsage = (calls: readonly ChatTokenUsage[]) => {
     const reasoning = tokenCount(call.outputTokenDetails?.reasoningTokens);
     // AI SDK outputTokens is the billed total, including reasoning. Use its
     // components only when the total is missing.
-    const output = tokenCount(call.outputTokens) ??
+    const output =
+      tokenCount(call.outputTokens) ??
       (text != null && reasoning != null
         ? text + reasoning
         : input != null && total != null
           ? Math.max(0, total - input)
-          : text ?? reasoning);
+          : (text ?? reasoning));
 
     inputTokens += input ?? Math.max(0, (total ?? 0) - (output ?? 0));
     outputTokens += output ?? 0;
@@ -40,11 +45,37 @@ const sumChatUsage = (calls: readonly ChatTokenUsage[]) => {
     outputTokens,
     totalTokens: inputTokens + outputTokens,
     credits: calls.length
-      ? Math.max(1, Math.ceil((inputTokens + outputTokens * 6) * CREDIT_MULTIPLIER))
+      ? Math.max(
+          1,
+          Math.ceil((inputTokens + outputTokens * 6) * CREDIT_MULTIPLIER),
+        )
       : 0,
   };
 };
 
-const calculateChatCredits = (usage: ChatTokenUsage) => sumChatUsage([usage]).credits;
+const calculateChatCredits = (usage: ChatTokenUsage) =>
+  sumChatUsage([usage]).credits;
 
-export { calculateChatCredits, sumChatUsage, type ChatTokenUsage };
+const getAvailableChatCredits = (usage: {
+  remainingCredits: number;
+  canUseOverage: boolean;
+  overageBudgetCents: number | null;
+  overageCostCents: number;
+}) =>
+  usage.remainingCredits +
+  (usage.canUseOverage
+    ? usage.overageBudgetCents === null
+      ? Infinity
+      : Math.max(
+          0,
+          ((usage.overageBudgetCents - usage.overageCostCents) * 10) /
+            PLANS.pro.scoutOveragePricePerThousandCredits,
+        )
+    : 0);
+
+export {
+  calculateChatCredits,
+  sumChatUsage,
+  getAvailableChatCredits,
+  type ChatTokenUsage,
+};

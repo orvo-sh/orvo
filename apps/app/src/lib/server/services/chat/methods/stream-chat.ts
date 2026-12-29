@@ -114,6 +114,7 @@ const createStreamChat =
     }
 
     let releaseRun: (() => Promise<void>) | undefined;
+    let activeAllowanceId: string | undefined;
     let settleRun: (() => Promise<void>) | undefined;
     try {
       const ownedChat = await findOwnedChat(
@@ -250,8 +251,23 @@ const createStreamChat =
 
       // Every write below happens under this chat's single run lease. The stream keeps
       // renewing it until persistence finishes, and stops at maxRunMs.
+      const allowance = await chatUsageService.startRun({
+        organizationId: context.organizationId,
+      });
+      if (!allowance.success)
+        return new Response(allowance.error, { status: 402 });
+      activeAllowanceId = allowance.data.id;
+      const finishAllowance = async () => {
+        if (!activeAllowanceId) return;
+        await chatUsageService.finishRun(
+          { id: activeAllowanceId },
+          { organizationId: context.organizationId },
+        );
+        activeAllowanceId = undefined;
+      };
       const runId = await claimChatRun(db, ownedChat.id, contextPolicy.leaseMs);
       if (!runId) {
+        await finishAllowance();
         return new Response("Scout is already responding in this chat.", {
           status: 409,
         });
@@ -288,6 +304,7 @@ const createStreamChat =
           clearInterval(heartbeat);
           try {
             await releaseChatRun(db, ownedChat.id, runId);
+            await finishAllowance();
           } catch (error) {
             recordError(error);
             logger.warn("streamChat: failed to release chat run lease", {
@@ -575,7 +592,12 @@ const createStreamChat =
             ? "user-approval"
             : "not-applicable",
         experimental_toolApprovalSecret: toolApprovalSecret,
-        stopWhen: stepCountIs(12),
+        stopWhen: [
+          stepCountIs(12),
+          () =>
+            sumChatUsage(Array.from(modelCalls.values())).credits >=
+            allowance.data.creditLimit,
+        ],
         maxOutputTokens: contextPolicy.outputReserveTokens,
         maxRetries: 5,
         abortSignal,
@@ -706,6 +728,11 @@ const createStreamChat =
     } catch (error) {
       await settleRun?.();
       await releaseRun?.();
+      if (activeAllowanceId)
+        await chatUsageService.finishRun(
+          { id: activeAllowanceId },
+          { organizationId: context.organizationId },
+        );
       recordError(error);
       logger.error("streamChat: failed to start stream", error as Error);
       return new Response("Failed to start chat.", { status: 500 });

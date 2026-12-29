@@ -102,11 +102,10 @@ const createMcpServer = (
 
   const resolveApp = async (appId?: string) => {
     if (appId) {
-      const hasAccess = await dependencies.appService.canAccessApp({
-        appId,
-        organizationId: context.organizationId,
-        userId: context.userId,
-      });
+      const hasAccess = await dependencies.appService.canAccessApp(
+        { id: appId },
+        { organizationId: context.organizationId, userId: context.userId },
+      );
       if (!hasAccess) {
         return {
           success: false as const,

@@ -67,10 +67,6 @@ const wrapMethod = (
 
         if (result instanceof Promise) {
           return result
-            .then((value) => {
-              span.setStatus({ code: SpanStatusCode.OK });
-              return value;
-            })
             .catch((error) => {
               recordSpanError(span, error);
               throw error;
@@ -80,7 +76,6 @@ const wrapMethod = (
             });
         }
 
-        span.setStatus({ code: SpanStatusCode.OK });
         span.end();
 
         return result;
@@ -100,7 +95,8 @@ const wrapMethod = (
   return wrapped;
 };
 
-const Trace = (options?: TraceOptions) =>
+const Trace =
+  (options?: TraceOptions) =>
   (
     target: object,
     propertyKey: string | symbol,
@@ -116,7 +112,7 @@ const Trace = (options?: TraceOptions) =>
     const spanName =
       typeof options === "string"
         ? options
-        : options?.name ?? `${className}.${methodName}`;
+        : (options?.name ?? `${className}.${methodName}`);
     const getAttributes =
       typeof options === "object" ? options.attributes : undefined;
 
@@ -124,7 +120,8 @@ const Trace = (options?: TraceOptions) =>
     return descriptor;
   };
 
-const NoTrace = () =>
+const NoTrace =
+  () =>
   (
     _target: object,
     _propertyKey: string | symbol,
@@ -140,7 +137,8 @@ const NoTrace = () =>
     return descriptor;
   };
 
-const Instrument = (options: InstrumentOptions = {}) =>
+const Instrument =
+  (options: InstrumentOptions = {}) =>
   <T extends new (...args: never[]) => object>(constructor: T) => {
     const prototype = constructor.prototype;
     const ignored = new Set(options.ignore ?? []);

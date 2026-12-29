@@ -351,6 +351,11 @@ test("a streamed Scout turn resumes after browser actions and saves without repl
     logger: createTestLogger() as never,
     model,
     chatUsageService: {
+      startRun: async () => ({
+        success: true,
+        data: { id: "run_test", creditLimit: 1000 },
+      }),
+      finishRun: async () => undefined,
       canStart: async () => ({ success: true }),
       recordUsage: async () => ({ success: true }),
     } as never,

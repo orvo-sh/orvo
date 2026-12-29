@@ -3,7 +3,7 @@ import type { DB } from "@repo/db";
 import { app, member, memberAppAccess } from "@repo/db/schema";
 import type { Logger } from "@repo/logger";
 import { err, ok } from "@repo/utils";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 
 const createListApps =
   ({ db, logger }: { db: DB; logger: Logger }) =>
@@ -26,6 +26,7 @@ const createListApps =
           .where(
             and(
               eq(app.organizationId, context.organizationId),
+              isNull(app.deletionRequestedAt),
               eq(memberAppAccess.memberId, membership.id),
             ),
           )
@@ -34,7 +35,10 @@ const createListApps =
       }
 
       const apps = await db.query.app.findMany({
-        where: eq(app.organizationId, context.organizationId),
+        where: and(
+          eq(app.organizationId, context.organizationId),
+          isNull(app.deletionRequestedAt),
+        ),
         orderBy: [asc(app.createdAt), asc(app.name)],
       });
 

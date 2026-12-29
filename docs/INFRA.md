@@ -6,6 +6,10 @@ Dockerfiles and health/readiness endpoints, local setup, schemas, and migrations
 The hosted Orvo service is operated separately. Its deployment configuration,
 credentials, and runbooks do not belong in this repository.
 
+Experimental standalone installations use the root `compose.yaml` and
+[Self-hosting guide](SELF_HOSTING.md). Configure the required root `.env` values
+before starting that stack; the per-service examples below are for development.
+
 ## Local setup
 
 Use the environment examples in `apps/app` and `apps/ingest`. Set database URLs
@@ -33,3 +37,25 @@ The two Go entry points share packages in `apps/ingest`: `cmd/ingest` serves
 HTTP and `cmd/telemetry-writer` drains the queue. Deploy them independently from
 the same tested revision. See [telemetry delivery](TELEMETRY.md) for the delivery
 contract, failure behavior, and scaling requirements.
+
+## Recoverable cleanup and worker ownership
+
+App and organization deletion first commits `deletion_requested_at` and the
+requesting user ID. Pending apps are unavailable to app access checks and ingest;
+cleanup is irreversible once accepted. A failed ClickHouse or billing operation
+leaves this marker intact. The `resource-deletions` worker resumes pending work
+every minute, including after a process restart. Apply the Postgres migrations
+before starting the updated app and ingest together.
+
+Alert evaluations fence state changes with their lease token. Notification
+workers claim one delivery at a time; expired claims become eligible again.
+External delivery remains at least once: a crash after the provider accepts a
+notification and before its database acknowledgement can still cause a retry.
+
+Scout serializes model runs per organization using an expiring database lease.
+Chat stops at model-step boundaries when its admitted credit allowance is used;
+one in-flight model step can exceed that allowance. Each step uses the configured Scout output
+reserve, each turn has at most 12 steps, and a turn uses the configured run timeout.
+This is a bounded admission policy, not an exact provider-spend cap. Navigation
+receipts settle once under the usage lock and cannot charge beyond the remaining
+allowance. Failed or abandoned navigation requests do not charge usage.

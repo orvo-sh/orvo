@@ -13,11 +13,13 @@ import { buildHeartbeatIncidentSourceKey } from "../shared";
 const createRecordHeartbeatCheckInBySecret =
   ({
     db,
+    subscriptionRequired = true,
     logger,
     incidentService,
     insertHeartbeatDeliveries,
   }: {
     db: DB;
+    subscriptionRequired?: boolean;
     logger: Logger;
     incidentService: {
       recoverSourceIncident: (
@@ -63,7 +65,11 @@ const createRecordHeartbeatCheckInBySecret =
         return err("Heartbeat monitor not found.");
       }
 
-      if (!(await createHasHeartbeatBillingAccess({ db })(existing.appId)))
+      if (
+        !(await createHasHeartbeatBillingAccess({ db, subscriptionRequired })(
+          existing.appId,
+        ))
+      )
         return err("An active subscription is required.");
 
       const now = new Date();

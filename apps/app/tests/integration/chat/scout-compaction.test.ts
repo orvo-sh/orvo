@@ -193,7 +193,10 @@ const createScout = (
               usage: { input_tokens: 2_000, output_tokens: 100 },
             }),
   );
-  const usage = new ChatUsageService(db, createTestLogger() as never);
+  const usage = new ChatUsageService({
+    db,
+    logger: createTestLogger() as never,
+  });
   const stream = createStreamChat({
     db,
     logger: createTestLogger() as never,

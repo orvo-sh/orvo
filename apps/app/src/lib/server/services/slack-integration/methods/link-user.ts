@@ -1,3 +1,4 @@
+import { createCanAccessApp } from "../../app/methods/can-access-app";
 import { createHash, randomBytes } from "node:crypto";
 import { recordError } from "$lib/instrumentation";
 import type { DB } from "@repo/db";
@@ -61,7 +62,13 @@ const createCompleteLink =
           eq(member.userId, context.userId),
         ),
       });
-      if (!currentMember) {
+      if (
+        !currentMember ||
+        !(await createCanAccessApp({ db })(
+          { id: state.appId },
+          { organizationId: state.organizationId, userId: context.userId },
+        ))
+      ) {
         return err("Your Orvo account cannot access this Slack integration.");
       }
 

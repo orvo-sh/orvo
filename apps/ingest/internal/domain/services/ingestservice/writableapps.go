@@ -27,7 +27,7 @@ func (service *service) withWritableApps(ctx context.Context, input writableApps
 	}
 	defer tx.Rollback(ctx)
 
-	rows, err := tx.Query(ctx, `SELECT id FROM app WHERE id = ANY($1::text[]) ORDER BY id FOR SHARE`, input.AppIDs)
+	rows, err := tx.Query(ctx, `SELECT id FROM app WHERE id = ANY($1::text[]) AND deletion_requested_at IS NULL ORDER BY id FOR SHARE`, input.AppIDs)
 	if err != nil {
 		return err
 	}

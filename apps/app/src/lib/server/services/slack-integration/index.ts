@@ -1,13 +1,11 @@
+import { createTestIntegration } from "./methods/test-integration";
 import { Instrument } from "$lib/instrumentation";
 import type { IncidentService } from "$lib/server/services/incident";
 import type { ChatService } from "$lib/server/services/chat";
 import type { NotificationDeliveryService } from "$lib/server/services/notification-delivery";
 import type { DB } from "@repo/db";
-import { notificationDestination } from "@repo/db/schema";
 import type { Encryption } from "@repo/encryption";
 import type { Logger } from "@repo/logger";
-import { err, ok } from "@repo/utils";
-import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { createCompleteOauth } from "./methods/complete-oauth";
@@ -18,15 +16,13 @@ import { createIngestEvent } from "./methods/ingest-event";
 import { createCompleteLink, createCreateLinkUrl } from "./methods/link-user";
 import { createListChannels } from "./methods/list-channels";
 import { createProcessAction } from "./methods/process-action";
-import {
-  createProcessScoutRun,
-  wrapProcessScoutRun,
-} from "./methods/process-scout-run";
+import { createProcessScoutRun } from "./methods/process-scout-run";
 import { createUpdateChannel } from "./methods/update-channel";
 import { updateSlackChannelInputSchema } from "./schema";
 
 @Instrument({ prefix: "slackIntegration" })
 class SlackIntegrationService {
+  private testIntegrationMethod: ReturnType<typeof createTestIntegration>;
   private createConnectUrlMethod: ReturnType<typeof createCreateConnectUrl>;
   private completeOauthMethod: ReturnType<typeof createCompleteOauth>;
   private getIntegrationMethod: ReturnType<typeof createGetIntegration>;
@@ -41,20 +37,32 @@ class SlackIntegrationService {
   private completeLinkMethod: ReturnType<typeof createCompleteLink>;
   private processScoutRunMethod: ReturnType<typeof createProcessScoutRun>;
 
-  constructor(
-    private db: DB,
-    logger: Logger,
-    encryption: Encryption,
-    private notificationDeliveryService: NotificationDeliveryService,
-    incidentService: IncidentService,
-    chatService: ChatService,
+  constructor({
+    db,
+    logger,
+    encryption,
+    notificationDeliveryService,
+    incidentService,
+    chatService,
+    config,
+  }: {
+    db: DB;
+    logger: Logger;
+    encryption: Encryption;
+    notificationDeliveryService: NotificationDeliveryService;
+    incidentService: IncidentService;
+    chatService: ChatService;
     config: {
       clientId: string;
       clientSecret: string;
       redirectUri: string;
       origin: string;
-    },
-  ) {
+    };
+  }) {
+    this.testIntegrationMethod = createTestIntegration({
+      db,
+      notificationDeliveryService,
+    });
     const childLogger = logger.child("SlackIntegrationService");
     this.createConnectUrlMethod = createCreateConnectUrl({
       db,
@@ -97,17 +105,14 @@ class SlackIntegrationService {
       origin: config.origin,
     });
     this.completeLinkMethod = createCompleteLink({ db, logger: childLogger });
-    this.processScoutRunMethod = wrapProcessScoutRun(
-      createProcessScoutRun({
-        db,
-        encryption,
-        chatService,
-        origin: config.origin,
-        createLinkUrl: this.createLinkUrlMethod,
-        logger: childLogger,
-      }),
-      childLogger,
-    );
+    this.processScoutRunMethod = createProcessScoutRun({
+      db,
+      encryption,
+      chatService,
+      origin: config.origin,
+      createLinkUrl: this.createLinkUrlMethod,
+      logger: childLogger,
+    });
   }
 
   async createConnectUrl(context: {
@@ -141,20 +146,7 @@ class SlackIntegrationService {
   }
 
   async testIntegration(context: { appId: string }) {
-    const destination = await this.db.query.notificationDestination.findFirst({
-      where: and(
-        eq(notificationDestination.appId, context.appId),
-        eq(notificationDestination.kind, "slack"),
-      ),
-    });
-    if (!destination) return err("Slack is not connected.");
-    const attempt = await this.notificationDeliveryService.createTestDelivery(
-      destination,
-      context,
-    );
-    return attempt.success
-      ? ok(undefined)
-      : err(attempt.errorMessage ?? "Slack test notification failed.");
+    return this.testIntegrationMethod(context);
   }
 
   async disconnectIntegration(context: { appId: string }) {

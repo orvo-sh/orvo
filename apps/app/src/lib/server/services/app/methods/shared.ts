@@ -1,12 +1,12 @@
 import type { DB } from "@repo/db";
 import { app, member, memberAppAccess } from "@repo/db/schema";
-import { and, eq, exists, or } from "drizzle-orm";
+import { and, eq, exists, or, isNull, sql } from "drizzle-orm";
 
 const appAccessCondition = (
   db: DB,
   context: { organizationId: string; userId: string },
 ) =>
-  exists(
+  sql<boolean>`${isNull(app.deletionRequestedAt)} AND ${exists(
     db
       .select({ id: member.id })
       .from(member)
@@ -30,7 +30,7 @@ const appAccessCondition = (
           ),
         ),
       ),
-  );
+  )}`;
 
 const isAppNameConflict = (error: unknown) => {
   let current = error;

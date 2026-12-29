@@ -1,5 +1,5 @@
 import { recordError } from "$lib/instrumentation";
-import { and, eq, sql, type DB } from "@repo/db";
+import { and, eq, or, sql, type DB } from "@repo/db";
 import {
   app,
   member,
@@ -34,36 +34,47 @@ const createDeleteOrganization =
     if (!validated.success)
       return err("Enter the organization name to confirm deletion.");
     const startedAt = Date.now();
+    let deletionStarted = false;
     try {
-      const result = await db.transaction(async (tx) => {
+      const prepared = await db.transaction(async (tx) => {
         // Serialize with trial creation, Checkout, and Stripe reconciliation.
         await tx.execute(
           sql`select pg_advisory_xact_lock(hashtext(${context.organizationId}))`,
         );
         // Lock the parent before capturing apps so new app creation cannot race.
+        // An accepted deletion is irreversible; recovery uses its persisted requester.
         const [owned] = await tx
           .select({
             id: organization.id,
             name: organization.name,
             stripeCustomerId: organization.stripeCustomerId,
+            deletionRequestedBy: organization.deletionRequestedBy,
           })
           .from(organization)
-          .innerJoin(member, eq(member.organizationId, organization.id))
+          .leftJoin(
+            member,
+            and(
+              eq(member.organizationId, organization.id),
+              eq(member.userId, context.userId),
+            ),
+          )
           .where(
             and(
               eq(organization.id, context.organizationId),
-              eq(member.userId, context.userId),
-              eq(member.role, "owner"),
+              or(
+                eq(member.role, "owner"),
+                eq(organization.deletionRequestedBy, context.userId),
+              ),
             ),
           )
-          .for("update", { of: [organization, member] });
+          .for("update", { of: [organization] });
         if (!owned)
           return err(
             "Only an organization owner can delete this organization.",
           );
         if (validated.data.name !== owned.name)
           return err("The organization name does not match.");
-        if (context.soleMemberOnly) {
+        if (context.soleMemberOnly && !owned.deletionRequestedBy) {
           const members = await tx
             .select({ id: member.id })
             .from(member)
@@ -72,6 +83,44 @@ const createDeleteOrganization =
           if (members.length !== 1)
             return err("Organization membership changed. Please try again.");
         }
+        await tx
+          .update(organization)
+          .set({
+            deletionRequestedAt: new Date(),
+            deletionRequestedBy: context.userId,
+          })
+          .where(eq(organization.id, owned.id));
+        await tx
+          .update(app)
+          .set({
+            deletionRequestedAt: new Date(),
+            deletionRequestedBy: context.userId,
+          })
+          .where(eq(app.organizationId, owned.id));
+        return ok(owned);
+      });
+      if (!prepared.success) return prepared;
+      deletionStarted = true;
+      const result = await db.transaction(async (tx) => {
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtext(${context.organizationId}))`,
+        );
+        const [owned] = await tx
+          .select()
+          .from(organization)
+          .where(eq(organization.id, context.organizationId))
+          .for("update");
+        if (!owned) return ok({ id: context.organizationId, appCount: 0 });
+        await tx
+          .select({ id: member.id })
+          .from(member)
+          .where(
+            and(
+              eq(member.organizationId, owned.id),
+              eq(member.userId, context.userId),
+            ),
+          )
+          .for("update");
         const apps = await tx
           .select({ id: app.id, name: app.name })
           .from(app)
@@ -146,11 +195,22 @@ const createDeleteOrganization =
       return result.success ? ok({ id: result.data.id }) : result;
     } catch (error) {
       recordError(error);
-      logger.error(
-        "deleteOrganization: failed to delete organization",
-        error as Error,
+      if (deletionStarted)
+        logger.warn("deleteOrganization: cleanup scheduled for retry", {
+          organizationId: context.organizationId,
+          errorCategory: error instanceof Error ? error.name : "unknown",
+          durationMs: Date.now() - startedAt,
+        });
+      else
+        logger.error(
+          "deleteOrganization: failed to start deletion",
+          error as Error,
+        );
+      return err(
+        deletionStarted
+          ? "Organization deletion started. Cleanup will retry automatically."
+          : "Failed to delete organization. Please try again.",
       );
-      return err("Failed to delete organization. Please try again.");
     }
   };
 

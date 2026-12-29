@@ -63,9 +63,11 @@ const createResolveNavigation =
 
     const id = genId("nav");
     let step = "reserve request";
+    let runId: string | undefined;
     try {
-      const allowance = await usage.canStart({ organizationId });
+      const allowance = await usage.startRun({ organizationId });
       if (!allowance.success) return err(allowance.error);
+      runId = allowance.data.id;
 
       const reserved = await db.transaction(async (tx) => {
         await tx.execute(
@@ -263,8 +265,13 @@ const createResolveNavigation =
         if (output.selection === "named" && name) {
           const query = name.toLowerCase();
           rows = rows.filter((dep) =>
-            [dep.id, dep.version, dep.service, dep.commitSha ?? "", dep.author ?? ""]
-              .some((field) => field.toLowerCase().includes(query)),
+            [
+              dep.id,
+              dep.version,
+              dep.service,
+              dep.commitSha ?? "",
+              dep.author ?? "",
+            ].some((field) => field.toLowerCase().includes(query)),
           );
           const exact = rows.filter(
             (dep) =>
@@ -349,6 +356,8 @@ const createResolveNavigation =
         failure,
       );
       return err("Scout couldn’t resolve that request. Try again.");
+    } finally {
+      if (runId) await usage.finishRun({ id: runId }, { organizationId });
     }
   };
 

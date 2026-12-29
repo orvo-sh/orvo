@@ -15,6 +15,7 @@ class ScoutNavigationService {
     });
     this.completeNavigationMethod = createCompleteNavigation({
       db: dependencies.db,
+      usage: dependencies.usage,
       logger,
     });
   }

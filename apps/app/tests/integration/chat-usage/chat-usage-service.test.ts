@@ -34,7 +34,7 @@ describe("ChatUsageService", () => {
     container = await startPostgresContainer();
     db = getTestDb(container.getConnectionUri());
     await applyPostgresMigrations(db);
-    service = new ChatUsageService(db, createTestLogger() as never);
+    service = new ChatUsageService({ db, logger: createTestLogger() as never });
   });
 
   beforeEach(async () => {
@@ -79,11 +79,13 @@ describe("ChatUsageService", () => {
 
   test("charges usage against the organization_usage counter", async () => {
     const result = await service.recordUsage(
-      [{
-        inputTokens: 125,
-        outputTokens: 75,
-        totalTokens: 200,
-      }],
+      [
+        {
+          inputTokens: 125,
+          outputTokens: 75,
+          totalTokens: 200,
+        },
+      ],
       { organizationId: "org_chat_usage" },
     );
     expect(result).toMatchObject({
@@ -110,15 +112,29 @@ describe("ChatUsageService", () => {
     const organizationId = "org_chat_usage";
     const userId = "usr_metering";
     const chatId = "chat_metering";
-    await db.insert(user).values({
-      id: userId, name: "Metering test", email: "metering@test.example",
-    }).onConflictDoNothing();
+    await db
+      .insert(user)
+      .values({
+        id: userId,
+        name: "Metering test",
+        email: "metering@test.example",
+      })
+      .onConflictDoNothing();
     const app = await createApp(db, { organizationId });
     await db.insert(chat).values({
-      id: chatId, title: "New chat", organizationId, appId: app.id, createdBy: userId,
+      id: chatId,
+      title: "New chat",
+      organizationId,
+      appId: app.id,
+      createdBy: userId,
     });
     const tokens = (input: number, output: number, reasoning: number) => ({
-      inputTokens: { total: input, noCache: input, cacheRead: 0, cacheWrite: 0 },
+      inputTokens: {
+        total: input,
+        noCache: input,
+        cacheRead: 0,
+        cacheWrite: 0,
+      },
       outputTokens: { total: output, text: output - reasoning, reasoning },
     });
     const stop = { unified: "stop" as const, raw: undefined };
@@ -130,19 +146,29 @@ describe("ChatUsageService", () => {
           stream: simulateReadableStream({
             chunks: [
               { type: "stream-start", warnings: [] },
-              ...(first ? [{
-                type: "tool-call" as const,
-                toolCallId: "load",
-                toolName: "load_skill",
-                input: JSON.stringify({ name: "investigation" }),
-              }] : [
-                { type: "text-start" as const, id: "answer" },
-                { type: "text-delta" as const, id: "answer", delta: "Investigation complete." },
-                { type: "text-end" as const, id: "answer" },
-              ]),
+              ...(first
+                ? [
+                    {
+                      type: "tool-call" as const,
+                      toolCallId: "load",
+                      toolName: "load_skill",
+                      input: JSON.stringify({ name: "investigation" }),
+                    },
+                  ]
+                : [
+                    { type: "text-start" as const, id: "answer" },
+                    {
+                      type: "text-delta" as const,
+                      id: "answer",
+                      delta: "Investigation complete.",
+                    },
+                    { type: "text-end" as const, id: "answer" },
+                  ]),
               {
                 type: "finish",
-                finishReason: first ? { unified: "tool-calls", raw: undefined } : stop,
+                finishReason: first
+                  ? { unified: "tool-calls", raw: undefined }
+                  : stop,
                 usage: first ? tokens(2_000, 500, 400) : tokens(650, 310, 250),
               },
             ],
@@ -172,14 +198,17 @@ describe("ChatUsageService", () => {
         maxRunMs: 900_000,
       },
     });
-    const response = await stream({
-      id: chatId,
-      message: {
-        id: "msg_metering",
-        role: "user",
-        parts: [{ type: "text", text: "Investigate checkout errors" }],
+    const response = await stream(
+      {
+        id: chatId,
+        message: {
+          id: "msg_metering",
+          role: "user",
+          parts: [{ type: "text", text: "Investigate checkout errors" }],
+        },
       },
-    }, { organizationId, appId: app.id, userId });
+      { organizationId, appId: app.id, userId },
+    );
     const body = await response.text();
     expect(response.status, body).toBe(200);
     expect(body).toContain("Investigation complete.");
@@ -194,10 +223,9 @@ describe("ChatUsageService", () => {
   test("records concurrent usage without losing increments", async () => {
     await Promise.all(
       Array.from({ length: 10 }, () =>
-        service.recordUsage(
-          [{ totalTokens: 100 }],
-          { organizationId: "org_chat_usage" },
-        ),
+        service.recordUsage([{ totalTokens: 100 }], {
+          organizationId: "org_chat_usage",
+        }),
       ),
     );
 
@@ -341,6 +369,54 @@ describe("ChatUsageService", () => {
       stripeIngestBytesReported: 0,
       stripeChatCreditsReported: 0,
       notified70At: null,
+    });
+  });
+  test("concurrent runs share one allowance and expired leases cannot be released by a stale owner", async () => {
+    const context = { organizationId: "org_chat_usage" };
+    const results = await Promise.all([
+      service.startRun(context),
+      service.startRun(context),
+    ]);
+    expect(results.filter((result) => result.success)).toHaveLength(1);
+    const first = results.find((result) => result.success)!;
+    if (!first.success) throw new Error("No run was admitted");
+    await db
+      .update(organizationUsage)
+      .set({ scoutRunExpiresAt: new Date(Date.now() - 1000) });
+    const next = await service.startRun(context);
+    expect(next.success).toBe(true);
+    if (!next.success) throw new Error(next.error);
+    await service.finishRun({ id: first.data.id }, context);
+    expect((await service.startRun(context)).success).toBe(false);
+    await service.recordUsage([{ totalTokens: 10_000_000 }], context);
+    await service.finishRun({ id: next.data.id }, context);
+    expect((await service.startRun(context)).success).toBe(false);
+  });
+  test("self-hosted Scout admits an unbilled organization, enforces its allowance, and renews an expired month", async () => {
+    const org = await createOrganization(db, { id: "org_self_hosted" });
+    await db
+      .update(organization)
+      .set({ billingPlan: null, billingStatus: null })
+      .where(eq(organization.id, org.id));
+    const selfHosted = new ChatUsageService({
+      db,
+      logger: createTestLogger() as never,
+      selfHosted: { credits: 2, retentionDays: 30 },
+    });
+    const context = { organizationId: org.id };
+    const run = await selfHosted.startRun(context);
+    expect(run).toMatchObject({ success: true, data: { creditLimit: 2 } });
+    if (!run.success) throw new Error(run.error);
+    await selfHosted.recordUsage([{ totalTokens: 20000 }], context);
+    await selfHosted.finishRun({ id: run.data.id }, context);
+    expect((await selfHosted.startRun(context)).success).toBe(false);
+    await db
+      .update(organizationUsage)
+      .set({ currentPeriodEnd: new Date(0) })
+      .where(eq(organizationUsage.organizationId, org.id));
+    expect(await selfHosted.getUsage(context)).toMatchObject({
+      success: true,
+      data: { remainingCredits: 2, usedCredits: 0, canUseOverage: false },
     });
   });
 });

@@ -37,7 +37,12 @@ const missingStripeConfig = [
   "STRIPE_INGEST_OVERAGE_PRICE_ID",
   "STRIPE_SCOUT_OVERAGE_PRICE_ID",
 ].filter((name) => !env[name]);
-if (!building && env.STRIPE_SECRET_KEY && missingStripeConfig.length) {
+if (
+  !building &&
+  env.ORVO_DEPLOYMENT !== "self-hosted" &&
+  env.STRIPE_SECRET_KEY &&
+  missingStripeConfig.length
+) {
   throw new Error(
     `STRIPE_SECRET_KEY is set, so billing also needs ${missingStripeConfig.join(", ")}.`,
   );

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"time"
 
 	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/services/authservice"
@@ -19,6 +20,8 @@ import (
 )
 
 type Config struct {
+	Deployment       string
+	RetentionDays    int
 	Queue            telemetry.QueueConfig
 	PolicyCacheTTL   time.Duration
 	PostgresURL      string
@@ -34,7 +37,10 @@ type Config struct {
 }
 
 func ConfigFromEnv() Config {
+	retentionDays, _ := strconv.Atoi(env.GetString("SELF_HOSTED_RETENTION_DAYS", "30"))
 	return Config{
+		Deployment:       env.GetString("ORVO_DEPLOYMENT", "cloud"),
+		RetentionDays:    retentionDays,
 		Queue:            queueConfigFromEnv(),
 		PolicyCacheTTL:   env.GetDuration("INGEST_POLICY_CACHE_TTL", 5*time.Second),
 		PostgresURL:      env.MustString("POSTGRES_URL"),
@@ -51,6 +57,14 @@ func ConfigFromEnv() Config {
 }
 
 func Run(ctx context.Context, config Config) error {
+	selfHosted, err := selfHostedDeployment(config.Deployment)
+	if err != nil {
+		return err
+	}
+	if selfHosted && (config.RetentionDays < 1 || config.RetentionDays > 3650) {
+		return fmt.Errorf("SELF_HOSTED_RETENTION_DAYS must be between 1 and 3650")
+	}
+
 	appLogger := logger.New(logger.Config{
 		ServiceName: "orvo-ingest",
 		Environment: config.Environment,
@@ -87,12 +101,16 @@ func Run(ctx context.Context, config Config) error {
 
 	backgroundManager := background.New(appLogger)
 	authService := authservice.New(postgresClient, appLogger, backgroundManager, config.PolicyCacheTTL)
-	billingService := billingservice.New(postgresClient, appLogger, config.PolicyCacheTTL)
+	var billingService billingservice.Service = billingservice.New(postgresClient, appLogger, config.PolicyCacheTTL)
+	if selfHosted {
+		billingService = billingservice.SelfHosted{RetentionDays: config.RetentionDays}
+	}
 	ingestService := ingestservice.New(
 		postgresClient,
 		appLogger,
 		billingService,
 		ingestservice.Config{
+			SelfHosted:    selfHosted,
 			Publisher:     queue,
 			AppBaseURL:    config.AppBaseURL,
 			IngestBaseURL: config.IngestBaseURL,

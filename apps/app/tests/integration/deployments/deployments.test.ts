@@ -3,12 +3,7 @@ import { DeploymentService } from "$lib/server/services/deployments";
 import { LogsService } from "$lib/server/services/logs";
 import { TracesService } from "$lib/server/services/traces";
 import { getDb, getDbClient, type DB } from "@repo/db";
-import {
-  deployment,
-  member,
-  memberAppAccess,
-  user,
-} from "@repo/db/schema";
+import { deployment, member, memberAppAccess, user } from "@repo/db/schema";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { createApp, createOrganization } from "../../helpers/app-fixtures";
 import {
@@ -49,11 +44,7 @@ beforeAll(async () => {
     applyClickHouseMigrations(clickhouse),
   ]);
 
-  service = new DeploymentService(
-    db,
-    clickhouse,
-    createTestLogger() as never,
-  );
+  service = new DeploymentService(db, clickhouse, createTestLogger() as never);
 
   organizationId = (await createOrganization(db)).id;
   const otherOrgId = (await createOrganization(db)).id;
@@ -214,22 +205,20 @@ afterAll(async () => {
 });
 
 test("lists, filters, and enforces tenant & app-access isolation for deployments", async () => {
-  const canAccess = createCanAccessApp(db);
-  expect(await canAccess({ appId, organizationId, userId: "usr_all" })).toBe(
-    true,
-  );
+  const canAccess = createCanAccessApp({ db });
   expect(
-    await canAccess({ appId, organizationId, userId: "usr_limited" }),
+    await canAccess({ id: appId }, { organizationId, userId: "usr_all" }),
+  ).toBe(true);
+  expect(
+    await canAccess({ id: appId }, { organizationId, userId: "usr_limited" }),
   ).toBe(false);
   expect(
-    await canAccess({ appId: otherAppId, organizationId, userId: "usr_all" }),
+    await canAccess({ id: otherAppId }, { organizationId, userId: "usr_all" }),
   ).toBe(false);
 
-  await db
-    .insert(memberAppAccess)
-    .values({ memberId: "mem_limited", appId });
+  await db.insert(memberAppAccess).values({ memberId: "mem_limited", appId });
   expect(
-    await canAccess({ appId, organizationId, userId: "usr_limited" }),
+    await canAccess({ id: appId }, { organizationId, userId: "usr_limited" }),
   ).toBe(true);
 
   const listAll = await service.listDeployments({}, { appId });

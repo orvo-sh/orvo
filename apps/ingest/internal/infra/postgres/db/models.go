@@ -315,14 +315,15 @@ func (ns NullBillingStatus) Value() (driver.Value, error) {
 type ChatContextKind string
 
 const (
-	ChatContextKindOverview  ChatContextKind = "overview"
-	ChatContextKindTrace     ChatContextKind = "trace"
-	ChatContextKindLog       ChatContextKind = "log"
-	ChatContextKindMetric    ChatContextKind = "metric"
-	ChatContextKindIncident  ChatContextKind = "incident"
-	ChatContextKindHeartbeat ChatContextKind = "heartbeat"
-	ChatContextKindAlertRule ChatContextKind = "alert_rule"
-	ChatContextKindDashboard ChatContextKind = "dashboard"
+	ChatContextKindOverview   ChatContextKind = "overview"
+	ChatContextKindTrace      ChatContextKind = "trace"
+	ChatContextKindLog        ChatContextKind = "log"
+	ChatContextKindMetric     ChatContextKind = "metric"
+	ChatContextKindIncident   ChatContextKind = "incident"
+	ChatContextKindHeartbeat  ChatContextKind = "heartbeat"
+	ChatContextKindAlertRule  ChatContextKind = "alert_rule"
+	ChatContextKindDashboard  ChatContextKind = "dashboard"
+	ChatContextKindDeployment ChatContextKind = "deployment"
 )
 
 func (e *ChatContextKind) Scan(src interface{}) error {
@@ -1179,6 +1180,8 @@ type App struct {
 	CreatedAt                 pgtype.Timestamp `json:"created_at"`
 	UpdatedAt                 pgtype.Timestamp `json:"updated_at"`
 	Logo                      pgtype.Text      `json:"logo"`
+	DeletionRequestedAt       pgtype.Timestamp `json:"deletion_requested_at"`
+	DeletionRequestedBy       pgtype.Text      `json:"deletion_requested_by"`
 }
 
 type BillingEmail struct {
@@ -1240,6 +1243,24 @@ type DashboardPin struct {
 	DashboardID string           `json:"dashboard_id"`
 	UserID      string           `json:"user_id"`
 	CreatedAt   pgtype.Timestamp `json:"created_at"`
+}
+
+type Deployment struct {
+	ID              string           `json:"id"`
+	AppID           string           `json:"app_id"`
+	IdempotencyKey  string           `json:"idempotency_key"`
+	Service         string           `json:"service"`
+	Environment     string           `json:"environment"`
+	Version         string           `json:"version"`
+	CommitSha       pgtype.Text      `json:"commit_sha"`
+	CommitMessage   pgtype.Text      `json:"commit_message"`
+	RepositoryUrl   pgtype.Text      `json:"repository_url"`
+	Author          pgtype.Text      `json:"author"`
+	AuthorAvatarUrl pgtype.Text      `json:"author_avatar_url"`
+	Status          DeploymentStatus `json:"status"`
+	DeployedAt      pgtype.Timestamp `json:"deployed_at"`
+	CreatedAt       pgtype.Timestamp `json:"created_at"`
+	UpdatedAt       pgtype.Timestamp `json:"updated_at"`
 }
 
 type HeartbeatMonitor struct {
@@ -1364,23 +1385,25 @@ type MemberAppAccess struct {
 }
 
 type NotificationDelivery struct {
-	ID            string                     `json:"id"`
-	AppID         string                     `json:"app_id"`
-	DestinationID string                     `json:"destination_id"`
-	IncidentID    pgtype.Text                `json:"incident_id"`
-	SourceKind    NotificationSourceKind     `json:"source_kind"`
-	SourceID      string                     `json:"source_id"`
-	EventType     NotificationEventType      `json:"event_type"`
-	Payload       []byte                     `json:"payload"`
-	Status        NotificationDeliveryStatus `json:"status"`
-	AttemptNumber int32                      `json:"attempt_number"`
-	NextAttemptAt pgtype.Timestamp           `json:"next_attempt_at"`
-	LastAttemptAt pgtype.Timestamp           `json:"last_attempt_at"`
-	DeliveredAt   pgtype.Timestamp           `json:"delivered_at"`
-	HttpStatus    pgtype.Int4                `json:"http_status"`
-	ErrorMessage  pgtype.Text                `json:"error_message"`
-	CreatedAt     pgtype.Timestamp           `json:"created_at"`
-	UpdatedAt     pgtype.Timestamp           `json:"updated_at"`
+	ID             string                     `json:"id"`
+	AppID          string                     `json:"app_id"`
+	DestinationID  string                     `json:"destination_id"`
+	IncidentID     pgtype.Text                `json:"incident_id"`
+	SourceKind     NotificationSourceKind     `json:"source_kind"`
+	SourceID       string                     `json:"source_id"`
+	EventType      NotificationEventType      `json:"event_type"`
+	Payload        []byte                     `json:"payload"`
+	Status         NotificationDeliveryStatus `json:"status"`
+	AttemptNumber  int32                      `json:"attempt_number"`
+	NextAttemptAt  pgtype.Timestamp           `json:"next_attempt_at"`
+	LastAttemptAt  pgtype.Timestamp           `json:"last_attempt_at"`
+	DeliveredAt    pgtype.Timestamp           `json:"delivered_at"`
+	HttpStatus     pgtype.Int4                `json:"http_status"`
+	ErrorMessage   pgtype.Text                `json:"error_message"`
+	CreatedAt      pgtype.Timestamp           `json:"created_at"`
+	UpdatedAt      pgtype.Timestamp           `json:"updated_at"`
+	LeaseToken     pgtype.Text                `json:"lease_token"`
+	LeaseExpiresAt pgtype.Timestamp           `json:"lease_expires_at"`
 }
 
 type NotificationDestination struct {
@@ -1532,15 +1555,17 @@ type Onboarding struct {
 }
 
 type Organization struct {
-	ID               string            `json:"id"`
-	Name             string            `json:"name"`
-	Slug             string            `json:"slug"`
-	Logo             pgtype.Text       `json:"logo"`
-	StripeCustomerID pgtype.Text       `json:"stripe_customer_id"`
-	BillingPlan      NullBillingPlan   `json:"billing_plan"`
-	BillingStatus    NullBillingStatus `json:"billing_status"`
-	CreatedAt        pgtype.Timestamp  `json:"created_at"`
-	UpdatedAt        pgtype.Timestamp  `json:"updated_at"`
+	ID                  string            `json:"id"`
+	Name                string            `json:"name"`
+	Slug                string            `json:"slug"`
+	Logo                pgtype.Text       `json:"logo"`
+	StripeCustomerID    pgtype.Text       `json:"stripe_customer_id"`
+	BillingPlan         NullBillingPlan   `json:"billing_plan"`
+	BillingStatus       NullBillingStatus `json:"billing_status"`
+	CreatedAt           pgtype.Timestamp  `json:"created_at"`
+	UpdatedAt           pgtype.Timestamp  `json:"updated_at"`
+	DeletionRequestedAt pgtype.Timestamp  `json:"deletion_requested_at"`
+	DeletionRequestedBy pgtype.Text       `json:"deletion_requested_by"`
 }
 
 type OrganizationUsage struct {
@@ -1568,6 +1593,8 @@ type OrganizationUsage struct {
 	IngestOverageBudgetCents  pgtype.Int4      `json:"ingest_overage_budget_cents"`
 	ScoutOverageEnabled       bool             `json:"scout_overage_enabled"`
 	ScoutOverageBudgetCents   pgtype.Int4      `json:"scout_overage_budget_cents"`
+	ScoutRunID                pgtype.Text      `json:"scout_run_id"`
+	ScoutRunExpiresAt         pgtype.Timestamp `json:"scout_run_expires_at"`
 }
 
 type PgbossJob struct {

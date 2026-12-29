@@ -30,36 +30,42 @@ class AppService {
   private deleteAppMethod: ReturnType<typeof createDeleteApp>;
   private updateAppMethod: ReturnType<typeof createUpdateApp>;
 
-  constructor(
-    private db: DB,
-    logger: Logger,
-    private ingestionKeyService: IngestionKeyService,
-    private alertRuleService: AlertRuleService,
-    clickhouse: ReturnType<typeof getClickHouseClient>,
-  ) {
+  constructor({
+    db,
+    logger,
+    ingestionKeyService,
+    alertRuleService,
+    clickhouse,
+  }: {
+    db: DB;
+    logger: Logger;
+    ingestionKeyService: IngestionKeyService;
+    alertRuleService: AlertRuleService;
+    clickhouse: ReturnType<typeof getClickHouseClient>;
+  }) {
     this.logger = logger.child("AppService");
     this.deleteAppMethod = createDeleteApp({
       db,
       logger: this.logger,
       deleteAppData: createDeleteAppData({ clickhouse }),
     });
-    this.canAccessAppMethod = createCanAccessApp(this.db);
+    this.canAccessAppMethod = createCanAccessApp({ db });
     this.listAppsMethod = createListApps({
-      db: this.db,
+      db,
       logger: this.logger,
     });
     this.getAppMethod = createGetApp({
-      db: this.db,
+      db,
       logger: this.logger,
     });
     this.createAppMethod = createCreateApp({
-      db: this.db,
+      db,
       logger: this.logger,
-      ingestionKeyService: this.ingestionKeyService,
-      alertRuleService: this.alertRuleService,
+      ingestionKeyService,
+      alertRuleService,
     });
     this.updateAppMethod = createUpdateApp({
-      db: this.db,
+      db,
       logger: this.logger,
     });
   }
@@ -68,12 +74,11 @@ class AppService {
     return this.listAppsMethod(context);
   }
 
-  async canAccessApp(input: {
-    appId: string;
-    organizationId: string;
-    userId: string;
-  }) {
-    return this.canAccessAppMethod(input);
+  async canAccessApp(
+    input: { id: string },
+    context: { organizationId: string; userId: string },
+  ) {
+    return this.canAccessAppMethod(input, context);
   }
 
   async getApp(

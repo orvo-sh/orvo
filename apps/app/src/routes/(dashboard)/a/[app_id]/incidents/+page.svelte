@@ -218,7 +218,7 @@
     {#snippet children(pagedItems)}
       <Card.Root
         data-empty={incidents.length === 0 ? "true" : undefined}
-        class="shadow-xs min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0 data-empty:ring-0"
+        class="min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0 shadow-xs data-empty:ring-0"
       >
         {#each pagedItems as incident (incident.id)}
           <div

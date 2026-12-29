@@ -22,7 +22,11 @@ type DeliveryService interface {
 }
 
 func NewWriter(pg *postgres.Client, ch *clickhouse.Client, logger *slog.Logger) DeliveryService {
-	return &service{postgres: pg, clickhouse: ch, logger: logger}
+	return NewWriterWithConfig(pg, ch, logger, Config{})
+}
+
+func NewWriterWithConfig(pg *postgres.Client, ch *clickhouse.Client, logger *slog.Logger, config Config) DeliveryService {
+	return &service{postgres: pg, clickhouse: ch, logger: logger, config: config}
 }
 
 const (
@@ -134,7 +138,7 @@ func (s *service) DeliverBatch(ctx context.Context, envelopes []telemetry.Envelo
 		       traces_first_received_at IS NOT NULL,
 		       metrics_first_received_at IS NOT NULL
 		FROM app
-		WHERE id = ANY($1::text[])
+		WHERE id = ANY($1::text[]) AND deletion_requested_at IS NULL
 		ORDER BY id
 		FOR KEY SHARE
 	`, sortedAppIDs)
@@ -247,7 +251,7 @@ func (s *service) DeliverBatch(ctx context.Context, envelopes []telemetry.Envelo
 		exRows, err := tx.Query(ctx, `
 			SELECT id, app_id, signal, accepted_bytes, delivered_at
 			FROM telemetry_delivery_receipt
-			WHERE id = ANY($1::text[])
+			WHERE id = ANY($1::text[]) AND deletion_requested_at IS NULL
 			ORDER BY id
 			FOR UPDATE
 		`, conflictIDs)
@@ -358,16 +362,20 @@ func (s *service) DeliverBatch(ctx context.Context, envelopes []telemetry.Envelo
 	})
 
 	for _, grp := range sortedGroups {
-		state, err := billingservice.RecordPeriodUsage(ctx, tx, billingservice.RecordPeriodUsageInput{
-			OrganizationID: grp.key.organizationID,
-			PeriodStart:    grp.key.periodStart,
-			LogsBytes:      grp.logsBytes,
-			TracesBytes:    grp.tracesBytes,
-			MetricsBytes:   grp.metricsBytes,
-			EnvelopeBytes:  grp.deltas,
-		}, s.logger)
-		if err != nil {
-			return nil, err
+		state := "unmetered"
+		if !s.config.SelfHosted {
+			var err error
+			state, err = billingservice.RecordPeriodUsage(ctx, tx, billingservice.RecordPeriodUsageInput{
+				OrganizationID: grp.key.organizationID,
+				PeriodStart:    grp.key.periodStart,
+				LogsBytes:      grp.logsBytes,
+				TracesBytes:    grp.tracesBytes,
+				MetricsBytes:   grp.metricsBytes,
+				EnvelopeBytes:  grp.deltas,
+			}, s.logger)
+			if err != nil {
+				return nil, err
+			}
 		}
 		for _, idx := range grp.envelopeIdx {
 			states[idx] = state

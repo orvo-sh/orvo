@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -87,7 +88,7 @@ func New(
 				w.WriteHeader(503)
 			}
 		}), "ingest.http", otelhttp.WithFilter(func(request *http.Request) bool {
-			return request.Header.Get("X-Orvo-Self-Telemetry") != "true"
+			return request.Header.Get("X-Orvo-Self-Telemetry") != "true" && !strings.HasPrefix(request.URL.Path, "/v1/heartbeats/")
 		})),
 		func(next http.Handler) http.Handler {
 			return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {

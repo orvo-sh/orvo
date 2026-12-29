@@ -38,13 +38,16 @@ func (service *service) IngestHeartbeatCheckIn(ctx context.Context, token string
 		return time.Time{}, errs.ErrDependencyUnavailable
 	}
 
-	billingState, err := queries.GetBillingState(ctx, monitor.OrganizationID)
-	if err != nil {
-		service.logger.ErrorContext(ctx, "IngestHeartbeatCheckIn: failed to load billing state", slog.Any("error", err))
-		return time.Time{}, errs.ErrDependencyUnavailable
-	}
-	if !billingservice.HasBillingAccess(billingState) {
-		return time.Time{}, errs.ErrBillingRequired
+	if !service.config.SelfHosted {
+		billingState, err := queries.GetBillingState(ctx, monitor.OrganizationID)
+		if err != nil {
+			service.logger.ErrorContext(ctx, "IngestHeartbeatCheckIn: failed to load billing state", slog.Any("error", err))
+			return time.Time{}, errs.ErrDependencyUnavailable
+		}
+		if !billingservice.HasBillingAccess(billingState) {
+			return time.Time{}, errs.ErrBillingRequired
+		}
+
 	}
 
 	checkedInAt := time.Now().UTC()

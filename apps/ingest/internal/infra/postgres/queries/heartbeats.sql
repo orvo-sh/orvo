@@ -11,7 +11,7 @@ SELECT
   app.name AS app_name
 FROM heartbeat_monitor
 INNER JOIN app ON app.id = heartbeat_monitor.app_id
-WHERE heartbeat_monitor.token = $1
+WHERE heartbeat_monitor.token = $1 AND app.deletion_requested_at IS NULL
 FOR UPDATE OF heartbeat_monitor;
 
 -- name: MarkHeartbeatMonitorHealthy :exec

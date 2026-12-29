@@ -6,13 +6,20 @@ import {
 } from "../../billing/shared";
 
 const createHasHeartbeatBillingAccess =
-  ({ db }: { db: DB }) =>
+  ({
+    db,
+    subscriptionRequired = true,
+  }: {
+    db: DB;
+    subscriptionRequired?: boolean;
+  }) =>
   async (appId: string) => {
     const app = await db.query.app.findFirst({
       columns: { organizationId: true },
       where: (app, { eq }) => eq(app.id, appId),
     });
     if (!app) return false;
+    if (!subscriptionRequired) return true;
     const [organization, subscription] = await Promise.all([
       db.query.organization.findFirst({
         columns: { billingStatus: true },

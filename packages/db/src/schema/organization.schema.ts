@@ -18,6 +18,8 @@ const organization = pgTable(
     stripeCustomerId: text('stripe_customer_id'),
     billingPlan: billingPlan('billing_plan'),
     billingStatus: billingStatus('billing_status'),
+    deletionRequestedAt: timestamp('deletion_requested_at'),
+    deletionRequestedBy: text('deletion_requested_by'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at')
       .$onUpdate(() => new Date())

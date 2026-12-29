@@ -2,8 +2,9 @@ import { recordError } from "$lib/instrumentation";
 import type { DB } from "@repo/db";
 import { notificationDelivery, notificationDestination } from "@repo/db/schema";
 import type { Logger } from "@repo/logger";
-import { and, asc, eq, lte } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
+import { genId } from "@repo/utils";
 import { deliveryRetryMinutes } from "../shared";
 
 const createProcessDueDeliveries =
@@ -26,45 +27,47 @@ const createProcessDueDeliveries =
   }) =>
   async (limit = 50) => {
     try {
-      const dueDeliveries = await db.query.notificationDelivery.findMany({
-        where: and(
-          eq(notificationDelivery.status, "pending"),
-          lte(notificationDelivery.nextAttemptAt, new Date()),
-        ),
-        orderBy: [asc(notificationDelivery.nextAttemptAt)],
-        limit,
-      });
-
+      let processed = 0;
       let succeeded = 0;
       let retried = 0;
       let failed = 0;
 
-      for (const delivery of dueDeliveries) {
-        const now = new Date();
-        // Claim the row with a short lease so an overlapping run skips it; a crash retries after the lease.
-        const [claimed] = await db
+      for (; processed < limit; processed++) {
+        const leaseToken = genId("ndlease");
+        const [delivery] = await db
           .update(notificationDelivery)
-          .set({ nextAttemptAt: new Date(now.getTime() + 5 * 60_000) })
+          .set({
+            leaseToken,
+            leaseExpiresAt: new Date(Date.now() + 5 * 60_000),
+          })
           .where(
-            and(
-              eq(notificationDelivery.id, delivery.id),
-              eq(notificationDelivery.status, "pending"),
-              lte(notificationDelivery.nextAttemptAt, now),
-            ),
+            sql`${notificationDelivery.id} IN (
+        SELECT id FROM notification_delivery
+        WHERE status = 'pending' AND next_attempt_at <= now()
+          AND EXISTS (SELECT 1 FROM app WHERE app.id = notification_delivery.app_id AND app.deletion_requested_at IS NULL)
+          AND (lease_expires_at IS NULL OR lease_expires_at < now())
+        ORDER BY next_attempt_at, id FOR UPDATE SKIP LOCKED LIMIT 1
+      )`,
           )
-          .returning({ id: notificationDelivery.id });
-        if (!claimed) continue;
-
+          .returning();
+        if (!delivery) break;
+        const ownedDelivery = and(
+          eq(notificationDelivery.id, delivery.id),
+          eq(notificationDelivery.leaseToken, leaseToken),
+        );
         const destination = await db.query.notificationDestination.findFirst({
           where: eq(notificationDestination.id, delivery.destinationId),
         });
 
+        const now = new Date();
         const attemptNumber = delivery.attemptNumber + 1;
 
         if (!destination || !destination.isEnabled) {
           await db
             .update(notificationDelivery)
             .set({
+              leaseToken: null,
+              leaseExpiresAt: null,
               status: "failed",
               attemptNumber,
               lastAttemptAt: now,
@@ -72,7 +75,7 @@ const createProcessDueDeliveries =
                 ? "Destination is disabled."
                 : "Destination not found.",
             })
-            .where(eq(notificationDelivery.id, delivery.id));
+            .where(ownedDelivery);
           failed += 1;
           continue;
         }
@@ -87,6 +90,8 @@ const createProcessDueDeliveries =
           await db
             .update(notificationDelivery)
             .set({
+              leaseToken: null,
+              leaseExpiresAt: null,
               status: "succeeded",
               attemptNumber,
               lastAttemptAt: now,
@@ -94,7 +99,7 @@ const createProcessDueDeliveries =
               httpStatus: result.httpStatus,
               errorMessage: null,
             })
-            .where(eq(notificationDelivery.id, delivery.id));
+            .where(ownedDelivery);
           succeeded += 1;
           continue;
         }
@@ -104,6 +109,8 @@ const createProcessDueDeliveries =
         await db
           .update(notificationDelivery)
           .set({
+            leaseToken: null,
+            leaseExpiresAt: null,
             status: retryMinutes === null ? "failed" : "pending",
             attemptNumber,
             nextAttemptAt:
@@ -114,7 +121,7 @@ const createProcessDueDeliveries =
             httpStatus: result.httpStatus,
             errorMessage: result.errorMessage,
           })
-          .where(eq(notificationDelivery.id, delivery.id));
+          .where(ownedDelivery);
         if (retryMinutes === null) {
           failed += 1;
         } else {
@@ -122,7 +129,6 @@ const createProcessDueDeliveries =
         }
       }
 
-      const processed = succeeded + retried + failed;
       if (processed > 0) {
         const logSummary =
           failed > 0 || retried > 0 ? logger.warn : logger.info;

@@ -1,6 +1,6 @@
 import { recordError } from "$lib/instrumentation";
 import { PLANS } from "$lib/constants";
-import { eq, type DB } from "@repo/db";
+import { eq, type DB, type Tx } from "@repo/db";
 import { organizationUsage } from "@repo/db/schema";
 import type { Logger } from "@repo/logger";
 import { err, ok } from "@repo/utils";
@@ -9,10 +9,18 @@ const createGetUsage =
   ({
     db,
     logger,
-  }: { db: DB; logger: Logger }) =>
-  async (context: { organizationId: string }) => {
+    ensureUsage,
+    subscriptionRequired = true,
+  }: {
+    db: DB;
+    logger: Logger;
+    ensureUsage?: (organizationId: string, tx?: Tx) => Promise<void>;
+    subscriptionRequired?: boolean;
+  }) =>
+  async (context: { organizationId: string }, tx?: Tx) => {
     try {
-      const usage = await db.query.organizationUsage.findFirst({
+      await ensureUsage?.(context.organizationId, tx);
+      const usage = await (tx ?? db).query.organizationUsage.findFirst({
         columns: {
           chatCreditsIncluded: true,
           chatCreditsUsed: true,
@@ -49,11 +57,12 @@ const createGetUsage =
         includedCredits: usage.chatCreditsIncluded,
         usedCredits: usage.chatCreditsUsed,
         remainingCredits,
-        overageCredits,
-        overageCostCents,
+        overageCredits: subscriptionRequired ? overageCredits : 0,
+        overageCostCents: subscriptionRequired ? overageCostCents : 0,
         overageEnabled: usage.scoutOverageEnabled,
         overageBudgetCents: usage.scoutOverageBudgetCents,
         canUseOverage:
+          subscriptionRequired &&
           usage.organization.billingPlan === "pro" &&
           usage.organization.billingStatus === "active" &&
           usage.scoutOverageEnabled &&

@@ -1,3 +1,5 @@
+import { createResumeDeletions } from "$lib/server/services/organization/methods/resume-deletions";
+import { createCanAccessApp } from "$lib/server/services/app/methods/can-access-app";
 import { getDb, getDbClient, sql } from "@repo/db";
 import { app, member, organization, subscription, user } from "@repo/db/schema";
 import { genId } from "@repo/utils";
@@ -263,7 +265,7 @@ test("organization deletion removes every app through the app deletion flow", as
   }
 });
 
-test("a failed app data deletion leaves the app available for a safe retry", async () => {
+test("a failed app data deletion blocks access and is resumed by the cleanup worker", async () => {
   const current = await fixture();
   await seedTelemetry(current.currentApp.id);
   let commands = 0;
@@ -296,13 +298,29 @@ test("a failed app data deletion leaves the app available for a safe retry", asy
   ).toBeDefined();
   expect(await rowsFor("logs_raw", current.currentApp.id)).toBe(0);
   expect(
-    (
-      await appService().deleteApp(current.currentApp, {
-        organizationId: current.org.id,
-        userId: current.ownerId,
-      })
-    ).success,
-  ).toBe(true);
+    await createCanAccessApp({ db })(
+      { id: current.currentApp.id },
+      { organizationId: current.org.id, userId: current.ownerId },
+    ),
+  ).toBe(false);
+  const pending = await db.query.app.findFirst({
+    where: eq(app.id, current.currentApp.id),
+  });
+  expect(pending?.deletionRequestedAt).toBeInstanceOf(Date);
+  const removeOrg = createDeleteOrganization({
+    db,
+    logger,
+    appService: appService(),
+    stripe: null,
+  });
+  await createResumeDeletions({
+    db,
+    appService: appService(),
+    deleteOrganization: removeOrg,
+  })();
+  expect(
+    await db.query.app.findFirst({ where: eq(app.id, current.currentApp.id) }),
+  ).toBeUndefined();
   for (const table of tables)
     expect(await rowsFor(table, current.currentApp.id)).toBe(0);
 });
@@ -363,15 +381,25 @@ test("organization deletion retries billing failures and ignores late billing ev
   expect(
     await db.query.app.findFirst({ where: eq(app.id, current.currentApp.id) }),
   ).toBeDefined();
-  unavailable = false;
   expect(
     (
-      await remove(
-        { name: current.org.name },
-        { organizationId: current.org.id, userId: current.ownerId },
-      )
-    ).success,
-  ).toBe(true);
+      await db.query.organization.findFirst({
+        where: eq(organization.id, current.org.id),
+      })
+    )?.deletionRequestedAt,
+  ).toBeInstanceOf(Date);
+  expect(
+    await createCanAccessApp({ db })(
+      { id: current.currentApp.id },
+      { organizationId: current.org.id, userId: current.ownerId },
+    ),
+  ).toBe(false);
+  unavailable = false;
+  await createResumeDeletions({
+    db,
+    appService: appService(),
+    deleteOrganization: remove,
+  })();
   expect(status).toBe("canceled");
   expect(customerDeleted).toBe(true);
   await createSyncStripeSubscriptionState({

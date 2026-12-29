@@ -79,7 +79,11 @@ class HeartbeatService {
     clickhouse: ClickHouse,
     logger: Logger,
     incidentService: IncidentService,
-    config: { ingestBaseUrl: string; appBaseUrl: string },
+    config: {
+      ingestBaseUrl: string;
+      appBaseUrl: string;
+      subscriptionRequired?: boolean;
+    },
   ) {
     this.logger = logger.child("HeartbeatService");
     const loadDestinations = createLoadDestinations({
@@ -151,12 +155,14 @@ class HeartbeatService {
       });
     this.recordHeartbeatCheckInBySecretMethod =
       createRecordHeartbeatCheckInBySecret({
+        subscriptionRequired: config.subscriptionRequired,
         db,
         logger: this.logger,
         incidentService,
         insertHeartbeatDeliveries,
       });
     this.evaluateDueMonitorsMethod = createEvaluateDueMonitors({
+      subscriptionRequired: config.subscriptionRequired,
       db,
       logger: this.logger,
       openHeartbeatIncident,

@@ -1,3 +1,5 @@
+import { eq } from "@repo/db";
+import { organization } from "@repo/db/schema";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { getDb, getDbClient } from "@repo/db";
 import {
@@ -266,4 +268,69 @@ test("grace stays quiet, deadline opens one incident, and a check-in queues one 
   } finally {
     vi.useRealTimers();
   }
+});
+
+test("self-hosted heartbeat check-ins and missed incidents work without a subscription", async () => {
+  const org = await createOrganization(db);
+  await db
+    .update(organization)
+    .set({ billingPlan: null, billingStatus: null })
+    .where(eq(organization.id, org.id));
+  const target = await createApp(db, { organizationId: org.id });
+  const logger = createTestLogger() as never;
+  const config = {
+    ingestBaseUrl: "http://localhost:4318",
+    appBaseUrl: "http://localhost:3000",
+  };
+  const cloud = new HeartbeatService(
+    db,
+    client,
+    logger,
+    new IncidentService(db, logger),
+    config,
+  );
+  const selfHosted = new HeartbeatService(
+    db,
+    client,
+    logger,
+    new IncidentService(db, logger),
+    { ...config, subscriptionRequired: false },
+  );
+  await db
+    .insert(heartbeatMonitor)
+    .values({
+      id: "selfhost-monitor",
+      appId: target.id,
+      name: "Self-hosted monitor",
+      token: "selfhost-secret",
+      expectedEverySeconds: 60,
+      graceSeconds: 10,
+    });
+  expect(
+    (
+      await cloud.recordHeartbeatCheckInBySecret({
+        secretToken: "selfhost-secret",
+      })
+    ).success,
+  ).toBe(false);
+  expect(
+    (
+      await selfHosted.recordHeartbeatCheckInBySecret({
+        secretToken: "selfhost-secret",
+      })
+    ).success,
+  ).toBe(true);
+  await db
+    .update(heartbeatMonitor)
+    .set({ lastCheckInAt: new Date(Date.now() - 600000) })
+    .where(eq(heartbeatMonitor.id, "selfhost-monitor"));
+  await selfHosted.evaluateDueMonitors();
+  const monitor = await db.query.heartbeatMonitor.findFirst({
+    where: eq(heartbeatMonitor.id, "selfhost-monitor"),
+  });
+  expect(monitor?.status).toBe("missed");
+  const incident = await db.query.incident.findFirst({
+    where: (incident, { eq }) => eq(incident.appId, target.id),
+  });
+  expect(incident?.status).toBe("open");
 });

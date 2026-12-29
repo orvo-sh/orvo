@@ -13,7 +13,13 @@ type EmailInput = {
 class Email {
   private resend?: Resend;
   private transport: EmailTransport;
-  constructor(config: { transport: EmailTransport; resendApiKey?: string }) {
+  private from: string;
+  constructor(config: {
+    transport: EmailTransport;
+    resendApiKey?: string;
+    from?: string;
+  }) {
+    this.from = config.from || "Orvo <no-reply@mail.orvo.sh>";
     if (config.transport === "resend" && !config.resendApiKey)
       throw new Error(
         "Resend API key is required when transport is set to 'resend'.",
@@ -31,7 +37,7 @@ class Email {
       case "resend": {
         const response = await this.resend?.emails.send(
           {
-            from: "Orvo <no-reply@mail.orvo.sh>",
+            from: this.from,
             to: [input.to],
             subject: input.subject,
             html,

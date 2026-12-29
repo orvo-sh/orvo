@@ -1,6 +1,6 @@
 import type { MetricAggregation } from "$lib/metric-definitions";
 import type { ClickHouse } from "@repo/clickhouse";
-import type { DB } from "@repo/db";
+import type { DB, Tx } from "@repo/db";
 import {
   alertRule,
   alertRuleDestination,
@@ -17,11 +17,13 @@ import {
   desc,
   eq,
   gte,
+  gt,
   inArray,
   isNull,
   lt,
   lte,
   or,
+  sql,
 } from "drizzle-orm";
 import type { IncidentService } from "../services/incident";
 
@@ -55,6 +57,7 @@ class ThresholdAlertWorker extends BaseWorker {
     const dueRules = await this.db.query.alertRule.findMany({
       where: and(
         eq(alertRule.isEnabled, true),
+        sql`EXISTS (SELECT 1 FROM app WHERE app.id = ${alertRule.appId} AND app.deletion_requested_at IS NULL)`,
         lte(alertRule.nextEvaluationAt, now),
       ),
       orderBy: [asc(alertRule.nextEvaluationAt)],
@@ -74,7 +77,7 @@ class ThresholdAlertWorker extends BaseWorker {
           `ThresholdAlertWorker: failed to evaluate rule ${rule.id}`,
           error instanceof Error ? error : undefined,
         );
-        await this.releaseRule(rule.id);
+        await this.finishRuleEvaluation(claimed);
       }
     }
   }
@@ -92,6 +95,7 @@ class ThresholdAlertWorker extends BaseWorker {
         and(
           eq(alertRule.id, ruleId),
           eq(alertRule.isEnabled, true),
+          sql`EXISTS (SELECT 1 FROM app WHERE app.id = ${alertRule.appId} AND app.deletion_requested_at IS NULL)`,
           lte(alertRule.nextEvaluationAt, now),
           or(
             isNull(alertRule.evaluationLeaseExpiresAt),
@@ -104,16 +108,22 @@ class ThresholdAlertWorker extends BaseWorker {
     return rows[0] ?? null;
   }
 
-  private async releaseRule(ruleId: string) {
-    await this.db
-      .update(alertRule)
-      .set({
-        nextEvaluationAt: new Date(Date.now() + evaluationIntervalMs),
-        lastEvaluatedAt: new Date(),
-        evaluationLeaseToken: null,
-        evaluationLeaseExpiresAt: null,
-      })
-      .where(eq(alertRule.id, ruleId));
+  private async lockRule(tx: Tx, rule: typeof alertRule.$inferSelect) {
+    if (!rule.evaluationLeaseToken) return false;
+    const [owned] = await tx
+      .select({ id: alertRule.id })
+      .from(alertRule)
+      .where(
+        and(
+          eq(alertRule.id, rule.id),
+          eq(alertRule.isEnabled, true),
+          sql`EXISTS (SELECT 1 FROM app WHERE app.id = ${alertRule.appId} AND app.deletion_requested_at IS NULL)`,
+          eq(alertRule.evaluationLeaseToken, rule.evaluationLeaseToken),
+          gt(alertRule.evaluationLeaseExpiresAt, new Date()),
+        ),
+      )
+      .for("update");
+    return Boolean(owned);
   }
 
   private async evaluateRule(rule: typeof alertRule.$inferSelect) {
@@ -149,14 +159,18 @@ class ThresholdAlertWorker extends BaseWorker {
           ? "ok"
           : "no_data",
       })
-      .where(eq(alertRule.id, rule.id));
+      .where(
+        and(
+          eq(alertRule.id, rule.id),
+          eq(alertRule.evaluationLeaseToken, rule.evaluationLeaseToken!),
+        ),
+      );
     const openIncidentByEntityKey = new Map(
       openIncidents.map((incident) => [
         buildEntityKey(incident.entityType, incident.entityId),
         incident,
       ]),
     );
-    let didMutate = false;
 
     for (const signal of signals) {
       const entityKey = buildEntityKey(signal.entityType, signal.entityId);
@@ -181,7 +195,6 @@ class ThresholdAlertWorker extends BaseWorker {
           destinations,
           currentApp?.name ?? "Orvo app",
         );
-        didMutate = true;
         continue;
       }
 
@@ -195,7 +208,6 @@ class ThresholdAlertWorker extends BaseWorker {
           destinations,
           currentApp?.name ?? "Orvo app",
         );
-        didMutate = true;
         continue;
       }
 
@@ -209,13 +221,10 @@ class ThresholdAlertWorker extends BaseWorker {
           destinations,
           currentApp?.name ?? "Orvo app",
         );
-        didMutate = true;
       }
     }
 
-    if (!didMutate) {
-      await this.finishRuleEvaluation(rule.id);
-    }
+    await this.finishRuleEvaluation(rule);
   }
 
   private async openIncident(
@@ -229,6 +238,7 @@ class ThresholdAlertWorker extends BaseWorker {
     const now = new Date();
 
     await this.db.transaction(async (tx) => {
+      if (!(await this.lockRule(tx, rule))) return;
       const openedIncident = await this.incidentService.openOrGetIncident(
         {
           appId: rule.appId,
@@ -280,9 +290,6 @@ class ThresholdAlertWorker extends BaseWorker {
         .set({
           lastTriggeredAt: now,
           lastEvaluatedAt: now,
-          nextEvaluationAt: new Date(now.getTime() + evaluationIntervalMs),
-          evaluationLeaseToken: null,
-          evaluationLeaseExpiresAt: null,
         })
         .where(eq(alertRule.id, rule.id));
 
@@ -351,6 +358,7 @@ class ThresholdAlertWorker extends BaseWorker {
           rule.renotifyMinutes * 60_000);
 
     await this.db.transaction(async (tx) => {
+      if (!(await this.lockRule(tx, rule))) return;
       await this.incidentService.touchIncident(
         {
           id: incident.id,
@@ -374,9 +382,6 @@ class ThresholdAlertWorker extends BaseWorker {
         .set({
           lastTriggeredAt: now,
           lastEvaluatedAt: now,
-          nextEvaluationAt: new Date(now.getTime() + evaluationIntervalMs),
-          evaluationLeaseToken: null,
-          evaluationLeaseExpiresAt: null,
         })
         .where(eq(alertRule.id, rule.id));
 
@@ -416,6 +421,7 @@ class ThresholdAlertWorker extends BaseWorker {
     const now = new Date();
 
     await this.db.transaction(async (tx) => {
+      if (!(await this.lockRule(tx, rule))) return;
       await this.incidentService.resolveOpenIncidentBySourceKey(
         {
           appId: rule.appId,
@@ -432,9 +438,6 @@ class ThresholdAlertWorker extends BaseWorker {
         .set({
           lastResolvedAt: now,
           lastEvaluatedAt: now,
-          nextEvaluationAt: new Date(now.getTime() + evaluationIntervalMs),
-          evaluationLeaseToken: null,
-          evaluationLeaseExpiresAt: null,
         })
         .where(eq(alertRule.id, rule.id));
 
@@ -462,7 +465,7 @@ class ThresholdAlertWorker extends BaseWorker {
     });
   }
 
-  private async finishRuleEvaluation(ruleId: string) {
+  private async finishRuleEvaluation(rule: typeof alertRule.$inferSelect) {
     await this.db
       .update(alertRule)
       .set({
@@ -471,7 +474,12 @@ class ThresholdAlertWorker extends BaseWorker {
         evaluationLeaseToken: null,
         evaluationLeaseExpiresAt: null,
       })
-      .where(eq(alertRule.id, ruleId));
+      .where(
+        and(
+          eq(alertRule.id, rule.id),
+          eq(alertRule.evaluationLeaseToken, rule.evaluationLeaseToken!),
+        ),
+      );
   }
 
   private async queryRuleSignals(

@@ -11,27 +11,34 @@ import { createSendToDestination } from "./shared";
 @Instrument({ prefix: "notificationDelivery" })
 class NotificationDeliveryService {
   private logger: Logger;
-  private processDueDeliveriesMethod: ReturnType<typeof createProcessDueDeliveries>;
+  private processDueDeliveriesMethod: ReturnType<
+    typeof createProcessDueDeliveries
+  >;
   private createTestDeliveryMethod: ReturnType<typeof createCreateTestDelivery>;
 
-  constructor(
-    private db: DB,
-    logger: Logger,
-    private encryption: Encryption,
-    private email: Nullable<Email>,
-  ) {
+  constructor({
+    db,
+    logger,
+    encryption,
+    email,
+  }: {
+    db: DB;
+    logger: Logger;
+    encryption: Encryption;
+    email: Nullable<Email>;
+  }) {
     this.logger = logger.child("NotificationDeliveryService");
     const sendToDestination = createSendToDestination({
-      encryption: this.encryption,
-      email: this.email,
+      encryption: encryption,
+      email: email,
     });
     this.processDueDeliveriesMethod = createProcessDueDeliveries({
-      db: this.db,
+      db,
       logger: this.logger,
       sendToDestination,
     });
     this.createTestDeliveryMethod = createCreateTestDelivery({
-      db: this.db,
+      db,
       logger: this.logger,
       sendToDestination,
     });

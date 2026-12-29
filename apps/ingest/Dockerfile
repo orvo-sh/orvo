@@ -21,4 +21,5 @@ EXPOSE 4318
 
 FROM runtime AS telemetry-writer
 COPY --from=builder /out/telemetry-writer /service
+COPY config/telemetry.local.json /etc/orvo/telemetry.json
 EXPOSE 4319

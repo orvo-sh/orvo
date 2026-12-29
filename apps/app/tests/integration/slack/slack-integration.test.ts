@@ -1,3 +1,5 @@
+import { createProcessScoutRun } from "$lib/server/services/slack-integration/methods/process-scout-run";
+import { eq } from "drizzle-orm";
 import { createCompleteOauth } from "$lib/server/services/slack-integration/methods/complete-oauth";
 import { createProcessAction } from "$lib/server/services/slack-integration/methods/process-action";
 import { createIngestEvent } from "$lib/server/services/slack-integration/methods/ingest-event";
@@ -10,6 +12,8 @@ import { hashSlackOauthState } from "$lib/server/services/slack-integration/shar
 import { type DB } from "@repo/db";
 import {
   chat,
+  chatMessage,
+  memberAppAccess,
   member,
   notificationDestination,
   slackOauthState,
@@ -519,5 +523,118 @@ describe("Slack integration", () => {
       data: { scoutJob: { kind: "message" } },
     });
     expect(await db.select().from(slackEvent)).toHaveLength(1);
+  });
+  test("Scout routes by channel and enforces app grants for messages and approvals after revocation", async () => {
+    const encryption = new Encryption({ secret: "slack-test" });
+    const sibling = await createApp(db, { organizationId: "org_slack" });
+    await db.insert(notificationDestination).values([
+      {
+        id: "dest_a",
+        appId: "app_slack",
+        name: "App A",
+        kind: "slack",
+        slackTeamId: "T123",
+        slackChannelId: "C123",
+        slackBotTokenEncrypted: encryption.encrypt("token"),
+      },
+      {
+        id: "dest_b",
+        appId: sibling.id,
+        name: "App B",
+        kind: "slack",
+        slackTeamId: "T123",
+        slackChannelId: "C456",
+        slackBotTokenEncrypted: encryption.encrypt("token"),
+      },
+    ]);
+    await db.insert(slackUserLink).values({
+      id: "link",
+      teamId: "T123",
+      slackUserId: "U123",
+      userId: "user_slack",
+    });
+    await db
+      .update(member)
+      .set({ appAccessMode: "selected" })
+      .where(eq(member.id, "member_slack"));
+    await db.insert(slackEvent).values({
+      id: "event",
+      teamId: "T123",
+      eventType: "app_mention",
+      payload: {
+        type: "event_callback",
+        event_id: "event",
+        team_id: "T123",
+        event: {
+          type: "app_mention",
+          user: "U123",
+          text: "Investigate",
+          channel: "C123",
+          ts: "100.1",
+        },
+      },
+    });
+    const streamChat = vi.fn(
+      async (_input: unknown, _context: unknown) =>
+        new Response(
+          'data: {"type":"text-delta","delta":"Evidence"}\n\ndata: [DONE]\n\n',
+        ),
+    );
+    const process = createProcessScoutRun({
+      db,
+      encryption,
+      chatService: { streamChat } as never,
+      origin: "https://app.orvo.sh",
+      createLinkUrl: vi.fn(),
+      logger: createTestLogger() as never,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({ ok: true, channel: "C123", ts: "100.2" }),
+      ),
+    );
+    await expect(
+      process({ kind: "message", eventId: "event" }),
+    ).rejects.toThrow("access to this app");
+    expect(streamChat).not.toHaveBeenCalled();
+    await db
+      .insert(memberAppAccess)
+      .values({ memberId: "member_slack", appId: "app_slack" });
+    await process({ kind: "message", eventId: "event" });
+    expect(streamChat).toHaveBeenCalledOnce();
+    expect(streamChat.mock.calls[0]?.[1]).toMatchObject({ appId: "app_slack" });
+    await db
+      .delete(memberAppAccess)
+      .where(eq(memberAppAccess.memberId, "member_slack"));
+    await expect(
+      process({ kind: "message", eventId: "event" }),
+    ).rejects.toThrow("access to this app");
+    const thread = await db.query.slackScoutThread.findFirst();
+    await db.insert(chatMessage).values({
+      chatId: thread!.chatId,
+      id: "approval",
+      position: 0,
+      role: "assistant",
+      parts: [],
+    });
+    await expect(
+      process({
+        kind: "approval",
+        teamId: "T123",
+        slackUserId: "U123",
+        approved: true,
+        action: {
+          chatId: thread!.chatId,
+          messageId: "approval",
+          toolCallId: "tool",
+          approvalId: "approval",
+          appId: "app_slack",
+          channelId: "C123",
+          threadTs: "100.1",
+        },
+      }),
+    ).rejects.toThrow("no longer authorized");
+    expect(streamChat).toHaveBeenCalledOnce();
   });
 });

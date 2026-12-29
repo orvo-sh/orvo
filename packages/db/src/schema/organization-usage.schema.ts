@@ -28,6 +28,8 @@ const organizationUsage = pgTable(
     metricsIngestedBytes: bigint('metrics_ingested_bytes', { mode: 'number' }).notNull().default(0),
     ingestLimitBytes: bigint('ingest_limit_bytes', { mode: 'number' }).notNull(),
     chatCreditsIncluded: bigint('chat_credits_included', { mode: 'number' }).notNull().default(0),
+    scoutRunId: text('scout_run_id'),
+    scoutRunExpiresAt: timestamp('scout_run_expires_at'),
     chatCreditsUsed: bigint('chat_credits_used', { mode: 'number' }).notNull().default(0),
     ingestOverageEnabled: boolean('ingest_overage_enabled').notNull().default(false),
     ingestOverageBudgetCents: integer('ingest_overage_budget_cents'),

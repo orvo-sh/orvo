@@ -1,0 +1,180 @@
+name: orvo
+
+x-databases: &databases
+  POSTGRES_URL: postgresql://orvo:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/orvo
+  CLICKHOUSE_URL: http://orvo:${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in .env}@clickhouse:8123/orvo
+
+x-queue: &queue
+  NATS_URL: nats://nats:4222
+  NATS_USER: orvo
+  NATS_PASSWORD: ${NATS_PASSWORD:?Set NATS_PASSWORD in .env}
+
+services:
+  nats:
+    image: nats:2.12.15-alpine
+    restart: unless-stopped
+    command: [-c, /etc/nats/nats.conf]
+    environment:
+      NATS_USER: orvo
+      NATS_PASSWORD: ${NATS_PASSWORD:?Set NATS_PASSWORD in .env}
+    volumes:
+      - ./deploy/nats.conf:/etc/nats/nats.conf:ro
+      - nats-data:/data
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8222/healthz]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  queue-provision:
+    build:
+      context: apps/ingest
+      target: telemetry-writer
+    command: [provision, /etc/orvo/telemetry.json]
+    environment: *queue
+    depends_on:
+      nats:
+        condition: service_healthy
+
+  telemetry-writer:
+    build:
+      context: apps/ingest
+      target: telemetry-writer
+    restart: unless-stopped
+    stop_grace_period: 60s
+    environment:
+      <<: [*databases, *queue]
+      ORVO_DEPLOYMENT: self-hosted
+      ENVIRONMENT: production
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      queue-provision:
+        condition: service_completed_successfully
+
+  postgres:
+    image: postgres:17.5-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: orvo
+      POSTGRES_USER: orvo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U orvo -d orvo']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.3
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: orvo
+      CLICKHOUSE_USER: orvo
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in .env}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: '1'
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test:
+        [
+          CMD-SHELL,
+          'clickhouse-client --user "$$CLICKHOUSE_USER" --password "$$CLICKHOUSE_PASSWORD" --query "SELECT 1"'
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/app/Dockerfile
+      target: migrate
+    environment: *databases
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+      dockerfile: apps/app/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *databases
+      ORVO_DEPLOYMENT: self-hosted
+      ORIGIN: ${ORIGIN:?Set ORIGIN in .env}
+      INGEST_BASE_URL: ${INGEST_BASE_URL:?Set INGEST_BASE_URL in .env}
+      INGEST_INTERNAL_URL: http://ingest:4318
+      ENCRYPTION_SECRET: ${ENCRYPTION_SECRET:?Set ENCRYPTION_SECRET in .env}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}
+      RESEND_API_KEY: ${RESEND_API_KEY:?Set RESEND_API_KEY in .env}
+      EMAIL_FROM: ${EMAIL_FROM:?Set EMAIL_FROM in .env}
+      SELF_HOSTED_RETENTION_DAYS: ${SELF_HOSTED_RETENTION_DAYS:-30}
+      SELF_HOSTED_SCOUT_CREDITS: ${SELF_HOSTED_SCOUT_CREDITS:-1000}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6-luna}
+      OPENAI_CONTEXT_TOKENS: ${OPENAI_CONTEXT_TOKENS:-128000}
+      OPENAI_OUTPUT_RESERVE_TOKENS: ${OPENAI_OUTPUT_RESERVE_TOKENS:-32000}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-}
+      S3_BUCKET_NAME: ${S3_BUCKET_NAME:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      CDN_BASE_URL: ${CDN_BASE_URL:-}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      SLACK_CLIENT_ID: ${SLACK_CLIENT_ID:-}
+      SLACK_CLIENT_SECRET: ${SLACK_CLIENT_SECRET:-}
+      SLACK_SIGNING_SECRET: ${SLACK_SIGNING_SECRET:-}
+    ports:
+      - '${APP_BIND_ADDRESS:-127.0.0.1}:3000:3000'
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:3000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      ingest:
+        condition: service_healthy
+
+  ingest:
+    build:
+      context: apps/ingest
+      target: ingest
+    restart: unless-stopped
+    environment:
+      <<: [*databases, *queue]
+      ORVO_DEPLOYMENT: self-hosted
+      ENVIRONMENT: production
+      ORIGIN: ${ORIGIN:?Set ORIGIN in .env}
+      INGEST_BASE_URL: ${INGEST_BASE_URL:?Set INGEST_BASE_URL in .env}
+      SELF_HOSTED_RETENTION_DAYS: ${SELF_HOSTED_RETENTION_DAYS:-30}
+    ports:
+      - '${INGEST_BIND_ADDRESS:-127.0.0.1}:4318:4318'
+    depends_on:
+      queue-provision:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  postgres-data:
+  clickhouse-data:
+  nats-data:
