@@ -252,11 +252,23 @@ const createStreamChat =
 
       // Every write below happens under this chat's single run lease. The stream keeps
       // renewing it until persistence finishes, and stops at maxRunMs.
+      const runId = await claimChatRun(db, ownedChat.id, contextPolicy.leaseMs);
+      if (!runId) {
+        return new Response("Scout is already responding in this chat.", {
+          status: 409,
+        });
+      }
+      releaseRun = async () => {
+        await releaseChatRun(db, ownedChat.id, runId);
+      };
       const allowance = await chatUsageService.startRun({
         organizationId: context.organizationId,
       });
-      if (!allowance.success)
+      if (!allowance.success) {
+        await releaseRun();
+        releaseRun = undefined;
         return new Response(allowance.error, { status: 402 });
+      }
       activeAllowanceId = allowance.data.id;
       const finishAllowance = async () => {
         if (!activeAllowanceId) return;
@@ -266,13 +278,6 @@ const createStreamChat =
         );
         activeAllowanceId = undefined;
       };
-      const runId = await claimChatRun(db, ownedChat.id, contextPolicy.leaseMs);
-      if (!runId) {
-        await finishAllowance();
-        return new Response("Scout is already responding in this chat.", {
-          status: 409,
-        });
-      }
       const runAbort = new AbortController();
       const abortSignal = context.abortSignal
         ? AbortSignal.any([context.abortSignal, runAbort.signal])
