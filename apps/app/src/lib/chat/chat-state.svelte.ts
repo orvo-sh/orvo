@@ -1,4 +1,4 @@
-import { appAnalytics } from "$lib/app-analytics";
+import { track } from "@repo/analytics";
 import { isDashboardEditorTool } from "$lib/dashboards/editor-schema";
 import type { createDashboardEditorController } from "$lib/dashboards/editor-controller";
 import { isRuleEditorTool } from "$lib/alerts/editor-schema";
@@ -432,7 +432,7 @@ class ChatState {
       },
       onFinish: ({ message, finishReason, isAbort, isDisconnect, isError }) => {
         if (!isAbort && !isDisconnect && !isError && finishReason === "stop") {
-          appAnalytics.scoutCompleted("chat");
+          track("scout_completed", { surface: "chat" });
         }
         const changedHeartbeat = message.parts.some((part) => {
           const name =

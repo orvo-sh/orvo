@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { appAnalytics } from "$lib/app-analytics";
+  import { track } from "@repo/analytics";
   import { afterNavigate, goto } from "$app/navigation";
   import { page } from "$app/state";
   import * as Chat from "$lib/chat";
@@ -23,7 +23,7 @@
       from.params?.app_id === page.params.app_id &&
       spans.length > 0
     ) {
-      appAnalytics.logToTraceOpened();
+      track("log_to_trace_opened");
     }
   });
 

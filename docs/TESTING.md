@@ -52,7 +52,7 @@ These paths are starting points, not proof of complete coverage. Current CI runs
 
 Mark each case as covered (link its owning test), missing, or not applicable (state why). Address missing release contracts by writing the smallest test that can fail on the actual defect. When a cheaper test takes ownership, delete the redundant case. Reassess the suite whenever a feature or contract is removed.
 
-CI gates the app suite (`pnpm --filter app test`), analytics privacy (`pnpm --filter @repo/analytics test`), and ingest (`go test ./...` from `apps/ingest`). App scripts also expose `test:unit`, `test:integration`, and `test:e2e`. See [CI and deployment](INFRA.md) for the production release flow.
+CI gates the app suite (`pnpm --filter app test`), analytics (`pnpm --filter @repo/analytics test`), and ingest (`go test ./...` from `apps/ingest`). App scripts also expose `test:unit`, `test:integration`, and `test:e2e`. See [CI and deployment](INFRA.md) for the production release flow.
 
 ## Regression boundaries for access and worker recovery
 

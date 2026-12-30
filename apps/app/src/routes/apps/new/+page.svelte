@@ -1,6 +1,6 @@
 <script lang="ts">
   import { afterNavigate, replaceState } from "$app/navigation";
-  import { appAnalytics } from "$lib/app-analytics";
+  import { track } from "@repo/analytics";
   import { resolve } from "$app/paths";
   import { createAppCommand } from "$lib/api/apps.remote";
   import AppSwitcher from "$lib/components/app-switcher.svelte";
@@ -127,7 +127,7 @@
       return;
     }
 
-    appAnalytics.appCreated();
+    track("app_created");
     window.location.href = `/a/${result.data.id}`;
   };
 </script>

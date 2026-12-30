@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { afterNavigate } from '$app/navigation';
-  import { trackPublicPage, trackSignupClick } from '$lib/analytics';
+  import { browser } from '$app/environment';
+  import { init } from '@repo/analytics';
   import { type Snippet } from 'svelte';
 
   import '../app.css';
@@ -8,12 +8,14 @@
   import Header from './_components/header.svelte';
 
   let { children }: { children: Snippet } = $props();
-  afterNavigate(({ from, to }) => {
-    if (to && from?.url.pathname !== to.url.pathname) trackPublicPage(to.url);
-  });
-</script>
 
-<svelte:document onclick={trackSignupClick} />
+  if (browser && import.meta.env.VITE_POSTHOG_ENABLED === 'true') {
+    init({
+      projectToken: import.meta.env.VITE_POSTHOG_PROJECT_TOKEN,
+      host: import.meta.env.VITE_POSTHOG_HOST
+    });
+  }
+</script>
 
 <Header />
 {@render children()}

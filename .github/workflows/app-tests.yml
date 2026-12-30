@@ -42,7 +42,7 @@ jobs:
       - name: Install Playwright browsers
         run: pnpm --filter app exec playwright install --with-deps chromium
 
-      - name: Run analytics privacy tests
+      - name: Run analytics tests
         run: pnpm --filter @repo/analytics test
 
       - name: Check workspace components and build the site

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { appAnalytics } from "$lib/app-analytics";
+  import { track } from "@repo/analytics";
   import { onMount } from "svelte";
   import { invalidateAll } from "$app/navigation";
   import { page } from "$app/state";
@@ -14,7 +14,9 @@
   let { data } = $props();
 
   onMount(() => {
-    if (data.completedConnection) appAnalytics.slackConnected();
+    if (data.completedConnection) {
+      track("integration_connected", { provider: "slack" });
+    }
   });
   let disconnecting = $state(false);
   let disconnectOpen = $state(false);

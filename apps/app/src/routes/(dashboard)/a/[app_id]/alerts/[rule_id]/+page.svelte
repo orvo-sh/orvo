@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { appAnalytics } from "$lib/app-analytics";
+  import { track } from "@repo/analytics";
   import {
     afterNavigate,
     beforeNavigate,
@@ -271,7 +271,7 @@
         error = result.error;
         return result;
       }
-      if (publishing) appAnalytics.alertRuleEnabled();
+      if (publishing) track("alert_rule_enabled");
       savedFingerprint = getAlertRuleFormFingerprint(savedForm);
       await invalidateAll();
       return { success: true };
@@ -368,7 +368,7 @@
         error = result.error;
         return;
       }
-      if (isEnabled) appAnalytics.alertRuleEnabled();
+      if (isEnabled) track("alert_rule_enabled");
       await invalidateAll();
       toast.success(isEnabled ? "Alert rule enabled." : "Alert rule disabled.");
     } catch {

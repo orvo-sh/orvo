@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { appAnalytics } from "$lib/app-analytics";
+  import { track } from "@repo/analytics";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { authClient } from "$lib/auth-client";
@@ -27,7 +27,7 @@
       toast.error(result.error.message || "Failed to accept invitation.");
       return;
     }
-    appAnalytics.inviteAccepted();
+    track("invite_accepted");
     await goto(resolve("/"));
   };
 </script>

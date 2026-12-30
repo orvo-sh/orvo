@@ -1,8 +1,9 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { provideDeploymentMarkers } from "$lib/preferences/deployment-markers";
+  import { env } from "$env/dynamic/public";
   import { browser } from "$app/environment";
-  import { initAppAnalytics } from "$lib/app-analytics";
+  import { init } from "@repo/analytics";
   import { Toaster } from "@repo/components/ui/sonner";
   import * as Tooltip from "@repo/components/ui/tooltip";
   import { ModeWatcher } from "mode-watcher";
@@ -20,7 +21,12 @@
 
   provideDeploymentMarkers(untrack(() => data.showDeploymentMarkers));
 
-  if (browser) initAppAnalytics();
+  if (browser && env.PUBLIC_POSTHOG_ENABLED === "true") {
+    init({
+      projectToken: env.PUBLIC_POSTHOG_PROJECT_TOKEN,
+      host: env.PUBLIC_POSTHOG_HOST,
+    });
+  }
 </script>
 
 <ModeWatcher

@@ -24,7 +24,7 @@ If your employer or another organization uses Orvo, contact that organization ab
 - **Customer content:** logs, traces, metrics, resource attributes, incident and alert information, configuration, integration data, and Scout messages. Depending on instrumentation, this can include IP addresses, user identifiers, request paths, or other personal information.
 - **Service and security records:** request metadata, device or browser information, timestamps, error records, and activity needed to operate and protect the service.
 - **Communications:** support requests, feedback, and correspondence you send us.
-- **Website and product analytics:** when enabled, anonymous events we define for our website and the Orvo Cloud app, such as a page view or a signup button click. Events carry a fixed page category (for example, "docs" or "billing") instead of the full address, a short list of approved campaign values, fixed event details, and browser, operating system, device type, and timezone information derived from your browser. PostHog also receives your IP address and user agent with each request. [Confirm the PostHog project settings, event inventory, and analytics retention before final publication.]
+- **Website and product analytics:** when enabled, standard PostHog analytics events on our website and the Orvo Cloud app, including page views, page navigation, user interactions, product events, page URLs, referrers, campaign parameters, and device, browser, operating system, and timezone information. PostHog also receives your IP address and user agent with each request. [Confirm the PostHog project settings, enabled features, and analytics retention before final publication.]
 
 We receive information directly from you, from your organization and its instrumented systems, from integrations you enable, and from providers supporting the service. Avoid including secrets or unnecessary sensitive information in telemetry, chat, or analytics events.
 
@@ -55,13 +55,13 @@ Scout uses the OpenAI API. Prompts, relevant conversation history, and telemetry
 
 We use cookies or similar storage where needed for authentication, session security, and preferences. Blocking necessary storage may prevent sign-in or other requested functionality.
 
-We use PostHog's EU Cloud for website and product analytics. Our configuration sends only the events we define, does not set analytics cookies or keep analytics identifiers in your browser's storage, and turns off automatic click and page tracking, session recordings, automatic error and performance capture, and person profiles. To count visits without cookies, PostHog's cookieless mode derives a hash on its servers from information such as your IP address and user agent. We do not send names, emails, account or resource identifiers, full page addresses, referring addresses, secrets, telemetry, or other customer content in analytics events. PostHog may derive approximate location from your IP address.
+We use PostHog's EU Cloud (`eu.i.posthog.com`) for website and product analytics using the standard PostHog browser SDK. When enabled, PostHog stores analytics identifiers and session state in first-party cookies and browser storage (such as `localStorage`), including across `orvo.sh` and `app.orvo.sh`. PostHog automatically captures page views, SPA navigation, page leaves, clicks and interactions, page URLs, referrers, campaign parameters, and browser or device details alongside product events we send from the website and app, and may run additional features configured in our PostHog project (such as session replay, heatmaps, web vitals, or surveys). PostHog may derive approximate location from your IP address.
 
-When analytics is enabled, the Orvo app sets a short-lived first-party cookie (about two minutes) to record that you just connected a Slack integration. It is read by Orvo and not sent to PostHog.
+When analytics is enabled, the Orvo app also sets a short-lived first-party cookie (about two minutes) to record that you just connected a Slack integration. It is read by Orvo and not sent to PostHog.
 
 Where an analytics configuration or applicable law requires consent, we will obtain it before activating that processing. We do not use customer content for cross-site behavioral advertising.
 
-[Verify the deployed cookie/storage inventory, that cookieless tracking and IP handling are configured in the PostHog project, and whether any additional scripts require consent.]
+[Verify the deployed cookie/storage inventory, PostHog project feature and IP/retention settings, and consent requirements before final publication.]
 
 ## Sharing and service providers
 

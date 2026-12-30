@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { track } from '@repo/analytics';
   import { cn } from '@repo/components';
   import { GitHubIcon } from '@repo/components/icons/github';
   import { OrvoLogo } from '@repo/components/icons/orvo-logo';
@@ -120,7 +121,9 @@
         <NavigationMenu.Item>
           <NavigationMenu.Link>
             {#snippet child()}
-              <Button href="https://app.orvo.sh/sign-up" data-analytics-signup="header"
+              <Button
+                href="https://app.orvo.sh/sign-up"
+                onclick={() => track('signup_clicked', { placement: 'header' })}
                 >Start free trial</Button
               >
             {/snippet}
@@ -243,10 +246,10 @@
         <Sheet.Footer class="bg-secondary gap-3 border-t p-3 pb-4">
           <Button
             href="https://app.orvo.sh/sign-up"
-            data-analytics-signup="mobile_header"
             size="xl"
             class="w-full"
             onclick={() => {
+              track('signup_clicked', { placement: 'mobile_header' });
               queueMicrotask(() => {
                 mobileSheetOpen = false;
               });

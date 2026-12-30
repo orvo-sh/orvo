@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { appAnalytics } from "$lib/app-analytics";
+  import { track } from "@repo/analytics";
   import { goto, invalidateAll } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
@@ -171,7 +171,7 @@
         toast.error(result.error);
         return;
       }
-      if (!rule.isEnabled) appAnalytics.alertRuleEnabled();
+      if (!rule.isEnabled) track("alert_rule_enabled");
       await invalidateAll();
       toast.success(
         rule.isEnabled ? "Alert rule disabled." : "Alert rule enabled.",

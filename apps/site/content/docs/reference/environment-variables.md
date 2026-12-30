@@ -62,7 +62,7 @@ Generated `/etc/orvo-agent/credentials.env` and systemd units also populate `ORV
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRO_PRICE_ID`, `STRIPE_INGEST_OVERAGE_PRICE_ID`, `STRIPE_SCOUT_OVERAGE_PRICE_ID` | — | Optional Stripe billing and usage overage metering. Setting `STRIPE_SECRET_KEY` requires the other four; the app refuses to start without them. |
 | `OTEL_ENDPOINT`, `OTEL_INGESTION_KEY`, `ORVO_BUILD_SHA` | — | Optional OTLP HTTP self-telemetry for the app server. |
 | `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG` | `parentbased_always_on`, `1` | Head sampling configuration for app self-telemetry. |
-| `PUBLIC_POSTHOG_ENABLED`, `PUBLIC_POSTHOG_PROJECT_TOKEN`, `PUBLIC_POSTHOG_HOST` | — | Optional anonymous, cookieless PostHog product analytics. Off unless enabled with your own project token and HTTPS host; no project is bundled. |
+| `PUBLIC_POSTHOG_ENABLED`, `PUBLIC_POSTHOG_PROJECT_TOKEN`, `PUBLIC_POSTHOG_HOST` | — | Optional PostHog product analytics. Off unless enabled with your own project token and host; no project is bundled. |
 
 ## Orvo Ingest (self-hosting)
 

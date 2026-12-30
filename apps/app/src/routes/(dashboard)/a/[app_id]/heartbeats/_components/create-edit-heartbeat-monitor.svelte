@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { appAnalytics } from "$lib/app-analytics";
+  import { track } from "@repo/analytics";
   import { goto, invalidateAll } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
@@ -129,7 +129,7 @@
     open = false;
     submitting = false;
     if (!heartbeatMonitor && result.data) {
-      appAnalytics.heartbeatMonitorCreated();
+      track("heartbeat_monitor_created");
       await goto(
         resolve("/(dashboard)/a/[app_id]/heartbeats/[heartbeat_monitor_id]", {
           app_id: page.params.app_id!,

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { goto, invalidate } from "$app/navigation";
   import { page } from "$app/state";
-  import { appAnalytics } from "$lib/app-analytics";
+  import { track } from "@repo/analytics";
   import { searchAppQuery } from "$lib/api/app-search.remote";
   import {
     completeScoutNavigation,
@@ -209,7 +209,7 @@
         toast.error("Scout opened the page but couldn’t record usage.");
         return;
       }
-      appAnalytics.scoutCompleted("navigation");
+      track("scout_completed", { surface: "navigation" });
       void invalidate("app:scout-usage");
     } catch {
       reopen("Scout couldn’t open that view. Try again.");

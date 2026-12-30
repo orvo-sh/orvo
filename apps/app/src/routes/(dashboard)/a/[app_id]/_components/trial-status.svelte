@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { appAnalytics } from "$lib/app-analytics";
+  import { track } from "@repo/analytics";
   import { page } from "$app/state";
   import { createBillingPortalCommand } from "$lib/api/billing.remote";
   import { PLANS } from "$lib/constants";
@@ -53,7 +53,7 @@
       }
 
       if ("checkoutCreated" in result.data && result.data.checkoutCreated) {
-        appAnalytics.checkoutStarted();
+        track("checkout_started");
       }
       window.location.href = result.data.url;
     } catch {

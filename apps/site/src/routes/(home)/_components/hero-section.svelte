@@ -1,5 +1,6 @@
 <script lang="ts">
   import DashboardTraceScreenshot from '$lib/assets/dashboard-trace-screenshot.png';
+  import { track } from '@repo/analytics';
   import AgentSetupButton from '@repo/components/ui/agent-setup-button';
   import { Button } from '@repo/components/ui/button';
   import { PixelBackground } from '@repo/components/ui/pixel-background';
@@ -28,7 +29,7 @@
         <Button
           variant="default"
           href="https://app.orvo.sh/sign-up"
-          data-analytics-signup="hero"
+          onclick={() => track('signup_clicked', { placement: 'hero' })}
           size="lg"
           >Start free trial
           <IconChevronRight data-slot="button-icon" />

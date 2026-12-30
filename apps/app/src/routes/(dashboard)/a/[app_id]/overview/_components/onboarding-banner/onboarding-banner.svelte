@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { appAnalytics } from "$lib/app-analytics";
+  import { track } from "@repo/analytics";
   import AgentSetupButton from "@repo/components/ui/agent-setup-button";
   import { Button } from "@repo/components/ui/button";
   import * as Card from "@repo/components/ui/card";
@@ -55,7 +55,7 @@ If an Orvo ingestion key is not already configured, prepare the setup with the p
           class="h-8 rounded-l-none px-2"
           onclick={() =>
             window.navigator?.clipboard.writeText(ingestEndpoint).then(() => {
-              appAnalytics.ingestSetupCopied("endpoint");
+              track("ingest_setup_copied", { mode: "endpoint" });
               toast.success("Copied ingest url to clipboard.");
             })}
         >
@@ -80,7 +80,7 @@ If an Orvo ingestion key is not already configured, prepare the setup with the p
           disabled={!ingestionKey}
           onclick={() =>
             window.navigator?.clipboard.writeText(ingestionKey).then(() => {
-              appAnalytics.ingestSetupCopied("key");
+              track("ingest_setup_copied", { mode: "key" });
               toast.success("Copied ingestion key to clipboard.");
             })}
         >

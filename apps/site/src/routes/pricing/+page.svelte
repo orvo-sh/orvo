@@ -1,5 +1,6 @@
 <script lang="ts">
   import { CUSTOM_QUOTE_AT, PRO_PLAN, SCOUT_CREDIT_METER } from '$lib/pricing';
+  import { track } from '@repo/analytics';
   import * as Accordion from '@repo/components/ui/accordion';
   import { Button } from '@repo/components/ui/button';
   import { PixelBackground } from '@repo/components/ui/pixel-background';
@@ -186,7 +187,7 @@
             <div class="mt-5 md:min-h-[4.5rem]">
               <Button
                 href="https://app.orvo.sh/sign-up"
-                data-analytics-signup="pricing_header"
+                onclick={() => track('signup_clicked', { placement: 'pricing_header' })}
                 size="lg"
                 class="pricing-action w-full sm:w-fit"
               >

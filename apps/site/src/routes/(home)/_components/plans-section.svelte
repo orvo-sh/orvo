@@ -1,5 +1,6 @@
 <script lang="ts">
   import { PRO_PLAN } from '$lib/pricing';
+  import { track } from '@repo/analytics';
   import { Button } from '@repo/components/ui/button';
   import { PixelBackground } from '@repo/components/ui/pixel-background';
   import { IconArrowRight } from '@tabler/icons-svelte';
@@ -72,7 +73,7 @@
         <div class="mt-4 flex flex-wrap items-center gap-2">
           <Button
             href="https://app.orvo.sh/sign-up"
-            data-analytics-signup="home_pricing"
+            onclick={() => track('signup_clicked', { placement: 'home_pricing' })}
             size="lg"
             class="h-11 px-4"
           >

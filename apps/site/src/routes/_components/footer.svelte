@@ -1,6 +1,7 @@
 <script lang="ts">
   /* eslint-disable svelte/no-navigation-without-resolve -- external URLs are data-driven */
   import { resolve } from '$app/paths';
+  import { track } from '@repo/analytics';
   import { OrvoLogo } from '@repo/components/icons/orvo-logo';
 
   import { IconExternalLink } from '@tabler/icons-svelte';
@@ -83,7 +84,9 @@
                       : 'hash' in item
                         ? `${resolve(item.href)}#${item.hash}`
                         : resolve(item.href)}
-                  data-analytics-signup={item.label === 'Create account' ? 'footer' : undefined}
+                  onclick={item.label === 'Create account'
+                    ? () => track('signup_clicked', { placement: 'footer' })
+                    : undefined}
                   target={item.external ? '_blank' : undefined}
                   rel={item.external ? 'noreferrer' : undefined}
                   class="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"

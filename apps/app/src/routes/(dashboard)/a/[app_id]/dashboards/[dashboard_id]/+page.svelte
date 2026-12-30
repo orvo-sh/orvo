@@ -1,6 +1,6 @@
 <script lang="ts">
   import { useDeploymentMarkers } from "$lib/preferences/deployment-markers";
-  import { appAnalytics } from "$lib/app-analytics";
+  import { track } from "@repo/analytics";
   import { resolve } from "$app/paths";
   import {
     afterNavigate,
@@ -446,7 +446,7 @@
         toast.error(result.error);
         return { success: false, error: result.error };
       }
-      if (publishing) appAnalytics.dashboardSaved(origin);
+      if (publishing) track("dashboard_saved", { origin });
       savedDefinition = getDashboardDefinitionFingerprint(validated.data);
       editing =
         getDashboardDefinitionFingerprint($state.snapshot(definition)) !==
