@@ -1,11 +1,4 @@
-import {
-  init,
-  orvoAnalytics,
-  pageview,
-  track,
-  type AnalyticsPage,
-  type Campaign
-} from '@repo/analytics';
+import { init, pageview, track, type AnalyticsPage, type Campaign } from '@repo/analytics';
 
 const docsSections = {
   concepts: 'docsConcepts',
@@ -47,12 +40,9 @@ const readCampaign = (url: URL): Campaign => ({
 
 let firstCampaign: Campaign | undefined;
 const start = () => {
-  const { VITE_UMAMI_ENABLED, VITE_UMAMI_SCRIPT_URL, VITE_UMAMI_SITE_WEBSITE_ID } = import.meta.env;
-  if (VITE_UMAMI_ENABLED !== 'true') return;
-  init({
-    scriptUrl: VITE_UMAMI_SCRIPT_URL || orvoAnalytics.scriptUrl,
-    websiteId: VITE_UMAMI_SITE_WEBSITE_ID || orvoAnalytics.websiteId
-  });
+  const { VITE_POSTHOG_ENABLED, VITE_POSTHOG_PROJECT_TOKEN, VITE_POSTHOG_HOST } = import.meta.env;
+  if (VITE_POSTHOG_ENABLED !== 'true') return;
+  init({ projectToken: VITE_POSTHOG_PROJECT_TOKEN ?? '', host: VITE_POSTHOG_HOST ?? '' });
 };
 
 const trackPublicPage = (url: URL) => {

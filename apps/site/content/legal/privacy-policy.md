@@ -13,7 +13,7 @@ Last revised: November 18, 2026. Effective date: November 18, 2026.
 
 ## Scope and our role
 
-This policy covers our website, hosted Orvo Cloud service, and communications with us. We act as a controller for account administration, billing, security, website analytics, and our business communications. When customers send personal data in telemetry or other customer content, we process it on their behalf under the [data processing addendum](/legal/dpa). The customer determines the purposes and legal basis for that processing and may itself act for another controller.
+This policy covers our website, hosted Orvo Cloud service, and communications with us. We act as a controller for account administration, billing, security, website and product analytics, and our business communications. When customers send personal data in telemetry or other customer content, we process it on their behalf under the [data processing addendum](/legal/dpa). The customer determines the purposes and legal basis for that processing and may itself act for another controller.
 
 If your employer or another organization uses Orvo, contact that organization about personal information in its telemetry. We will assist it with requests as required. Independently self-hosted installations are operated by their administrators; this policy covers only data those administrators send to us or our hosted services.
 
@@ -24,7 +24,7 @@ If your employer or another organization uses Orvo, contact that organization ab
 - **Customer content:** logs, traces, metrics, resource attributes, incident and alert information, configuration, integration data, and Scout messages. Depending on instrumentation, this can include IP addresses, user identifiers, request paths, or other personal information.
 - **Service and security records:** request metadata, device or browser information, timestamps, error records, and activity needed to operate and protect the service.
 - **Communications:** support requests, feedback, and correspondence you send us.
-- **Website analytics:** Umami measurements such as page views, referrers, browser and device categories, approximate location, and events we configure. [Confirm deployment, event configuration, and analytics retention before final publication.]
+- **Website and product analytics:** when enabled, anonymous events we define for our website and the Orvo Cloud app, such as a page view or a signup button click. Events carry a fixed page category (for example, "docs" or "billing") instead of the full address, a short list of approved campaign values, fixed event details, and browser, operating system, device type, and timezone information derived from your browser. PostHog also receives your IP address and user agent with each request. [Confirm the PostHog project settings, event inventory, and analytics retention before final publication.]
 
 We receive information directly from you, from your organization and its instrumented systems, from integrations you enable, and from providers supporting the service. Avoid including secrets or unnecessary sensitive information in telemetry, chat, or analytics events.
 
@@ -38,7 +38,7 @@ Where GDPR or similar law applies, we rely on the following bases for informatio
 | Administer an organization's users, troubleshoot, and provide support         | Legitimate interests in operating the service and supporting customers |
 | Prevent abuse, secure infrastructure, and investigate incidents               | Legitimate interests in protecting users and systems                   |
 | Handle invoices, tax records, and lawful requests                             | Legal obligations, and contract performance where applicable           |
-| Understand website use with proportionate analytics                           | Legitimate interests where permitted; consent where required           |
+| Understand website and product use with proportionate analytics               | Legitimate interests where permitted; consent where required           |
 | Optional marketing communications or non-essential tracking requiring consent | Consent, or another permitted basis with an opt-out where applicable   |
 
 For customer content processed on behalf of an organization, we follow its documented instructions; it is responsible for choosing an appropriate legal basis. We do not use customer content for unrelated advertising.
@@ -51,13 +51,17 @@ Scout uses the OpenAI API. Prompts, relevant conversation history, and telemetry
 
 [Confirm the production OpenAI project's retention settings, endpoints, processing region, and transfer arrangements before final publication.]
 
-## Cookies and Umami analytics
+## Cookies and analytics
 
 We use cookies or similar storage where needed for authentication, session security, and preferences. Blocking necessary storage may prevent sign-in or other requested functionality.
 
-We use Umami for website analytics. Its standard analytics operates without tracking cookies. Our configuration must avoid sending names, emails, secrets, telemetry payloads, or other personal content in URLs, custom events, or identifiers. Where an analytics configuration or applicable law requires consent, we will obtain it before activating that processing. We do not use customer content for cross-site behavioral advertising.
+We use PostHog's EU Cloud for website and product analytics. Our configuration sends only the events we define, does not set analytics cookies or keep analytics identifiers in your browser's storage, and turns off automatic click and page tracking, session recordings, automatic error and performance capture, and person profiles. To count visits without cookies, PostHog's cookieless mode derives a hash on its servers from information such as your IP address and user agent. We do not send names, emails, account or resource identifiers, full page addresses, referring addresses, secrets, telemetry, or other customer content in analytics events. PostHog may derive approximate location from your IP address.
 
-[Verify the deployed cookie/storage inventory, Umami hosting and event settings, and whether any additional scripts require consent.]
+When analytics is enabled, the Orvo app sets a short-lived first-party cookie (about two minutes) to record that you just connected a Slack integration. It is read by Orvo and not sent to PostHog.
+
+Where an analytics configuration or applicable law requires consent, we will obtain it before activating that processing. We do not use customer content for cross-site behavioral advertising.
+
+[Verify the deployed cookie/storage inventory, that cookieless tracking and IP handling are configured in the PostHog project, and whether any additional scripts require consent.]
 
 ## Sharing and service providers
 
@@ -68,7 +72,7 @@ We disclose information only as needed for the purposes described here, includin
 - **OpenAI:** AI processing when Scout is used.
 - **Stripe:** payments, subscription administration, and fraud prevention.
 - **Resend:** transactional email delivery when enabled in production.
-- **Umami:** website analytics; whether Umami is self-hosted or a separate cloud provider remains to be confirmed.
+- **PostHog:** website and product analytics through PostHog's EU Cloud. [Confirm the contracting entity, processing locations, and transfer safeguards.]
 - Your organization's administrators, authorized users, and integrations you choose to connect, according to access settings.
 - Professional advisers, authorities where legally required, or parties to a business transfer subject to appropriate protections.
 

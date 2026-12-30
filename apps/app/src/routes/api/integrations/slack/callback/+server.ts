@@ -33,7 +33,7 @@ export const GET = (async (event) => {
   }
 
   const destination = `/a/${encodeURIComponent(result.data.appId)}/settings/integrations/slack`;
-  if (env.PUBLIC_UMAMI_ENABLED === "true") {
+  if (env.PUBLIC_POSTHOG_ENABLED === "true") {
     event.cookies.set("orvo_slack_connected", "1", {
       path: destination,
       maxAge: 120,

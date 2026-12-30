@@ -1,11 +1,11 @@
 import { env } from "$env/dynamic/public";
-import { init, orvoAnalytics, track } from "@repo/analytics";
+import { init, track } from "@repo/analytics";
 
 const initAppAnalytics = () => {
-  if (env.PUBLIC_UMAMI_ENABLED !== "true") return;
+  if (env.PUBLIC_POSTHOG_ENABLED !== "true") return;
   init({
-    scriptUrl: env.PUBLIC_UMAMI_SCRIPT_URL || orvoAnalytics.scriptUrl,
-    websiteId: env.PUBLIC_UMAMI_APP_WEBSITE_ID || orvoAnalytics.websiteId,
+    projectToken: env.PUBLIC_POSTHOG_PROJECT_TOKEN ?? "",
+    host: env.PUBLIC_POSTHOG_HOST ?? "",
   });
 };
 const appAnalytics = {
@@ -15,7 +15,9 @@ const appAnalytics = {
     track("ingest_setup_copied", "onboarding", { mode }),
   inviteAccepted: () => track("invite_accepted", "onboarding"),
   logToTraceOpened: () => track("log_to_trace_opened", "app"),
-  dashboardSaved: (origin: "manual" | "template" | "scout" | "duplicate" | "unknown") =>
+  dashboardSaved: (
+    origin: "manual" | "template" | "scout" | "duplicate" | "unknown",
+  ) =>
     track("dashboard_saved", "app", {
       origin: ["manual", "template", "scout", "duplicate"].includes(origin)
         ? origin
@@ -25,7 +27,8 @@ const appAnalytics = {
   heartbeatMonitorCreated: () => track("heartbeat_monitor_created", "app"),
   scoutCompleted: (surface: "chat" | "navigation") =>
     track("scout_completed", "app", { surface }),
-  slackConnected: () => track("integration_connected", "app", { provider: "slack" }),
+  slackConnected: () =>
+    track("integration_connected", "app", { provider: "slack" }),
 };
 
 export { appAnalytics, initAppAnalytics };
