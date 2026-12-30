@@ -1,4 +1,4 @@
-import { env } from "$env/dynamic/private";
+import { requireUrlEnv } from "$lib/server/env";
 import { oauthProviderResourceClient } from "@better-auth/oauth-provider/resource-client";
 import {
   createMcpHandler,
@@ -37,7 +37,7 @@ const unauthorized = (origin: string) =>
   );
 
 export const POST: RequestHandler = async (event) => {
-  const mcpOrigin = new URL(env.ORIGIN).origin;
+  const mcpOrigin = new URL(requireUrlEnv("ORIGIN")).origin;
   const hostError = hostHeaderValidationResponse(event.request, [
     new URL(mcpOrigin).hostname,
   ]);

@@ -58,7 +58,7 @@ class ChatService {
       notificationDestinationService: NotificationDestinationService;
     },
     toolApprovalSecret: string,
-    cdnBaseUrl: string,
+    cdnBaseUrl: string | undefined,
     contextPolicy: ScoutContextPolicy,
   ) {
     const childLogger = logger.child("ChatService");

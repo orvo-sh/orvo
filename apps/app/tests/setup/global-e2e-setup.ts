@@ -61,6 +61,7 @@ const globalSetup = async () => {
   // ERR_NETWORK_CHANGED. Start every container before browser contexts exist.
   const ingest = await startIngestServer();
   process.env.ORVO_TEST_INGEST_URL = ingest.origin;
+  process.env.INGEST_BASE_URL = ingest.origin;
   const appServer = await startAppServer();
 
   (

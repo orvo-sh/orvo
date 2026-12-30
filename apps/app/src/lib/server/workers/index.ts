@@ -1,7 +1,7 @@
 import { ResourceDeletionWorker } from "./resource-deletion-worker";
 import { building } from "$app/environment";
-import { env } from "$env/dynamic/private";
 import { createWorkerContainer } from "$lib/server/container";
+import { getServerEnv } from "$lib/server/env";
 import { context } from "@opentelemetry/api";
 import { suppressTracing } from "@opentelemetry/core";
 import { Logger } from "@repo/logger";
@@ -63,9 +63,10 @@ const startWorkerManager = async (
   workerLogger: Logger,
   container: ReturnType<typeof createWorkerContainer>,
 ) => {
+  const { postgresUrl, origin } = getServerEnv();
   // A fresh pg-boss per attempt: a failed start leaves the old instance unusable.
   const boss = new PgBoss({
-    connectionString: env.POSTGRES_URL,
+    connectionString: postgresUrl,
     migrate: true,
   });
   const manager = new WorkerManager(boss, workerLogger, [
@@ -88,7 +89,7 @@ const startWorkerManager = async (
       container.clickhouse,
       container.incidentService,
       {
-        appBaseUrl: env.ORIGIN,
+        appBaseUrl: origin,
       },
     ),
     new NotificationDeliveryWorker(

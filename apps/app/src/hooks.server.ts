@@ -1,5 +1,9 @@
 import { building, dev } from "$app/environment";
-import { env } from "$env/dynamic/private";
+import {
+  getServerEnv,
+  requireEnv,
+  requireUrlEnv,
+} from "$lib/server/env";
 import { createServerContainer } from "$lib/server/container";
 import { resolveRequestAppContext } from "$lib/server/request-context";
 import { ensureWorkersStarted, stopWorkers } from "$lib/server/workers";
@@ -19,33 +23,9 @@ import {
   shutdownTelemetry,
 } from "./instrumentation.server";
 
-// Stored integration secrets and auth signatures depend on these, so refuse to start with a guessable value.
-for (const name of ["ENCRYPTION_SECRET", "BETTER_AUTH_SECRET"] as const) {
-  const value = env[name] ?? "";
-  const required = name === "ENCRYPTION_SECRET" || value !== "";
-  if (!building && required && value.trim().length < 32) {
-    throw new Error(
-      `${name} must be at least 32 characters. Generate one with \`openssl rand -hex 32\`.`,
-    );
-  }
-}
-
-// Billing with a missing price or webhook secret fails every sync instead of at startup.
-const missingStripeConfig = [
-  "STRIPE_WEBHOOK_SECRET",
-  "STRIPE_PRO_PRICE_ID",
-  "STRIPE_INGEST_OVERAGE_PRICE_ID",
-  "STRIPE_SCOUT_OVERAGE_PRICE_ID",
-].filter((name) => !env[name]);
-if (
-  !building &&
-  env.ORVO_DEPLOYMENT !== "self-hosted" &&
-  env.STRIPE_SECRET_KEY &&
-  missingStripeConfig.length
-) {
-  throw new Error(
-    `STRIPE_SECRET_KEY is set, so billing also needs ${missingStripeConfig.join(", ")}.`,
-  );
+// Refuse to start with missing required runtime config, weak secrets, or partial billing/storage settings.
+if (!building) {
+  getServerEnv();
 }
 
 const baseLogger = new Logger("Orvo", { pretty: dev, loggerProvider });
@@ -65,7 +45,7 @@ if (!building && !shutdownGlobal.__orvoShutdownRegistered) {
     setTimeout(() => process.exit(1), 25_000).unref();
     try {
       await stopWorkers();
-      await getDbClient(env.POSTGRES_URL).end();
+      await getDbClient(requireEnv("POSTGRES_URL")).end();
       shutdownLogger.info("Shutdown: workers stopped, exiting");
     } catch (error) {
       shutdownLogger.error("Shutdown: clean shutdown failed", error as Error);
@@ -101,7 +81,10 @@ const withDefaultMcpResource = (request: Request) => {
     return request;
   }
 
-  url.searchParams.set("resource", `${new URL(env.ORIGIN).origin}/api/mcp`);
+  url.searchParams.set(
+    "resource",
+    `${new URL(requireUrlEnv("ORIGIN")).origin}/api/mcp`,
+  );
   return new Request(url, request);
 };
 

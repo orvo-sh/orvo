@@ -1,7 +1,6 @@
 import { MemoryCache, createConcurrencyLimiter } from "@repo/cache";
 import type { createGetPanelData } from "./services/dashboard/methods/get-panel-data";
 import { dev } from "$app/environment";
-import { env } from "$env/dynamic/private";
 import { MAX_UPLOAD_FILE_SIZE_BYTES } from "$lib/constants";
 import { createAuth } from "$lib/server/auth";
 import { AgentService } from "$lib/server/services/agent";
@@ -41,57 +40,40 @@ import { createOpenAI } from "@ai-sdk/openai";
 import Stripe from "stripe";
 
 import { Email } from "./email";
-import { getDeployment } from "./deployment";
+import { getServerEnv } from "./env";
 import { OrganizationService } from "./services/organization";
 
-const createScoutModel = () =>
-  env.OPENAI_API_KEY
-    ? createOpenAI({ apiKey: env.OPENAI_API_KEY }).responses(
-        env.OPENAI_MODEL || "gpt-6-luna",
-      )
+const createScoutModel = (openai: ReturnType<typeof getServerEnv>["openai"]) =>
+  openai.apiKey
+    ? createOpenAI({ apiKey: openai.apiKey }).responses(openai.model)
     : null;
 
 // Scout's per-request token budget. The default is a conservative baseline, not the limit
 // of any particular model; set the variables to match the deployed OPENAI_MODEL. Invalid
 // values fail startup rather than silently over-filling a smaller context.
-const createScoutPolicy = () =>
+const createScoutPolicy = (openai: ReturnType<typeof getServerEnv>["openai"]) =>
   createScoutContextPolicy({
-    contextTokens: Number(env.OPENAI_CONTEXT_TOKENS || 128_000),
-    outputReserveTokens: Number(env.OPENAI_OUTPUT_RESERVE_TOKENS || 32_000),
+    contextTokens: openai.contextTokens,
+    outputReserveTokens: openai.outputReserveTokens,
   });
 
 const createInfrastructure = () => {
-  const deployment = getDeployment(
-    env.ORVO_DEPLOYMENT,
-    env.SELF_HOSTED_RETENTION_DAYS,
-    env.SELF_HOSTED_SCOUT_CREDITS,
-  );
-  if (deployment.selfHosted && !env.EMAIL_FROM)
-    throw new Error("EMAIL_FROM is required for self-hosting.");
-  const db = getDb(env.POSTGRES_URL);
-  const clickhouse = getClickHouseClient({ url: env.CLICKHOUSE_URL });
-  const storage =
-    env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY && env.S3_ENDPOINT
-      ? new Storage({
-          accessKeyId: env.S3_ACCESS_KEY_ID,
-          secretAccessKey: env.S3_SECRET_ACCESS_KEY,
-          endpoint: env.S3_ENDPOINT,
-          region: env.S3_REGION,
-          bucket: env.S3_BUCKET_NAME,
-        })
-      : null;
-  const stripe =
-    !deployment.selfHosted && env.STRIPE_SECRET_KEY
-      ? new Stripe(env.STRIPE_SECRET_KEY, { apiVersion: "2026-05-27.dahlia" })
-      : null;
+  const config = getServerEnv();
+  const db = getDb(config.postgresUrl);
+  const clickhouse = getClickHouseClient({ url: config.clickhouseUrl });
+  const storage = config.storage ? new Storage(config.storage) : null;
+  const stripe = config.stripe
+    ? new Stripe(config.stripe.secretKey, { apiVersion: "2026-05-27.dahlia" })
+    : null;
   const email = new Email({
-    resendApiKey: env.RESEND_API_KEY,
-    from: env.EMAIL_FROM,
+    resendApiKey: config.resendApiKey,
+    from: config.emailFrom,
     transport: dev ? "console" : "resend",
   });
 
   return {
-    deployment,
+    config,
+    deployment: config.deployment,
     panelCache: new MemoryCache<
       Awaited<ReturnType<ReturnType<typeof createGetPanelData>>>
     >({
@@ -110,7 +92,7 @@ const createInfrastructure = () => {
     storage,
     stripe,
     email,
-    encryption: new Encryption({ secret: env.ENCRYPTION_SECRET }),
+    encryption: new Encryption({ secret: config.encryptionSecret }),
   };
 };
 
@@ -120,27 +102,28 @@ const getInfrastructure = () => (infrastructure ??= createInfrastructure());
 const createBillingService = (
   logger: Logger,
   {
+    config,
     db,
     email,
     stripe,
     paymentMethodCache,
   }: ReturnType<typeof createInfrastructure>,
 ) =>
-  stripe
+  stripe && config.stripe
     ? new BillingService(db, logger, email!, stripe, {
         paymentMethodCache,
-        proPriceId: env.STRIPE_PRO_PRICE_ID,
-        ingestOveragePriceId: env.STRIPE_INGEST_OVERAGE_PRICE_ID,
-        scoutOveragePriceId: env.STRIPE_SCOUT_OVERAGE_PRICE_ID,
+        proPriceId: config.stripe.proPriceId,
+        ingestOveragePriceId: config.stripe.ingestOveragePriceId,
+        scoutOveragePriceId: config.stripe.scoutOveragePriceId,
         trialDays: 14,
-        appBaseUrl: env.ORIGIN,
+        appBaseUrl: config.origin,
         ingestEventName: "orvo_ingest_bytes_cumulative",
         scoutEventName: "orvo_scout_credits_cumulative",
       })
     : null;
 
 const createServerContainer = (logger: Logger) => {
-  const { db, clickhouse, storage, stripe, email, encryption } =
+  const { config, db, clickhouse, storage, stripe, email, encryption } =
     getInfrastructure();
   const ingestionKeyService = new IngestionKeyService(db, logger);
   const agentService = new AgentService(
@@ -149,7 +132,7 @@ const createServerContainer = (logger: Logger) => {
     logger,
     ingestionKeyService,
     {
-      ingestBaseUrl: env.INGEST_BASE_URL,
+      ingestBaseUrl: config.ingestBaseUrl,
     },
   );
   const notificationDeliveryService = new NotificationDeliveryService({
@@ -186,9 +169,9 @@ const createServerContainer = (logger: Logger) => {
     logger,
     incidentService,
     {
-      appBaseUrl: env.ORIGIN,
-      ingestBaseUrl: env.INGEST_BASE_URL,
-      subscriptionRequired: !getInfrastructure().deployment.selfHosted,
+      appBaseUrl: config.origin,
+      ingestBaseUrl: config.ingestBaseUrl,
+      subscriptionRequired: !config.deployment.selfHosted,
     },
   );
   const appService = new AppService({
@@ -202,22 +185,22 @@ const createServerContainer = (logger: Logger) => {
   const onboardingService = new OnboardingService(
     db,
     ingestionKeyService,
-    { otlpBaseUrl: env.INGEST_INTERNAL_URL || env.INGEST_BASE_URL },
+    { otlpBaseUrl: config.ingestInternalUrl || config.ingestBaseUrl },
     logger,
   );
   const chatUsageService = new ChatUsageService({
     db,
     logger,
-    selfHosted: getInfrastructure().deployment.selfHosted
+    selfHosted: config.deployment.selfHosted
       ? {
-          credits: getInfrastructure().deployment.scoutCredits,
-          retentionDays: getInfrastructure().deployment.retentionDays,
+          credits: config.deployment.scoutCredits,
+          retentionDays: config.deployment.retentionDays,
         }
       : undefined,
   });
   const billingService = createBillingService(logger, getInfrastructure());
   const uploadService = new UploadService(logger, storage, {
-    cdnBaseUrl: env.CDN_BASE_URL,
+    cdnBaseUrl: config.cdnBaseUrl,
     maxUploadSizeBytes: MAX_UPLOAD_FILE_SIZE_BYTES,
   });
 
@@ -231,25 +214,20 @@ const createServerContainer = (logger: Logger) => {
   const authService = createAuth(db, logger, email, billingService, {
     deleteSoleOrganization: (input, context) =>
       organizationService.deleteOrganization(input, context),
-    secret: env.BETTER_AUTH_SECRET || env.ENCRYPTION_SECRET,
-    baseUrl: env.ORIGIN,
-    github:
-      env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET
+    secret: config.authSecret,
+    baseUrl: config.origin,
+    github: config.github,
+    stripe:
+      stripe && config.stripe
         ? {
-            clientId: env.GITHUB_CLIENT_ID,
-            clientSecret: env.GITHUB_CLIENT_SECRET,
+            client: stripe,
+            webhookSecret: config.stripe.webhookSecret,
+            proPriceId: config.stripe.proPriceId,
+            ingestOveragePriceId: config.stripe.ingestOveragePriceId,
+            scoutOveragePriceId: config.stripe.scoutOveragePriceId,
+            trialDays: 14,
           }
         : undefined,
-    stripe: stripe
-      ? {
-          client: stripe,
-          webhookSecret: env.STRIPE_WEBHOOK_SECRET,
-          proPriceId: env.STRIPE_PRO_PRICE_ID,
-          ingestOveragePriceId: env.STRIPE_INGEST_OVERAGE_PRICE_ID,
-          scoutOveragePriceId: env.STRIPE_SCOUT_OVERAGE_PRICE_ID,
-          trialDays: 14,
-        }
-      : undefined,
   });
   const mcpOauthGrantService = new McpOauthGrantService(db, logger);
   const mcpService = new McpService({
@@ -261,7 +239,7 @@ const createServerContainer = (logger: Logger) => {
     metricsService,
     tracesService,
   });
-  const scoutModel = createScoutModel();
+  const scoutModel = createScoutModel(config.openai);
   const appSearchService = new AppSearchService(db, logger, metricsService);
   const scoutNavigationService = new ScoutNavigationService({
     db,
@@ -290,9 +268,9 @@ const createServerContainer = (logger: Logger) => {
       heartbeatService,
       notificationDestinationService,
     },
-    env.ENCRYPTION_SECRET,
-    env.CDN_BASE_URL,
-    createScoutPolicy(),
+    config.encryptionSecret,
+    config.cdnBaseUrl,
+    createScoutPolicy(config.openai),
   );
   const slackIntegrationService = new SlackIntegrationService({
     db,
@@ -302,13 +280,13 @@ const createServerContainer = (logger: Logger) => {
     incidentService,
     chatService,
     config: {
-      clientId: env.SLACK_CLIENT_ID ?? "",
-      clientSecret: env.SLACK_CLIENT_SECRET ?? "",
+      clientId: config.slack.clientId,
+      clientSecret: config.slack.clientSecret,
       redirectUri: new URL(
         "/api/integrations/slack/callback",
-        env.ORIGIN,
+        config.origin,
       ).toString(),
-      origin: env.ORIGIN,
+      origin: config.origin,
     },
   });
 
@@ -342,7 +320,8 @@ const createServerContainer = (logger: Logger) => {
 };
 
 const createWorkerContainer = (logger: Logger) => {
-  const { db, clickhouse, email, encryption, stripe } = getInfrastructure();
+  const { config, db, clickhouse, email, encryption, stripe } =
+    getInfrastructure();
   const billingService = createBillingService(logger, getInfrastructure());
   const notificationDeliveryService = new NotificationDeliveryService({
     db,
@@ -373,9 +352,9 @@ const createWorkerContainer = (logger: Logger) => {
     logger,
     incidentService,
     {
-      appBaseUrl: env.ORIGIN,
-      ingestBaseUrl: env.INGEST_BASE_URL,
-      subscriptionRequired: !getInfrastructure().deployment.selfHosted,
+      appBaseUrl: config.origin,
+      ingestBaseUrl: config.ingestBaseUrl,
+      subscriptionRequired: !config.deployment.selfHosted,
     },
   );
   const appService = new AppService({
@@ -388,17 +367,17 @@ const createWorkerContainer = (logger: Logger) => {
   const chatUsageService = new ChatUsageService({
     db,
     logger,
-    selfHosted: getInfrastructure().deployment.selfHosted
+    selfHosted: config.deployment.selfHosted
       ? {
-          credits: getInfrastructure().deployment.scoutCredits,
-          retentionDays: getInfrastructure().deployment.retentionDays,
+          credits: config.deployment.scoutCredits,
+          retentionDays: config.deployment.retentionDays,
         }
       : undefined,
   });
   const chatService = new ChatService(
     db,
     logger,
-    createScoutModel(),
+    createScoutModel(config.openai),
     chatUsageService,
     {
       dashboardService,
@@ -412,9 +391,9 @@ const createWorkerContainer = (logger: Logger) => {
       heartbeatService,
       notificationDestinationService,
     },
-    env.ENCRYPTION_SECRET,
-    env.CDN_BASE_URL,
-    createScoutPolicy(),
+    config.encryptionSecret,
+    config.cdnBaseUrl,
+    createScoutPolicy(config.openai),
   );
   const slackIntegrationService = new SlackIntegrationService({
     db,
@@ -424,13 +403,13 @@ const createWorkerContainer = (logger: Logger) => {
     incidentService,
     chatService,
     config: {
-      clientId: env.SLACK_CLIENT_ID ?? "",
-      clientSecret: env.SLACK_CLIENT_SECRET ?? "",
+      clientId: config.slack.clientId,
+      clientSecret: config.slack.clientSecret,
       redirectUri: new URL(
         "/api/integrations/slack/callback",
-        env.ORIGIN,
+        config.origin,
       ).toString(),
-      origin: env.ORIGIN,
+      origin: config.origin,
     },
   });
 

@@ -251,7 +251,7 @@ func (s *service) DeliverBatch(ctx context.Context, envelopes []telemetry.Envelo
 		exRows, err := tx.Query(ctx, `
 			SELECT id, app_id, signal, accepted_bytes, delivered_at
 			FROM telemetry_delivery_receipt
-			WHERE id = ANY($1::text[]) AND deletion_requested_at IS NULL
+			WHERE id = ANY($1::text[])
 			ORDER BY id
 			FOR UPDATE
 		`, conflictIDs)

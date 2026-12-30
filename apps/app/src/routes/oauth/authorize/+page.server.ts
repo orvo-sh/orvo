@@ -1,4 +1,4 @@
-import { env } from "$env/dynamic/private";
+import { getAuthSecret } from "$lib/server/env";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { constantTimeEqual, makeSignature } from "better-auth/crypto";
 import type { Actions, PageServerLoad } from "./$types";
@@ -27,10 +27,7 @@ const isValidOauthQuery = async (value: string, clientId: string) => {
       return 0;
     }),
   );
-  const signature = await makeSignature(
-    canonical.toString(),
-    env.BETTER_AUTH_SECRET || env.ENCRYPTION_SECRET,
-  );
+  const signature = await makeSignature(canonical.toString(), getAuthSecret());
   return constantTimeEqual(signatures[0], signature);
 };
 

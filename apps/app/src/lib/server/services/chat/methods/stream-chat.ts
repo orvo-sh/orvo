@@ -88,7 +88,7 @@ const createStreamChat =
     chatUsageService: ChatUsageService;
     toolServices: Parameters<typeof createChatTools>[0];
     toolApprovalSecret: string;
-    cdnBaseUrl: string;
+    cdnBaseUrl?: string;
     contextPolicy: ScoutContextPolicy;
   }) =>
   async (
@@ -209,7 +209,7 @@ const createStreamChat =
         ...(dashboardEditor ? createDashboardEditorTools(dashboardEditor) : {}),
       };
       const incomingMessage = validated.data.message as unknown as UIMessage;
-      const attachmentBaseUrl = new URL(cdnBaseUrl);
+      const attachmentBaseUrl = cdnBaseUrl ? new URL(cdnBaseUrl) : null;
       const attachmentMediaTypes = new Set<string>(CHAT_ATTACHMENT_MEDIA_TYPES);
       const invalidAttachment =
         incomingMessage.role === "user" &&
@@ -226,6 +226,7 @@ const createStreamChat =
               attachments.length > MAX_CHAT_ATTACHMENTS ||
               attachments.some((part) => {
                 if (
+                  !attachmentBaseUrl ||
                   !attachmentMediaTypes.has(part.mediaType) ||
                   (part.filename?.length ?? 0) > 255
                 ) {

@@ -15,7 +15,7 @@ import (
 )
 
 func TestDeletionDropsBufferedTelemetry(t *testing.T) {
-	for _, scope := range []string{"app", "organization"} {
+	for _, scope := range []string{"app", "app-soft-deleted", "organization"} {
 		t.Run(scope, func(t *testing.T) {
 			t.Setenv("TESTCONTAINERS_RYUK_DISABLED", "true")
 			test.WithClickhouseDB(t, func(clickhouseDB *chclient.Client, raw chdriver.Conn) {
@@ -53,12 +53,18 @@ func TestDeletionDropsBufferedTelemetry(t *testing.T) {
 							t.Fatal(err)
 						}
 					}
-					deletedID := apps[0].OrganizationID
-					if scope == "app" {
-						deletedID = apps[0].AppID
-					}
-					if _, err := postgresDB.Pool().Exec(ctx, "DELETE FROM "+scope+" WHERE id = $1", deletedID); err != nil {
-						t.Fatal(err)
+					if scope == "app-soft-deleted" {
+						if _, err := postgresDB.Pool().Exec(ctx, "UPDATE app SET deletion_requested_at = NOW() WHERE id = $1", apps[0].AppID); err != nil {
+							t.Fatal(err)
+						}
+					} else {
+						deletedID := apps[0].OrganizationID
+						if scope == "app" {
+							deletedID = apps[0].AppID
+						}
+						if _, err := postgresDB.Pool().Exec(ctx, "DELETE FROM "+scope+" WHERE id = $1", deletedID); err != nil {
+							t.Fatal(err)
+						}
 					}
 					writer := ingestservice.NewWriter(postgresDB, clickhouseDB, logger)
 					for _, envelope := range envelopes {
@@ -66,12 +72,21 @@ func TestDeletionDropsBufferedTelemetry(t *testing.T) {
 							t.Fatal(err)
 						}
 					}
+					if scope == "app-soft-deleted" {
+						// Redelivering envelopes exercises receipt conflict checks while
+						// ensuring soft-deleted app telemetry remains discarded.
+						for _, envelope := range envelopes {
+							if err := writer.Deliver(ctx, envelope); err != nil {
+								t.Fatal(err)
+							}
+						}
+					}
 					for _, table := range []string{"logs_raw", "traces_raw", "metrics_raw", "heartbeat_checkins"} {
 						var removed, kept uint64
 						if err := raw.QueryRow(ctx, "SELECT countIf(app_id = ?), countIf(app_id = ?) FROM "+table, apps[0].AppID, apps[1].AppID).Scan(&removed, &kept); err != nil {
 							t.Fatal(err)
 						}
-						if removed != 0 || kept == 0 {
+						if removed != 0 || kept != 1 {
 							t.Fatalf("%s: deleted app rows=%d, retained app rows=%d", table, removed, kept)
 						}
 					}
