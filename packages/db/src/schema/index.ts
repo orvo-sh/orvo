@@ -44,3 +44,4 @@ export * from './onboarding.schema.js';
 export * from './billing-email.schema.js';
 
 export * from './telemetry-delivery-receipt.schema.js';
+export * from './uptime-monitor.schema.js';

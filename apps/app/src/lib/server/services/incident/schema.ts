@@ -1,10 +1,14 @@
 import { z } from "zod";
 
 const incidentStatusSchema = z.enum(["all", "open", "resolved", "dismissed"]);
-const incidentSourceTypeSchema = z.enum(["alert", "heartbeat"]);
+const incidentSourceTypeSchema = z.enum(["alert", "heartbeat", "uptime"]);
 const incidentSeveritySchema = z.enum(["critical", "warning", "info"]);
 const incidentEntityTypeSchema = z.enum(["app", "container"]);
-const incidentTypeSchema = z.enum(["alert_threshold", "heartbeat_missed"]);
+const incidentTypeSchema = z.enum([
+  "alert_threshold",
+  "heartbeat_missed",
+  "uptime_down",
+]);
 const incidentEventTypeSchema = z.enum([
   "incident.opened",
   "incident.resolved",
@@ -12,6 +16,8 @@ const incidentEventTypeSchema = z.enum([
   "alert.fired",
   "heartbeat.missed",
   "heartbeat.recovered",
+  "uptime.down",
+  "uptime.recovered",
 ]);
 
 const listIncidentsInputSchema = z.object({

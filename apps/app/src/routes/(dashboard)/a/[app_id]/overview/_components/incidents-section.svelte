@@ -17,7 +17,7 @@
     lastObservedValue: number | null;
     entityType: "app" | "container";
     entityName: string | null;
-    sourceType: "alert" | "heartbeat";
+    sourceType: "alert" | "heartbeat" | "uptime";
     title: string;
     rule?: {
       id: string;

@@ -193,7 +193,7 @@ class IncidentService {
 
   async listSourceEvents(
     input: {
-      sourceType: "alert" | "heartbeat";
+      sourceType: "alert" | "heartbeat" | "uptime";
       sourceId: string;
       limit: number;
     },

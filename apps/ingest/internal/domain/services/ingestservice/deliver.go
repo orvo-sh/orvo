@@ -169,7 +169,7 @@ func (s *service) DeliverBatch(ctx context.Context, envelopes []telemetry.Envelo
 		if !exists {
 			continue // Deliberately discard deleted apps.
 		}
-		if e.Signal != "heartbeats" && info.organizationID != e.OrganizationID {
+		if !telemetry.Unmetered(e.Signal) && info.organizationID != e.OrganizationID {
 			perErr[idx] = errors.New("envelope organization does not own application")
 			continue
 		}
@@ -317,7 +317,7 @@ func (s *service) DeliverBatch(ctx context.Context, envelopes []telemetry.Envelo
 
 	for _, idx := range pending {
 		e := envelopes[idx]
-		if e.Signal == "heartbeats" {
+		if telemetry.Unmetered(e.Signal) {
 			states[idx] = "unmetered"
 			continue
 		}
@@ -440,6 +440,8 @@ func (s *service) flushPendingEnvelopes(ctx context.Context, envelopes []telemet
 		metricMsgs    []models.MetricsMessage
 		metricRows    int
 		heartbeatMsgs []models.HeartbeatCheckIn
+		uptimeMsgs    []models.UptimeChecksMessage
+		uptimeRows    int
 	)
 
 	flushLogBatch := func() error {
@@ -475,6 +477,16 @@ func (s *service) flushPendingEnvelopes(ctx context.Context, envelopes []telemet
 		}
 		err := s.flushHeartbeatCheckIns(ctx, heartbeatMsgs)
 		heartbeatMsgs = heartbeatMsgs[:0]
+		return err
+	}
+
+	flushUptimeBatch := func() error {
+		if len(uptimeMsgs) == 0 {
+			return nil
+		}
+		err := s.flushUptimeChecks(ctx, uptimeMsgs)
+		uptimeMsgs = uptimeMsgs[:0]
+		uptimeRows = 0
 		return err
 	}
 
@@ -532,6 +544,16 @@ func (s *service) flushPendingEnvelopes(ctx context.Context, envelopes []telemet
 			m := *e.Heartbeat
 			m.ID = e.ID
 			heartbeatMsgs = append(heartbeatMsgs, m)
+		case "uptime":
+			if uptimeRows > 0 && uptimeRows+len(e.Uptime.Checks) > maxClickHouseBatchRows {
+				if err := flushUptimeBatch(); err != nil {
+					return err
+				}
+			}
+			m := *e.Uptime
+			m.ID = e.ID
+			uptimeMsgs = append(uptimeMsgs, m)
+			uptimeRows += len(m.Checks)
 		}
 	}
 
@@ -544,7 +566,10 @@ func (s *service) flushPendingEnvelopes(ctx context.Context, envelopes []telemet
 	if err := flushMetricBatch(); err != nil {
 		return err
 	}
-	return flushHeartbeatBatch()
+	if err := flushHeartbeatBatch(); err != nil {
+		return err
+	}
+	return flushUptimeBatch()
 }
 
 type deliveryTxKey struct{}

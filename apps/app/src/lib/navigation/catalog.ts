@@ -3,7 +3,11 @@ const navigationPages = [
   { path: "dashboards", label: "Dashboards", aliases: ["dashboard"] },
   { path: "logs", label: "Logs", aliases: ["log explorer"] },
   { path: "traces", label: "Traces", aliases: ["trace explorer", "spans"] },
-  { path: "service-map", label: "Service map", aliases: ["services", "dependencies", "topology"] },
+  {
+    path: "service-map",
+    label: "Service map",
+    aliases: ["services", "dependencies", "topology"],
+  },
   { path: "metrics", label: "Metrics", aliases: ["metric explorer"] },
   { path: "hosts", label: "Hosts", aliases: ["servers", "agents"] },
   { path: "alerts", label: "Alert rules", aliases: ["alerts", "monitors"] },
@@ -11,7 +15,12 @@ const navigationPages = [
   {
     path: "heartbeats",
     label: "Heartbeats",
-    aliases: ["heartbeat monitors", "uptime monitors"],
+    aliases: ["heartbeat monitors", "cron monitors"],
+  },
+  {
+    path: "uptime",
+    label: "Uptime",
+    aliases: ["uptime monitors", "website monitors", "url checks"],
   },
   {
     path: "deployments",

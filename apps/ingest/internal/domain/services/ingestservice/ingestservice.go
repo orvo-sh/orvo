@@ -29,6 +29,8 @@ type Service interface {
 	IngestMetrics(ctx context.Context, input IngestMetricsInput) apperr.Error
 	IngestHeartbeatCheckIn(ctx context.Context, token string) (time.Time, apperr.Error)
 	IngestDeployment(ctx context.Context, input IngestDeploymentInput) (*IngestDeploymentResult, apperr.Error)
+	ListUptimeTargets(ctx context.Context) ([]UptimeTarget, apperr.Error)
+	IngestUptimeResults(ctx context.Context, input UptimeResultsInput) (UptimeResultsSummary, apperr.Error)
 	Close()
 }
 

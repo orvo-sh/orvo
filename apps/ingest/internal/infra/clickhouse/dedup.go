@@ -182,3 +182,8 @@ func (c *Client) InsertHeartbeatCheckIns(ctx context.Context, groups ...[]chdb.I
 		return r.ID, r.AppID, r.CheckedInAt
 	}, c.insertHeartbeatCheckIns)
 }
+func (c *Client) InsertUptimeChecks(ctx context.Context, groups ...[]chdb.InsertUptimeChecksParams) error {
+	return distinctRowGroups(ctx, c, "uptime_checks", "checked_at", groups, func(r chdb.InsertUptimeChecksParams) (string, string, time.Time) {
+		return r.ID, r.AppID, r.CheckedAt
+	}, c.insertUptimeChecks)
+}

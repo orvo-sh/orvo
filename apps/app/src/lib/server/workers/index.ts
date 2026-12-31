@@ -12,6 +12,7 @@ import { AlertRuleDraftCleanupWorker } from "./alert-rule-draft-cleanup-worker";
 import { BillingMeterWorker } from "./billing-meter-worker";
 import { BillingReconciliationWorker } from "./billing-reconciliation-worker";
 import { HeartbeatWorker } from "./heartbeat-worker";
+import { UptimeWorker } from "./uptime-worker";
 import { NotificationDeliveryWorker } from "./notification-delivery-worker";
 import { ThresholdAlertWorker } from "./threshold-alert-worker";
 import { SlackScoutWorker, type SlackScoutJob } from "./slack-scout-worker";
@@ -83,6 +84,7 @@ const startWorkerManager = async (
     new AlertRuleDraftCleanupWorker(workerLogger, container.db),
     new DashboardDraftCleanupWorker(workerLogger, container.db),
     new HeartbeatWorker(workerLogger, container.heartbeatService),
+    new UptimeWorker(workerLogger, container.uptimeService),
     new ThresholdAlertWorker(
       workerLogger,
       container.db,

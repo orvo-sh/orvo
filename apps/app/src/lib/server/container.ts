@@ -17,6 +17,7 @@ import {
 } from "$lib/server/services/chat";
 import { ChatUsageService } from "$lib/server/services/chat-usage";
 import { HeartbeatService } from "$lib/server/services/heartbeat";
+import { UptimeService } from "$lib/server/services/uptime";
 import { IncidentService } from "$lib/server/services/incident";
 import { InvitationService } from "$lib/server/services/invitation";
 import { IngestionKeyService } from "$lib/server/services/ingestion-key";
@@ -174,6 +175,10 @@ const createServerContainer = (logger: Logger) => {
       subscriptionRequired: !config.deployment.selfHosted,
     },
   );
+  const uptimeService = new UptimeService(db, clickhouse, logger, incidentService, {
+    appBaseUrl: config.origin,
+    subscriptionRequired: !config.deployment.selfHosted,
+  });
   const appService = new AppService({
     db,
     logger,
@@ -308,6 +313,7 @@ const createServerContainer = (logger: Logger) => {
     alertRuleService,
     alertWebhookDestinationService,
     heartbeatService,
+    uptimeService,
     ingestionKeyService,
     incidentService,
     logsService,
@@ -357,6 +363,10 @@ const createWorkerContainer = (logger: Logger) => {
       subscriptionRequired: !config.deployment.selfHosted,
     },
   );
+  const uptimeService = new UptimeService(db, clickhouse, logger, incidentService, {
+    appBaseUrl: config.origin,
+    subscriptionRequired: !config.deployment.selfHosted,
+  });
   const appService = new AppService({
     db,
     logger,
@@ -427,6 +437,7 @@ const createWorkerContainer = (logger: Logger) => {
     db,
     deploymentsService,
     heartbeatService,
+    uptimeService,
     incidentService,
     notificationDeliveryService,
     slackIntegrationService,

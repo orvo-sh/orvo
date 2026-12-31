@@ -26,6 +26,9 @@ type Config struct {
 	Ready func(context.Context) error
 	Host  string
 	Port  string
+	// UptimeProberToken is the bearer token uptime probers present. Empty
+	// disables the uptime endpoints.
+	UptimeProberToken string
 }
 
 type Server struct {
@@ -50,6 +53,9 @@ func New(
 	mux.Handle("/v1/traces", otelhttp.WithRouteTag("/v1/traces", resolveIngestionKey(handlers.NewTracesHandler(ingestService))))
 	mux.Handle("/v1/metrics", otelhttp.WithRouteTag("/v1/metrics", resolveIngestionKey(handlers.NewMetricsHandler(ingestService))))
 	mux.Handle("/v1/deployments", otelhttp.WithRouteTag("/v1/deployments", resolveIngestionKey(handlers.NewDeploymentsHandler(ingestService))))
+	proberAuth := httpmiddleware.NewProberAuth(config.UptimeProberToken)
+	mux.Handle("/v1/uptime/targets", otelhttp.WithRouteTag("/v1/uptime/targets", proberAuth(handlers.NewUptimeTargetsHandler(ingestService))))
+	mux.Handle("/v1/uptime/results", otelhttp.WithRouteTag("/v1/uptime/results", proberAuth(handlers.NewUptimeResultsHandler(ingestService))))
 	mux.Handle("/v1/heartbeats/{token}", otelhttp.WithRouteTag("/v1/heartbeats/{token}", http.HandlerFunc(handlers.NewHeartbeatHandler(ingestService))))
 	mux.Handle("/health", otelhttp.WithRouteTag("/health", http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 		writer.Header().Set("Content-Type", "application/json")

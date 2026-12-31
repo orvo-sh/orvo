@@ -91,6 +91,58 @@ const buildEmailContent = (
     };
   }
 
+  if (eventType === "uptime.down" || eventType === "uptime.recovered") {
+    const monitor = payload.monitor as
+      | {
+          name?: string;
+          url?: string;
+          regions?: Array<{
+            region?: string;
+            colo?: string;
+            ok?: boolean;
+            statusCode?: number | null;
+            durationMs?: number;
+            error?: string | null;
+          }>;
+        }
+      | undefined;
+    if (!monitor?.name || !app?.name) {
+      return null;
+    }
+    const regions =
+      (monitor.regions ?? [])
+        .map(
+          (region) =>
+            `${region.region ?? "?"} (${region.colo ?? "?"}): ${
+              region.ok
+                ? `${region.statusCode ?? "OK"} in ${region.durationMs ?? 0} ms`
+                : (region.error ?? "failed")
+            }`,
+        )
+        .join("; ") || "No region results";
+    const props = {
+      appName: app.name,
+      monitorName: monitor.name,
+      url: monitor.url ?? "",
+      regions,
+      at:
+        typeof payload.timestamp === "string"
+          ? payload.timestamp
+          : new Date().toISOString(),
+    };
+    return eventType === "uptime.down"
+      ? {
+          subject: `Down: ${monitor.name}`,
+          template: "uptime-down" as const,
+          props,
+        }
+      : {
+          subject: `Recovered: ${monitor.name}`,
+          template: "uptime-recovered" as const,
+          props,
+        };
+  }
+
   const rule = payload.rule as
     | {
         name?: string;

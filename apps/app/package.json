@@ -60,6 +60,7 @@
     "@repo/encryption": "workspace:*",
     "@repo/logger": "workspace:*",
     "@repo/storage": "workspace:*",
+    "@repo/uptime-core": "workspace:*",
     "@repo/utils": "workspace:*",
     "@tabler/icons-svelte": "^3.44.0",
     "ai": "^7.0.52",

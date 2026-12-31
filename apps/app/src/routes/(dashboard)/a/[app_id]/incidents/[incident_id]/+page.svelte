@@ -38,6 +38,7 @@
   const sourceTypeLabel = {
     alert: "Alert",
     heartbeat: "Heartbeat",
+    uptime: "Uptime",
   } as const;
   const eventLabels: Record<string, string> = {
     "incident.opened": "Incident opened",
@@ -46,6 +47,8 @@
     "alert.fired": "Alert triggered",
     "heartbeat.missed": "Heartbeat missed",
     "heartbeat.recovered": "Heartbeat recovered",
+    "uptime.down": "Monitor down",
+    "uptime.recovered": "Monitor recovered",
     "alert.opened": "Alert opened",
     "alert.renotified": "Alert reminder",
     "alert.resolved": "Alert resolved",
@@ -88,7 +91,9 @@
   );
   const deploymentsHref = $derived(
     `/a/${page.params.app_id}/deployments?start=${encodeURIComponent(
-      new Date(new Date(incident.openedAt).getTime() - 2 * 60 * 60_000).toISOString(),
+      new Date(
+        new Date(incident.openedAt).getTime() - 2 * 60 * 60_000,
+      ).toISOString(),
     )}&end=${encodeURIComponent(incidentWindow.end.toISOString())}`,
   );
 
@@ -99,6 +104,10 @@
 
     if (incident.sourceType === "heartbeat") {
       return String(snapshot.heartbeatName ?? incident.title);
+    }
+
+    if (incident.sourceType === "uptime") {
+      return String(snapshot.monitorName ?? incident.title);
     }
 
     return incident.title;
@@ -134,7 +143,8 @@
       label: eventLabels[event.eventType] ?? event.eventType,
       tone:
         event.eventType === "incident.resolved" ||
-        event.eventType === "heartbeat.recovered"
+        event.eventType === "heartbeat.recovered" ||
+        event.eventType === "uptime.recovered"
           ? "healthy"
           : event.eventType === "incident.dismissed"
             ? "muted"
@@ -347,7 +357,7 @@
               <dd class="min-w-0 text-right">
                 <a
                   href={resolve(
-                    `/a/${page.params.app_id}/${incident.sourceType === "alert" ? "alerts" : "heartbeats"}/${incident.sourceId}`,
+                    `/a/${page.params.app_id}/${incident.sourceType === "alert" ? "alerts" : incident.sourceType === "uptime" ? "uptime" : "heartbeats"}/${incident.sourceId}`,
                   )}
                   class="inline-flex max-w-full items-start gap-1 underline-offset-4 hover:underline"
                 >
@@ -432,7 +442,8 @@
           <section class="border-t pt-5" aria-label="Recent deployments">
             <div class="mb-3 flex items-baseline justify-between gap-2">
               <h2 class="text-sm font-medium">Recent deployments</h2>
-              <span class="text-xs text-muted-foreground">Within 2h before</span>
+              <span class="text-xs text-muted-foreground">Within 2h before</span
+              >
             </div>
             <div class="divide-y">
               {#each data.recentDeployments as dep (dep.id)}
@@ -445,7 +456,9 @@
                   ),
                 )}
                 <a
-                  href={resolve(`/a/${page.params.app_id}/deployments/${dep.id}`)}
+                  href={resolve(
+                    `/a/${page.params.app_id}/deployments/${dep.id}`,
+                  )}
                   class="flex items-start justify-between gap-3 py-2.5 text-sm transition-colors hover:bg-muted/50"
                 >
                   <div class="min-w-0 space-y-1">
@@ -472,7 +485,9 @@
                     class="shrink-0 text-xs text-muted-foreground tabular-nums"
                     title={formatTime(dep.deployedAt)}
                   >
-                    {minutesBefore < 1 ? "<1m before" : `${minutesBefore}m before`}
+                    {minutesBefore < 1
+                      ? "<1m before"
+                      : `${minutesBefore}m before`}
                   </span>
                 </a>
               {/each}

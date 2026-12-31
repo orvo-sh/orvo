@@ -55,6 +55,8 @@ const buildSlackMessage = (
     | "alert.opened"
     | "alert.renotified"
     | "alert.resolved"
+    | "uptime.down"
+    | "uptime.recovered"
     | "destination.test",
   destinationId: string,
 ) => {
@@ -77,6 +79,20 @@ const buildSlackMessage = (
         comparator?: string;
         threshold?: number;
         windowMinutes?: number;
+      }
+    | undefined;
+  const monitor = payload.monitor as
+    | {
+        name?: string;
+        url?: string;
+        regions?: Array<{
+          region?: string;
+          colo?: string;
+          ok?: boolean;
+          statusCode?: number | null;
+          durationMs?: number;
+          error?: string | null;
+        }>;
       }
     | undefined;
   const evaluation = payload.evaluation as
@@ -108,8 +124,10 @@ const buildSlackMessage = (
   }
 
   const isResolved =
-    eventType === "alert.resolved" || eventType === "heartbeat.recovered";
-  const title = rule?.name ?? heartbeat?.name ?? "Orvo incident";
+    eventType === "alert.resolved" ||
+    eventType === "heartbeat.recovered" ||
+    eventType === "uptime.recovered";
+  const title = rule?.name ?? heartbeat?.name ?? monitor?.name ?? "Orvo incident";
   const statusLabel = isResolved
     ? ":white_check_mark: Resolved"
     : eventType === "alert.renotified"
@@ -144,7 +162,19 @@ const buildSlackMessage = (
             ]
           : []),
       ]
-    : [
+    : monitor
+      ? [
+          `URL: ${escapeSlackText(monitor.url ?? "Unknown")}`,
+          ...(monitor.regions ?? []).map(
+            (region) =>
+              `${escapeSlackText(region.region ?? "?")} (${escapeSlackText(region.colo ?? "?")}): *${
+                region.ok
+                  ? `${region.statusCode ?? "OK"} in ${region.durationMs ?? 0} ms`
+                  : escapeSlackText(region.error ?? "failed")
+              }*`,
+          ),
+        ]
+      : [
         `Expected every: *${formatDuration(heartbeat?.expectedEverySeconds ?? 0)}*`,
         `Grace period: *${formatDuration(heartbeat?.graceSeconds ?? 0)}*`,
         `Last check-in: *${escapeSlackText(heartbeat?.lastCheckInAt ?? "Never")}*`,
