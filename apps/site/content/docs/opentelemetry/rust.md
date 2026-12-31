@@ -1,6 +1,8 @@
 ---
 title: Rust
+seoTitle: OpenTelemetry Rust setup guide
 description: Export Rust traces, metrics, and tracing logs to Orvo over OTLP HTTP/protobuf.
+updated: 2026-12-31
 order: 7
 previous: opentelemetry/dotnet
 next: opentelemetry/collector

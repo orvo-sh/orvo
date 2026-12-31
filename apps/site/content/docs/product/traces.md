@@ -1,6 +1,8 @@
 ---
 title: Traces
+seoTitle: Distributed tracing with OpenTelemetry
 description: Search OpenTelemetry traces, filter by attributes or duration, and inspect span waterfalls.
+updated: 2026-12-31
 order: 3
 previous: product/logs
 next: product/service-map

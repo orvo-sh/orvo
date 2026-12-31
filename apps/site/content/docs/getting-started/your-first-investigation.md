@@ -1,6 +1,8 @@
 ---
 title: Your first investigation
+seoTitle: Investigate your first error spike
 description: Trace an error spike from an incident or log record through waterfalls, metrics, deployments, and Scout.
+updated: 2026-12-31
 order: 4
 previous: getting-started/verify-your-setup
 next: concepts/telemetry

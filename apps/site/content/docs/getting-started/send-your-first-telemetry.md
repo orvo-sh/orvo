@@ -1,6 +1,8 @@
 ---
 title: Send your first telemetry
+seoTitle: Send OpenTelemetry data over OTLP HTTP
 description: Send OTLP HTTP traces, logs, and metrics to Orvo from curl or a Node.js quickstart.
+updated: 2026-12-31
 order: 2
 previous: getting-started/introduction
 next: getting-started/verify-your-setup

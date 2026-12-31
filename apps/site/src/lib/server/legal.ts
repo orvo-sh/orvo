@@ -11,6 +11,8 @@ const legalDocuments = Object.entries(
     const { meta, content } = parseFrontMatter<{
       title: string;
       description: string;
+      /** YYYY-MM-DD of the last meaningful content change. Published in the sitemap. */
+      updated: string;
       order: number;
       draft?: boolean;
     }>(source);

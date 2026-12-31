@@ -1,6 +1,8 @@
 ---
 title: Collector
+seoTitle: OpenTelemetry Collector setup guide
 description: Bridge gRPC and HTTP telemetry through the OpenTelemetry Collector to Orvo's OTLP HTTP ingest.
+updated: 2026-12-31
 order: 8
 previous: opentelemetry/rust
 next: guides/investigate-a-production-incident

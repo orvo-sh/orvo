@@ -1,6 +1,8 @@
 ---
 title: MCP
+seoTitle: MCP server for AI coding agents
 description: Connect external AI coding assistants to Orvo's read-only OAuth MCP server and its 14 telemetry tools.
+updated: 2026-12-31
 order: 5
 previous: integrations/github
 next: reference/api

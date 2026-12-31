@@ -1,6 +1,8 @@
 ---
 title: Track a deployment
+seoTitle: How to track deployments from CI/CD
 description: Record CI/CD releases in Orvo, match them to service.version telemetry, and inspect before/after impact.
+updated: 2026-12-31
 order: 5
 previous: guides/monitor-a-cron-job
 next: guides/create-useful-alerts

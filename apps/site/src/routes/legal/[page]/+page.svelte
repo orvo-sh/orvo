@@ -10,6 +10,7 @@
 <svelte:head>
   <title>{data.title} · Orvo</title>
   <meta name="description" content={data.description} />
+  <link rel="canonical" href={data.canonicalUrl} />
   {#if data.draft}
     <meta name="robots" content="noindex" />
   {/if}

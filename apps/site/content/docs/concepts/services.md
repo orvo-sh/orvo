@@ -1,6 +1,8 @@
 ---
 title: Services
+seoTitle: Services and service.name in OpenTelemetry
 description: How Orvo uses service.name, instrumentation scopes, and external dependency attributes across telemetry views.
+updated: 2026-12-31
 order: 2
 previous: concepts/telemetry
 next: concepts/environments

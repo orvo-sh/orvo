@@ -1,6 +1,8 @@
 ---
 title: Product overview
+seoTitle: 'Product overview: telemetry and monitoring'
 description: Navigate Orvo's workspace, telemetry explorers, monitoring tools, and shared controls.
+updated: 2026-12-31
 order: 1
 previous: concepts/incidents
 next: product/logs

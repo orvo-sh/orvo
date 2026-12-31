@@ -1,6 +1,8 @@
 ---
 title: Go
+seoTitle: OpenTelemetry Go setup guide
 description: Export Go traces, metrics, and slog logs to Orvo over OTLP HTTP with context propagation and clean shutdown.
+updated: 2026-12-31
 order: 3
 previous: opentelemetry/nodejs
 next: opentelemetry/python

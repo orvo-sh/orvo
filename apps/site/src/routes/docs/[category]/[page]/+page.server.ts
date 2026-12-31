@@ -45,6 +45,7 @@ export const load = (async ({ params }) => {
     content: html,
     toc,
     title: doc.title,
+    seoTitle: doc.seoTitle,
     description: doc.description,
     canonicalUrl: new URL(`/docs/${doc.key}`, 'https://orvo.sh').href,
     category: params.category.replaceAll("-", " "),

@@ -1,6 +1,8 @@
 ---
 title: Webhooks
+seoTitle: Webhook alert notifications
 description: Send alert, heartbeat, and test JSON payloads to external HTTPS endpoints with custom headers and retries.
+updated: 2026-12-31
 order: 3
 previous: integrations/email
 next: integrations/github

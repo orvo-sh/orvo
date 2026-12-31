@@ -1,6 +1,8 @@
 ---
 title: Service map
+seoTitle: Service map and dependency visualization
 description: Visualize service dependencies, databases, queues, and external APIs observed in your traces.
+updated: 2026-12-31
 order: 4
 previous: product/traces
 next: product/metrics

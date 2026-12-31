@@ -1,6 +1,8 @@
 ---
 title: Introduction
+seoTitle: Introduction to Orvo observability
 description: Understand Orvo's workspace model, telemetry surfaces, and how the documentation is organized.
+updated: 2026-12-31
 order: 1
 previous: undefined
 next: getting-started/send-your-first-telemetry

@@ -1,6 +1,8 @@
 ---
 title: Scout
+seoTitle: Scout AI for incident investigation
 description: Investigate app telemetry, edit dashboards and alert rules live, and run approval-gated operational actions with Scout.
+updated: 2026-12-31
 order: 12
 previous: product/deployments
 next: opentelemetry/overview

@@ -9,9 +9,9 @@
 </script>
 
 <svelte:head>
-  <title>{data.title} · Orvo docs</title>
+  <title>{data.seoTitle} · Orvo docs</title>
   <meta name="description" content={data.description} />
-  <meta property="og:title" content={data.title} />
+  <meta property="og:title" content={data.seoTitle} />
   <meta property="og:description" content={data.description} />
   <link rel="canonical" href={data.canonicalUrl} />
 </svelte:head>

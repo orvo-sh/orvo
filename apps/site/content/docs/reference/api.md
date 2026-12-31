@@ -1,6 +1,8 @@
 ---
 title: API
+seoTitle: HTTP ingest API reference
 description: HTTP ingest endpoints, headers, payload limits, idempotency rules, and response formats for Orvo.
+updated: 2026-12-31
 order: 1
 previous: integrations/mcp
 next: reference/environment-variables

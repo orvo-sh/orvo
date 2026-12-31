@@ -1,6 +1,8 @@
 ---
 title: .NET
+seoTitle: OpenTelemetry .NET setup guide
 description: Configure OpenTelemetry .NET traces, metrics, and ILogger logs to export to Orvo over OTLP HTTP/protobuf.
+updated: 2026-12-31
 order: 6
 previous: opentelemetry/java
 next: opentelemetry/rust

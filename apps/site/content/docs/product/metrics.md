@@ -1,6 +1,8 @@
 ---
 title: Metrics
+seoTitle: Metrics monitoring and exploration
 description: Explore OTLP metrics and trace-derived request signals, choose aggregations, and overlay deployments.
+updated: 2026-12-31
 order: 5
 previous: product/service-map
 next: product/dashboards

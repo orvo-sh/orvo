@@ -1,6 +1,8 @@
 ---
 title: Java
+seoTitle: OpenTelemetry Java setup guide
 description: Configure the OpenTelemetry Java agent to export traces, metrics, and correlated logs to Orvo over OTLP HTTP.
+updated: 2026-12-31
 order: 5
 previous: opentelemetry/python
 next: opentelemetry/dotnet

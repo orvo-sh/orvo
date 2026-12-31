@@ -1,6 +1,8 @@
 ---
 title: Incidents
+seoTitle: How incidents open, group, and resolve
 description: Understand how Orvo opens, deduplicates, suppresses, resolves, and correlates production incidents.
+updated: 2026-12-31
 order: 6
 previous: concepts/retention
 next: product/overview

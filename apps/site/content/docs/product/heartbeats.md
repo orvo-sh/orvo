@@ -1,6 +1,8 @@
 ---
 title: Heartbeats
+seoTitle: Heartbeat and cron job monitoring
 description: Monitor cron jobs, queue workers, and scheduled tasks with HTTP GET or POST check-ins.
+updated: 2026-12-31
 order: 8
 previous: product/alerts
 next: product/hosts

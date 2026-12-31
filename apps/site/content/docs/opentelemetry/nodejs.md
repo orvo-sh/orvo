@@ -1,6 +1,8 @@
 ---
 title: Node.js
+seoTitle: OpenTelemetry Node.js setup guide
 description: Instrument Node.js services with OpenTelemetry HTTP/protobuf exporters, logger bridges, and clean HTTP spans.
+updated: 2026-12-31
 order: 2
 previous: opentelemetry/overview
 next: opentelemetry/go

@@ -7,7 +7,11 @@ const docs = Object.entries(import.meta.glob('/content/docs/**/*.md', {
 }) as Record<string, string>).map(([key, source]) => {
   const { meta, content } = parseFrontMatter<{
     title: string;
+    /** Longer title for search results and link previews. The page and sidebar use `title`. */
+    seoTitle: string;
     description: string;
+    /** YYYY-MM-DD of the last meaningful content change. Published in the sitemap. */
+    updated: string;
     order: number;
     previous?: string;
     next?: string;

@@ -1,6 +1,8 @@
 ---
 title: Incidents
+seoTitle: Incident triage and investigation
 description: Triage alert and missed-heartbeat incidents, inspect timelines and nearby deployments, and jump to telemetry.
+updated: 2026-12-31
 order: 10
 previous: product/hosts
 next: product/deployments

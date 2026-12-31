@@ -1,6 +1,8 @@
 ---
 title: Verify your setup
+seoTitle: Verify your OpenTelemetry setup
 description: Confirm ingestion, OpenTelemetry resource conventions, trace correlation, and error responses in Orvo.
+updated: 2026-12-31
 order: 3
 previous: getting-started/send-your-first-telemetry
 next: getting-started/your-first-investigation

@@ -1,6 +1,8 @@
 ---
 title: Create useful alerts
+seoTitle: How to create useful monitoring alerts
 description: Configure Orvo threshold alerts on $request.* and OTLP metrics that catch real regressions without paging on noise.
+updated: 2026-12-31
 order: 6
 previous: guides/track-a-deployment
 next: guides/reduce-noisy-alerts

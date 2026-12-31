@@ -1,6 +1,8 @@
 ---
 title: Deployments
+seoTitle: Deployment tracking and release comparison
 description: Record releases from CI/CD, inspect before/after performance comparisons, and overlay pins on charts.
+updated: 2026-12-31
 order: 11
 previous: product/incidents
 next: product/scout

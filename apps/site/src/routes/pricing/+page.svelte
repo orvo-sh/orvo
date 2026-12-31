@@ -119,6 +119,7 @@
 
 <svelte:head>
   <title>Pricing — Orvo</title>
+  <link rel="canonical" href="https://orvo.sh/pricing" />
   <meta property="og:title" content="Orvo pricing" />
   <meta
     name="description"

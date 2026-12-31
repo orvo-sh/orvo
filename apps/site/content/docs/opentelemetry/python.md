@@ -1,6 +1,8 @@
 ---
 title: Python
+seoTitle: OpenTelemetry Python setup guide
 description: Export Python traces, metrics, and correlated logs to Orvo via opentelemetry-instrument or the OTLP HTTP SDK.
+updated: 2026-12-31
 order: 4
 previous: opentelemetry/go
 next: opentelemetry/java

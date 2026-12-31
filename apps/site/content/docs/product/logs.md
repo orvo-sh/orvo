@@ -1,6 +1,8 @@
 ---
 title: Logs
+seoTitle: Log management and search
 description: Search production logs with the severity histogram, structured filters, live polling, and trace links.
+updated: 2026-12-31
 order: 2
 previous: product/overview
 next: product/traces

@@ -1,6 +1,8 @@
 ---
 title: OpenTelemetry overview
+seoTitle: OpenTelemetry OTLP endpoints and conventions
 description: OTLP HTTP endpoints, headers, supported metric types, and resource/span conventions for Orvo.
+updated: 2026-12-31
 order: 1
 previous: product/scout
 next: opentelemetry/nodejs

@@ -1,6 +1,8 @@
 ---
 title: Environment variables
+seoTitle: Environment variables reference
 description: Client SDK, Orvo Agent, and self-hosted app and ingest environment variables.
+updated: 2026-12-31
 order: 2
 previous: reference/api
 next: reference/limits
