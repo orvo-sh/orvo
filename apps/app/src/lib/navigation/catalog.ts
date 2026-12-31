@@ -23,6 +23,11 @@ const navigationPages = [
     aliases: ["uptime monitors", "website monitors", "url checks"],
   },
   {
+    path: "status-pages",
+    label: "Status pages",
+    aliases: ["public status page", "status page"],
+  },
+  {
     path: "deployments",
     label: "Deployments",
     aliases: ["releases", "deploys", "rollouts", "release history"],

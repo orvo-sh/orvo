@@ -74,6 +74,31 @@ class Storage {
     );
   }
 
+  /** Reads an object as text, or null when it does not exist. */
+  async getText(key: string): Promise<string | null> {
+    try {
+      const response = await this.client.send(
+        new GetObjectCommand({ Bucket: this.bucket, Key: key })
+      );
+      return (await response.Body?.transformToString('utf-8')) ?? null;
+    } catch (error) {
+      if ((error as { name?: string }).name === 'NoSuchKey') return null;
+      throw error;
+    }
+  }
+
+  async putJson(key: string, value: unknown, cacheControl = 'no-store') {
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: JSON.stringify(value),
+        ContentType: 'application/json',
+        CacheControl: cacheControl
+      })
+    );
+  }
+
   async delete(key: string) {
     const command = new DeleteObjectCommand({
       Bucket: this.bucket,

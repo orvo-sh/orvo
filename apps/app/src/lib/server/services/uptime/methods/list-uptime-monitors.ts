@@ -10,9 +10,18 @@ const uptimeMonitorDetails = {
   regions: true,
 } as const;
 
-const shapeUptimeMonitor = <T extends { destinations: { destinationId: string }[]; pausedAt: Date | null }>(monitor: T) => ({
+const shapeUptimeMonitor = <
+  T extends {
+    destinations: { destinationId: string }[];
+    pausedAt: Date | null;
+  },
+>(
+  monitor: T,
+) => ({
   ...monitor,
-  destinationIds: monitor.destinations.map((destination) => destination.destinationId),
+  destinationIds: monitor.destinations.map(
+    (destination) => destination.destinationId,
+  ),
   isPaused: monitor.pausedAt !== null,
 });
 

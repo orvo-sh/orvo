@@ -17,6 +17,7 @@ import {
 } from "$lib/server/services/chat";
 import { ChatUsageService } from "$lib/server/services/chat-usage";
 import { HeartbeatService } from "$lib/server/services/heartbeat";
+import { StatusPageService } from "$lib/server/services/status-page";
 import { UptimeService } from "$lib/server/services/uptime";
 import { IncidentService } from "$lib/server/services/incident";
 import { InvitationService } from "$lib/server/services/invitation";
@@ -63,6 +64,9 @@ const createInfrastructure = () => {
   const db = getDb(config.postgresUrl);
   const clickhouse = getClickHouseClient({ url: config.clickhouseUrl });
   const storage = config.storage ? new Storage(config.storage) : null;
+  const statusPageStorage = config.statusPages.storage
+    ? new Storage(config.statusPages.storage)
+    : null;
   const stripe = config.stripe
     ? new Stripe(config.stripe.secretKey, { apiVersion: "2026-05-27.dahlia" })
     : null;
@@ -91,6 +95,7 @@ const createInfrastructure = () => {
     db,
     clickhouse,
     storage,
+    statusPageStorage,
     stripe,
     email,
     encryption: new Encryption({ secret: config.encryptionSecret }),
@@ -175,10 +180,28 @@ const createServerContainer = (logger: Logger) => {
       subscriptionRequired: !config.deployment.selfHosted,
     },
   );
-  const uptimeService = new UptimeService(db, clickhouse, logger, incidentService, {
-    appBaseUrl: config.origin,
-    subscriptionRequired: !config.deployment.selfHosted,
-  });
+  const uptimeService = new UptimeService(
+    db,
+    clickhouse,
+    logger,
+    incidentService,
+    {
+      appBaseUrl: config.origin,
+      subscriptionRequired: !config.deployment.selfHosted,
+    },
+  );
+  const statusPageService = new StatusPageService(
+    db,
+    clickhouse,
+    logger,
+    getInfrastructure().statusPageStorage,
+    {
+      domain: config.statusPages.domain,
+      baseUrl: config.statusPages.baseUrl,
+      cnameTarget: config.statusPages.cnameTarget,
+      cloudflare: config.statusPages.cloudflare,
+    },
+  );
   const appService = new AppService({
     db,
     logger,
@@ -314,6 +337,7 @@ const createServerContainer = (logger: Logger) => {
     alertWebhookDestinationService,
     heartbeatService,
     uptimeService,
+    statusPageService,
     ingestionKeyService,
     incidentService,
     logsService,
@@ -363,10 +387,28 @@ const createWorkerContainer = (logger: Logger) => {
       subscriptionRequired: !config.deployment.selfHosted,
     },
   );
-  const uptimeService = new UptimeService(db, clickhouse, logger, incidentService, {
-    appBaseUrl: config.origin,
-    subscriptionRequired: !config.deployment.selfHosted,
-  });
+  const uptimeService = new UptimeService(
+    db,
+    clickhouse,
+    logger,
+    incidentService,
+    {
+      appBaseUrl: config.origin,
+      subscriptionRequired: !config.deployment.selfHosted,
+    },
+  );
+  const statusPageService = new StatusPageService(
+    db,
+    clickhouse,
+    logger,
+    getInfrastructure().statusPageStorage,
+    {
+      domain: config.statusPages.domain,
+      baseUrl: config.statusPages.baseUrl,
+      cnameTarget: config.statusPages.cnameTarget,
+      cloudflare: config.statusPages.cloudflare,
+    },
+  );
   const appService = new AppService({
     db,
     logger,
@@ -438,6 +480,7 @@ const createWorkerContainer = (logger: Logger) => {
     deploymentsService,
     heartbeatService,
     uptimeService,
+    statusPageService,
     incidentService,
     notificationDeliveryService,
     slackIntegrationService,

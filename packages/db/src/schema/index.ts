@@ -45,3 +45,4 @@ export * from './billing-email.schema.js';
 
 export * from './telemetry-delivery-receipt.schema.js';
 export * from './uptime-monitor.schema.js';
+export * from './status-page.schema.js';

@@ -8,9 +8,14 @@ import {
 import { genId } from "@repo/utils";
 import { eq } from "drizzle-orm";
 
-const buildUptimeIncidentSourceKey = (monitorId: string) => `uptime:${monitorId}:down`;
+const buildUptimeIncidentSourceKey = (monitorId: string) =>
+  `uptime:${monitorId}:down`;
 
-const buildIncidentUrl = (appBaseUrl: string, appId: string, incidentId: string) =>
+const buildIncidentUrl = (
+  appBaseUrl: string,
+  appId: string,
+  incidentId: string,
+) =>
   new URL(
     `/a/${encodeURIComponent(appId)}/incidents/${encodeURIComponent(incidentId)}`,
     appBaseUrl,

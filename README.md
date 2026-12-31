@@ -13,23 +13,24 @@ Orvo is an observability platform built as a Turborepo monorepo. Orvo ingests lo
 | `site`          | Marketing and product documentation site                                           | SvelteKit           |
 | `agent`         | Host monitoring agent                                                              | Go                  |
 | `uptime-prober` | Runs uptime checks from several regions and reports to ingest                      | Cloudflare Workers  |
+| `status`        | Public status pages, served from snapshots in a bucket                             | Cloudflare Workers  |
 
 ## Packages
 
-| Package                   | Description                                  |
-| ------------------------- | -------------------------------------------- |
-| `@repo/components`        | Shared shadcn-svelte UI component library    |
-| `@repo/db`                | Drizzle ORM schemas and PostgreSQL client    |
-| `@repo/clickhouse`        | ClickHouse analytics client and migrations   |
-| `@repo/logger`            | OpenTelemetry structured logging with Pino   |
-| `@repo/encryption`        | Encryption utilities                         |
-| `@repo/storage`           | S3-compatible object storage client          |
-| `@repo/analytics`         | Shared product and site analytics            |
-| `@repo/cache`             | Shared caching utilities                     |
-| `@repo/utils`             | Shared utilities (ULID generation, etc.)     |
-| `@repo/uptime-core`       | Uptime check runner, schemas and status rule |
-| `@repo/eslint-config`     | Shared ESLint configuration                  |
-| `@repo/typescript-config` | Shared TypeScript configuration              |
+| Package                   | Description                                     |
+| ------------------------- | ----------------------------------------------- |
+| `@repo/components`        | Shared shadcn-svelte UI component library       |
+| `@repo/db`                | Drizzle ORM schemas and PostgreSQL client       |
+| `@repo/clickhouse`        | ClickHouse analytics client and migrations      |
+| `@repo/logger`            | OpenTelemetry structured logging with Pino      |
+| `@repo/encryption`        | Encryption utilities                            |
+| `@repo/storage`           | S3-compatible object storage client             |
+| `@repo/analytics`         | Shared product and site analytics               |
+| `@repo/cache`             | Shared caching utilities                        |
+| `@repo/utils`             | Shared utilities (ULID generation, etc.)        |
+| `@repo/uptime-core`       | Uptime checks, status page snapshots, freshness |
+| `@repo/eslint-config`     | Shared ESLint configuration                     |
+| `@repo/typescript-config` | Shared TypeScript configuration                 |
 
 ## Tech Stack
 

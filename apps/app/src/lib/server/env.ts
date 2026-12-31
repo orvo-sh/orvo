@@ -87,6 +87,42 @@ const getStorageEnv = (source: EnvSource = env) => {
   return { accessKeyId, secretAccessKey, endpoint, region, bucket };
 };
 
+/**
+ * Public status pages. The publisher writes snapshots to STATUS_PAGES_BUCKET through the same
+ * S3 credentials as uploads; without it, status pages can be edited but are never published.
+ */
+const getStatusPagesEnv = (
+  source: EnvSource,
+  storage: ReturnType<typeof getStorageEnv>,
+) => {
+  const bucket = source.STATUS_PAGES_BUCKET;
+  if (bucket && !storage) {
+    throw new Error(
+      "STATUS_PAGES_BUCKET is set, so status pages also need the S3_* storage settings.",
+    );
+  }
+  const zoneId = source.CLOUDFLARE_SAAS_ZONE_ID;
+  const apiToken = source.CLOUDFLARE_SAAS_API_TOKEN;
+  if (Boolean(zoneId) !== Boolean(apiToken)) {
+    throw new Error(
+      "Set both CLOUDFLARE_SAAS_ZONE_ID and CLOUDFLARE_SAAS_API_TOKEN, or neither.",
+    );
+  }
+  const domain = source.STATUS_PAGES_DOMAIN?.trim().toLowerCase() || null;
+  return {
+    storage: bucket && storage ? { ...storage, bucket } : null,
+    /** Pages are served at {slug}.{domain}, e.g. acme.orvo.page. */
+    domain,
+    /** Without a domain, pages are served at {url}/s/{slug}. */
+    baseUrl: optionalUrlEnv("STATUS_PAGES_URL", source) ?? null,
+    /** Where customers point their custom domain's CNAME. */
+    cnameTarget:
+      source.STATUS_PAGES_CNAME_TARGET?.trim().toLowerCase() ||
+      (domain ? `pages.${domain}` : null),
+    cloudflare: zoneId && apiToken ? { zoneId, apiToken } : null,
+  };
+};
+
 const getStripeEnv = (source: EnvSource = env, selfHosted = false) => {
   const secretKey = source.STRIPE_SECRET_KEY;
   if (selfHosted || !secretKey) {
@@ -141,6 +177,7 @@ const parseServerEnv = (source: EnvSource = env) => {
   const authSecret = getAuthSecret(source);
   const storage = getStorageEnv(source);
   const stripe = getStripeEnv(source, deployment.selfHosted);
+  const statusPages = getStatusPagesEnv(source, storage);
 
   return {
     deployment,
@@ -155,6 +192,7 @@ const parseServerEnv = (source: EnvSource = env) => {
     emailFrom: source.EMAIL_FROM,
     cdnBaseUrl: optionalUrlEnv("CDN_BASE_URL", source),
     storage,
+    statusPages,
     stripe,
     github:
       source.GITHUB_CLIENT_ID && source.GITHUB_CLIENT_SECRET
