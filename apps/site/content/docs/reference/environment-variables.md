@@ -84,5 +84,6 @@ Generated `/etc/orvo-agent/credentials.env` and systemd units also populate `ORV
 ## Next steps
 
 - [API](/docs/reference/api): Endpoints and authentication for ingest services.
+- [Self-host Orvo](/docs/getting-started/self-hosting): Run the app and ingest services on your own server.
 - [Send your first telemetry](/docs/getting-started/send-your-first-telemetry): Set client SDK environment variables.
 - [Slack](/docs/integrations/slack): Configure `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, and `SLACK_SIGNING_SECRET`.

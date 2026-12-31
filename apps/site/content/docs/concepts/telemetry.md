@@ -4,7 +4,7 @@ seoTitle: 'Telemetry signals: logs, metrics, and traces'
 description: How Orvo organizes apps, OpenTelemetry signals, derived metrics, host agents, deployments, and heartbeats.
 updated: 2026-12-31
 order: 1
-previous: getting-started/your-first-investigation
+previous: getting-started/self-hosting
 next: concepts/services
 ---
 

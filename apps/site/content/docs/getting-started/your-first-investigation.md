@@ -5,7 +5,7 @@ description: Trace an error spike from an incident or log record through waterfa
 updated: 2026-12-31
 order: 4
 previous: getting-started/verify-your-setup
-next: concepts/telemetry
+next: getting-started/self-hosting
 ---
 
 # Your first investigation

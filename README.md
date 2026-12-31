@@ -57,10 +57,9 @@ Orvo is an observability platform built as a Turborepo monorepo. Orvo ingests lo
 
 ## Getting Started
 
-### Self-hosting (experimental)
+### Self-hosting
 
-Self-hosting is experimental and requires manual environment configuration. The
-[self-hosting guide](docs/SELF_HOSTING.md) covers Docker Compose, required secrets,
+The [self-hosting guide](https://orvo.sh/docs/getting-started/self-hosting) covers Docker Compose, required secrets,
 Resend email setup, optional integrations, migrations, backups, and upgrades.
 
 The Compose stack runs the dashboard, ingest API, telemetry writer, NATS JetStream,
