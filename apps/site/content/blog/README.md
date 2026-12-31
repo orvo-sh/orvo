@@ -38,7 +38,7 @@ coverHeight: 1260
 
 The cover appears on the featured card and article. The optional shorthand `cover: trace` retains the existing product screenshot. Posts with no cover use the same text-only layout.
 
-For editorial artwork, use the Orvo crayon kit as the art-direction reference: vary the pastel wash and subject, use a few chunky textured marks, and keep illustrated diagrams distinct from actual product captures. Use real product UI for screenshots. Prefer 2400 × 1260 artwork exported to WebP, preserve the texture, and describe cover diagrams as illustrations rather than measured traces.
+For editorial artwork, draw the cover with [`tools/illustrations`](../../../../tools/illustrations/README.md) and follow its art direction: vary the pastel wash and subject, use a few chunky textured marks, and keep illustrated diagrams distinct from actual product captures. Use real product UI for screenshots. Prefer 2400 × 1260 artwork exported to WebP, preserve the texture, and describe cover diagrams as illustrations rather than measured traces.
 
 ## Workflow
 
