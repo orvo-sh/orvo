@@ -22,7 +22,12 @@
         ) ?? null)
       : null
   );
-  const featured = $derived(category ? null : data.featured);
+  /** Every view leads with one large post, so filtering never changes the layout. */
+  const featured = $derived(
+    !category || data.featured?.category === category
+      ? data.featured
+      : (data.posts.find((post) => post.category === category) ?? null)
+  );
   const visiblePosts = $derived(
     data.posts.filter(
       (post) => post.slug !== featured?.slug && (!category || post.category === category)
@@ -71,17 +76,27 @@
     </p>
   </PageTop>
 
-  <div class="mx-auto w-full max-w-6xl px-3 pt-8 pb-4 md:px-6 md:pt-10">
+  <div class="mx-auto w-full max-w-6xl px-3 pt-8 pb-16 md:px-6 md:pt-10 md:pb-32">
     {#if data.categories.length}
-      <nav aria-label="Blog categories" class="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <nav
+        aria-label="Blog categories"
+        class="border-border flex gap-7 overflow-x-auto overflow-y-hidden border-b"
+      >
         {#each [null, ...data.categories] as item (item ?? 'all')}
+          {@const selected = category === item}
           <a
             href={item ? `${resolve('/blog')}?category=${item.toLowerCase()}` : resolve('/blog')}
-            aria-current={category === item ? 'page' : undefined}
-            class:text-primary!={category === item}
-            class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/40 rounded-md py-1.5 text-lg transition-colors outline-none focus-visible:ring-[3px]"
+            aria-current={selected ? 'page' : undefined}
+            data-sveltekit-noscroll
+            data-sveltekit-keepfocus
+            class={[
+              'focus-visible:outline-ring shrink-0 border-b-2 pt-1 pb-3 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2',
+              selected
+                ? 'border-foreground text-foreground'
+                : 'text-muted-foreground hover:border-foreground/20 hover:text-foreground border-transparent'
+            ]}
           >
-            {item ?? 'All'}
+            {item ?? 'All posts'}
           </a>
         {/each}
       </nav>
