@@ -28,6 +28,11 @@ const components = uiDirents
   .filter((dirent) => dirent.isDirectory())
   .map((dirent) => dirent.name)
   .sort();
+// Single-file components sit directly in ui/ and export their default.
+const singleFileComponents = uiDirents
+  .filter((dirent) => dirent.isFile() && dirent.name.endsWith('.svelte'))
+  .map((dirent) => dirent.name.replace(/\.svelte$/, ''))
+  .sort();
 const icons = iconDirents
   .filter((dirent) => dirent.isDirectory())
   .map((dirent) => dirent.name)
@@ -52,6 +57,10 @@ for (const component of components) {
   packageJson.exports[`./ui/${component}`] = toEntry(
     `./src/lib/components/ui/${component}/index.ts`
   );
+}
+
+for (const component of singleFileComponents) {
+  packageJson.exports[`./ui/${component}`] = toEntry(`./src/lib/components/ui/${component}.svelte`);
 }
 
 const sourceIndex = [
