@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import { createUptimeMonitorInputSchema } from "$lib/server/services/uptime/schema";
 
 const parse = (overrides: Record<string, unknown>) =>
-  createUptimeMonitorInputSchema.safeParse({ name: "API health", url: "https://api.example.com/health", ...overrides });
+  createUptimeMonitorInputSchema.safeParse({
+    name: "API health",
+    url: "https://api.example.com/health",
+    ...overrides,
+  });
 
 describe("createUptimeMonitorInputSchema", () => {
   it("fills sensible defaults", () => {

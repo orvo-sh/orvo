@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import {
+  check,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex
+} from 'drizzle-orm/pg-core';
 
 import { relations } from 'drizzle-orm/relations';
 import { app } from './app.schema.js';
@@ -13,7 +22,7 @@ const statusPageComponentStatus = pgEnum('status_page_component_status', [
   'degraded',
   'partial_outage',
   'major_outage',
-  'maintenance',
+  'maintenance'
 ]);
 const statusPagePostKind = pgEnum('status_page_post_kind', ['incident', 'maintenance']);
 const statusPagePostStatus = pgEnum('status_page_post_status', [
@@ -23,15 +32,21 @@ const statusPagePostStatus = pgEnum('status_page_post_status', [
   'resolved',
   'scheduled',
   'in_progress',
-  'completed',
+  'completed'
 ]);
-const statusPagePostImpact = pgEnum('status_page_post_impact', ['none', 'minor', 'major', 'critical', 'maintenance']);
+const statusPagePostImpact = pgEnum('status_page_post_impact', [
+  'none',
+  'minor',
+  'major',
+  'critical',
+  'maintenance'
+]);
 const statusPageDomainStatus = pgEnum('status_page_domain_status', [
   'pending_verification',
   'pending_ssl',
   'active',
   'failed',
-  'expired',
+  'expired'
 ]);
 
 const statusPage = pgTable(
@@ -63,13 +78,13 @@ const statusPage = pgTable(
     updatedAt: timestamp('updated_at')
       .defaultNow()
       .$onUpdate(() => new Date())
-      .notNull(),
+      .notNull()
   },
   (table) => [
     uniqueIndex('status_page_slug_idx').on(table.slug),
     index('status_page_app_id_idx').on(table.appId),
-    check('status_page_history_days_check', sql`${table.historyDays} BETWEEN 7 AND 90`),
-  ],
+    check('status_page_history_days_check', sql`${table.historyDays} BETWEEN 7 AND 90`)
+  ]
 );
 
 const statusPageComponent = pgTable(
@@ -88,12 +103,12 @@ const statusPageComponent = pgTable(
     monitorId: text('monitor_id').references(() => uptimeMonitor.id, { onDelete: 'set null' }),
     manualStatus: statusPageComponentStatus('manual_status').notNull().default('operational'),
     position: integer('position').notNull().default(0),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull()
   },
   (table) => [
     index('status_page_component_page_id_idx').on(table.pageId),
-    index('status_page_component_monitor_id_idx').on(table.monitorId),
-  ],
+    index('status_page_component_monitor_id_idx').on(table.monitorId)
+  ]
 );
 
 const statusPagePost = pgTable(
@@ -109,7 +124,10 @@ const statusPagePost = pgTable(
     status: statusPagePostStatus('status').notNull(),
     impact: statusPagePostImpact('impact').notNull().default('minor'),
     /** status_page_component ids this post affects. */
-    componentIds: text('component_ids').array().notNull().default(sql`ARRAY[]::text[]`),
+    componentIds: text('component_ids')
+      .array()
+      .notNull()
+      .default(sql`ARRAY[]::text[]`),
     startsAt: timestamp('starts_at'),
     endsAt: timestamp('ends_at'),
     resolvedAt: timestamp('resolved_at'),
@@ -118,9 +136,9 @@ const statusPagePost = pgTable(
     updatedAt: timestamp('updated_at')
       .defaultNow()
       .$onUpdate(() => new Date())
-      .notNull(),
+      .notNull()
   },
-  (table) => [index('status_page_post_page_id_idx').on(table.pageId, table.createdAt)],
+  (table) => [index('status_page_post_page_id_idx').on(table.pageId, table.createdAt)]
 );
 
 const statusPagePostUpdate = pgTable(
@@ -134,9 +152,9 @@ const statusPagePostUpdate = pgTable(
     /** Markdown, rendered escaped on the public page. */
     body: text('body').notNull(),
     createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull()
   },
-  (table) => [index('status_page_post_update_post_id_idx').on(table.postId, table.createdAt)],
+  (table) => [index('status_page_post_update_post_id_idx').on(table.postId, table.createdAt)]
 );
 
 const statusPageDomain = pgTable(
@@ -156,38 +174,44 @@ const statusPageDomain = pgTable(
     activatedAt: timestamp('activated_at'),
     lastCheckedAt: timestamp('last_checked_at'),
     createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull()
   },
   (table) => [
     uniqueIndex('status_page_domain_hostname_idx').on(table.hostname),
     index('status_page_domain_page_id_idx').on(table.pageId),
-    index('status_page_domain_status_idx').on(table.status),
-  ],
+    index('status_page_domain_status_idx').on(table.status)
+  ]
 );
 
 const statusPageRelations = relations(statusPage, ({ many, one }) => ({
   app: one(app, { fields: [statusPage.appId], references: [app.id] }),
   components: many(statusPageComponent),
   posts: many(statusPagePost),
-  domains: many(statusPageDomain),
+  domains: many(statusPageDomain)
 }));
 
 const statusPageComponentRelations = relations(statusPageComponent, ({ one }) => ({
   page: one(statusPage, { fields: [statusPageComponent.pageId], references: [statusPage.id] }),
-  monitor: one(uptimeMonitor, { fields: [statusPageComponent.monitorId], references: [uptimeMonitor.id] }),
+  monitor: one(uptimeMonitor, {
+    fields: [statusPageComponent.monitorId],
+    references: [uptimeMonitor.id]
+  })
 }));
 
 const statusPagePostRelations = relations(statusPagePost, ({ one, many }) => ({
   page: one(statusPage, { fields: [statusPagePost.pageId], references: [statusPage.id] }),
-  updates: many(statusPagePostUpdate),
+  updates: many(statusPagePostUpdate)
 }));
 
 const statusPagePostUpdateRelations = relations(statusPagePostUpdate, ({ one }) => ({
-  post: one(statusPagePost, { fields: [statusPagePostUpdate.postId], references: [statusPagePost.id] }),
+  post: one(statusPagePost, {
+    fields: [statusPagePostUpdate.postId],
+    references: [statusPagePost.id]
+  })
 }));
 
 const statusPageDomainRelations = relations(statusPageDomain, ({ one }) => ({
-  page: one(statusPage, { fields: [statusPageDomain.pageId], references: [statusPage.id] }),
+  page: one(statusPage, { fields: [statusPageDomain.pageId], references: [statusPage.id] })
 }));
 
 export {
@@ -207,5 +231,5 @@ export {
   statusPagePostUpdateRelations,
   statusPageRelations,
   statusPageTheme,
-  statusPageVisibility,
+  statusPageVisibility
 };

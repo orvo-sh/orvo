@@ -1,27 +1,27 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 /** Regions the Cloudflare prober runs in: Durable Object location hints, so each names a real place. */
-const uptimeRegions = ["weur", "enam", "apac"] as const;
+const uptimeRegions = ['weur', 'enam', 'apac'] as const;
 
 /** Why a check failed. A category only: response bodies and messages never leave the prober. */
 const uptimeErrorCategories = [
-  "timeout",
-  "dns",
-  "tls",
-  "connect",
-  "status",
-  "keyword",
-  "internal",
+  'timeout',
+  'dns',
+  'tls',
+  'connect',
+  'status',
+  'keyword',
+  'internal'
 ] as const;
 
 /** One status code (`"204"`) or an inclusive range (`"200-299"`). */
 const statusSpecSchema = z
   .string()
-  .regex(/^[1-5]\d\d(-[1-5]\d\d)?$/u, "Use a status code like 200 or a range like 200-299.")
+  .regex(/^[1-5]\d\d(-[1-5]\d\d)?$/u, 'Use a status code like 200 or a range like 200-299.')
   .refine((spec) => {
-    const [from, to] = spec.split("-").map(Number);
+    const [from, to] = spec.split('-').map(Number);
     return to === undefined || from! <= to;
-  }, "A status range must go from low to high.");
+  }, 'A status range must go from low to high.');
 
 /** What the prober needs to run one monitor, and nothing else (no names, owners or thresholds). */
 const uptimeTargetSchema = z.object({
@@ -30,24 +30,24 @@ const uptimeTargetSchema = z.object({
   intervalSeconds: z.number().int().min(30).max(3600),
   timeoutMs: z.number().int().min(1000).max(30_000),
   request: z.object({
-    method: z.enum(["GET", "HEAD", "POST"]),
+    method: z.enum(['GET', 'HEAD', 'POST']),
     url: z.url({ protocol: /^https?$/u }),
-    followRedirects: z.boolean(),
+    followRedirects: z.boolean()
   }),
   expect: z.object({
     status: z.array(statusSpecSchema).min(1).max(10),
     keyword: z
       .object({
         text: z.string().min(1).max(200),
-        mode: z.enum(["contains", "absent"]),
+        mode: z.enum(['contains', 'absent'])
       })
-      .nullable(),
-  }),
+      .nullable()
+  })
 });
 
 const uptimeTargetsResponseSchema = z.object({
   generatedAt: z.iso.datetime(),
-  targets: z.array(uptimeTargetSchema),
+  targets: z.array(uptimeTargetSchema)
 });
 
 const uptimeCheckResultSchema = z.object({
@@ -61,7 +61,7 @@ const uptimeCheckResultSchema = z.object({
   error: z.enum(uptimeErrorCategories).nullable(),
   attempts: z.number().int().min(1).max(2),
   redirects: z.number().int().min(0),
-  bytes: z.number().int().min(0),
+  bytes: z.number().int().min(0)
 });
 
 const uptimeResultsBatchSchema = z.object({
@@ -70,7 +70,7 @@ const uptimeResultsBatchSchema = z.object({
   /** The Cloudflare data center (or host name) that actually ran the checks, e.g. `FRA`. */
   colo: z.string().min(1).max(64),
   proberVersion: z.string().min(1).max(64),
-  results: z.array(uptimeCheckResultSchema).max(1000),
+  results: z.array(uptimeCheckResultSchema).max(1000)
 });
 
 type UptimeRegion = (typeof uptimeRegions)[number];
@@ -87,7 +87,7 @@ export {
   uptimeRegions,
   uptimeResultsBatchSchema,
   uptimeTargetSchema,
-  uptimeTargetsResponseSchema,
+  uptimeTargetsResponseSchema
 };
 export type {
   UptimeCheckResult,
@@ -95,5 +95,5 @@ export type {
   UptimeRegion,
   UptimeResultsBatch,
   UptimeTarget,
-  UptimeTargetsResponse,
+  UptimeTargetsResponse
 };

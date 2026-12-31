@@ -16,6 +16,7 @@ export const load = (async ({ locals, params, parent, cookies, url }) => {
   }
   return {
     integration: result.data.integration,
-    completedConnection: completedConnection && !!result.data.integration?.slackBotUserId,
+    completedConnection:
+      completedConnection && !!result.data.integration?.slackBotUserId,
   };
 }) satisfies PageServerLoad;

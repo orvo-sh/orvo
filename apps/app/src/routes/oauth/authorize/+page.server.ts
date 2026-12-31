@@ -19,13 +19,15 @@ const isValidOauthQuery = async (value: string, clientId: string) => {
 
   query.delete("sig");
   const canonical = new URLSearchParams(
-    [...query.entries()].sort(([leftKey, leftValue], [rightKey, rightValue]) => {
-      if (leftKey < rightKey) return -1;
-      if (leftKey > rightKey) return 1;
-      if (leftValue < rightValue) return -1;
-      if (leftValue > rightValue) return 1;
-      return 0;
-    }),
+    [...query.entries()].sort(
+      ([leftKey, leftValue], [rightKey, rightValue]) => {
+        if (leftKey < rightKey) return -1;
+        if (leftKey > rightKey) return 1;
+        if (leftValue < rightValue) return -1;
+        if (leftValue > rightValue) return 1;
+        return 0;
+      },
+    ),
   );
   const signature = await makeSignature(canonical.toString(), getAuthSecret());
   return constantTimeEqual(signatures[0], signature);

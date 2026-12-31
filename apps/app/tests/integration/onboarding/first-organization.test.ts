@@ -88,15 +88,13 @@ test("existing invited members do not receive a personal organization", async ()
   await db
     .insert(organization)
     .values({ id: organizationId, name: "Team", slug: organizationId });
-  await db
-    .insert(member)
-    .values({
-      id: genId("memb"),
-      userId,
-      organizationId,
-      role: "member",
-      createdAt: new Date(),
-    });
+  await db.insert(member).values({
+    id: genId("memb"),
+    userId,
+    organizationId,
+    role: "member",
+    createdAt: new Date(),
+  });
   expect(await ensure({ userId })).toMatchObject({
     success: true,
     data: { id: null, created: false },

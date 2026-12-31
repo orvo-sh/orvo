@@ -32,8 +32,16 @@ const DEFAULT_TIME_FILTER: TimeFilter = {
   preset: "last_24_hours",
 };
 const TRACES_PAGE_SIZE = 250;
-const TRACE_SORT_BY_OPTIONS = ["start_time", "duration", "span_count", "trace_name"] as const satisfies TraceSortBy[];
-const TRACE_SORT_ORDER_OPTIONS = ["desc", "asc"] as const satisfies TraceSortOrder[];
+const TRACE_SORT_BY_OPTIONS = [
+  "start_time",
+  "duration",
+  "span_count",
+  "trace_name",
+] as const satisfies TraceSortBy[];
+const TRACE_SORT_ORDER_OPTIONS = [
+  "desc",
+  "asc",
+] as const satisfies TraceSortOrder[];
 
 class TracesPageState {
   #getData: () => PageData;
@@ -256,13 +264,15 @@ class TracesPageState {
         live: searchParams.get("live") === "1",
         time:
           start &&
-            end &&
-            !Number.isNaN(Date.parse(start)) &&
-            !Number.isNaN(Date.parse(end))
+          end &&
+          !Number.isNaN(Date.parse(start)) &&
+          !Number.isNaN(Date.parse(end))
             ? ({ kind: "range", start, end } as const)
-            : preset &&
-              timeFilterPresets.includes(preset as TimeFilterPreset)
-              ? ({ kind: "preset", preset: preset as TimeFilterPreset } as const)
+            : preset && timeFilterPresets.includes(preset as TimeFilterPreset)
+              ? ({
+                  kind: "preset",
+                  preset: preset as TimeFilterPreset,
+                } as const)
               : DEFAULT_TIME_FILTER,
         sortBy:
           sortBy && TRACE_SORT_BY_OPTIONS.includes(sortBy as TraceSortBy)
@@ -270,7 +280,7 @@ class TracesPageState {
             : "start_time",
         sortOrder:
           sortOrder &&
-            TRACE_SORT_ORDER_OPTIONS.includes(sortOrder as TraceSortOrder)
+          TRACE_SORT_ORDER_OPTIONS.includes(sortOrder as TraceSortOrder)
             ? (sortOrder as TraceSortOrder)
             : "desc",
         filters: {

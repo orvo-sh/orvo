@@ -66,7 +66,9 @@ describe("server environment validation", () => {
         S3_ACCESS_KEY_ID: "key",
         S3_SECRET_ACCESS_KEY: "secret",
       }),
-    ).toThrow("S3 storage is partially configured; also set S3_REGION, S3_BUCKET_NAME.");
+    ).toThrow(
+      "S3 storage is partially configured; also set S3_REGION, S3_BUCKET_NAME.",
+    );
 
     const configured = parseServerEnv({
       ...baseEnv,

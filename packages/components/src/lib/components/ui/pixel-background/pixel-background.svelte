@@ -391,15 +391,14 @@
             const departure = Math.max(0, Math.min(1, (1 - ny) / 0.28));
             const noiseField = Math.max(0, cluster + noise(column * 0.12, row * 0.1, time * 0.16));
             const cornerField =
-              Math.exp(-Math.pow((nx - 0.08) / 0.22, 2) - Math.pow((ny - 0.46) / 0.3, 2)) *
-                0.22 +
-              Math.exp(-Math.pow((nx - 0.94) / 0.18, 2) - Math.pow((ny - 0.66) / 0.25, 2)) *
-                0.28;
+              Math.exp(-Math.pow((nx - 0.08) / 0.22, 2) - Math.pow((ny - 0.46) / 0.3, 2)) * 0.22 +
+              Math.exp(-Math.pow((nx - 0.94) / 0.18, 2) - Math.pow((ny - 0.66) / 0.25, 2)) * 0.28;
             field = Math.max(
               0,
               Math.min(
                 0.95,
-                arrival * departure *
+                arrival *
+                  departure *
                   (0.025 + edgePresence * (0.18 + noiseField * 0.75) + cornerField)
               )
             );

@@ -71,4 +71,8 @@ class ChatUsageService {
 }
 
 export { ChatUsageService };
-export { calculateChatCredits, sumChatUsage, type ChatTokenUsage } from "./methods/shared";
+export {
+  calculateChatCredits,
+  sumChatUsage,
+  type ChatTokenUsage,
+} from "./methods/shared";

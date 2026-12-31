@@ -34,9 +34,7 @@ const HIDDEN_ROW_CHIP_PREFIXES = [
   "resource.k8s.",
 ];
 
-const isPlainObject = (
-  value: unknown,
-): value is Record<string, unknown> =>
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -233,10 +231,7 @@ const buildBodyAttributeChips = (body: string): LogAttributeChip[] => {
 
     return extracted.flatMap(({ parsed, prefix }) =>
       Object.entries(parsed).flatMap(([key, value]) =>
-        flattenAttributeValueToChips(
-          prefix ? `${prefix}.${key}` : key,
-          value,
-        ),
+        flattenAttributeValueToChips(prefix ? `${prefix}.${key}` : key, value),
       ),
     );
   } catch {
@@ -247,7 +242,7 @@ const buildBodyAttributeChips = (body: string): LogAttributeChip[] => {
 const mapAttributeEntriesToChips = (
   attributes: Record<string, string> | undefined,
   prefix?: string,
-) : LogAttributeChip[] =>
+): LogAttributeChip[] =>
   Object.entries(attributes ?? {}).map(([key, value]) => ({
     key: prefix ? `${prefix}.${key}` : key,
     value,
@@ -257,12 +252,13 @@ const shouldRenderRowChip = (key: string) =>
   !HIDDEN_ROW_CHIP_KEYS.has(key) &&
   !HIDDEN_ROW_CHIP_PREFIXES.some((prefix) => key.startsWith(prefix));
 
-const buildLogAttributeChips = (log: LogRecord): LogAttributeChip[] => [
-  ...buildBodyAttributeChips(log.body),
-  ...mapAttributeEntriesToChips(log.log_attributes),
-  ...mapAttributeEntriesToChips(log.resource_attributes, "resource"),
-  ...mapAttributeEntriesToChips(log.scope_attributes, "scope"),
-].filter((chip) => shouldRenderRowChip(chip.key));
+const buildLogAttributeChips = (log: LogRecord): LogAttributeChip[] =>
+  [
+    ...buildBodyAttributeChips(log.body),
+    ...mapAttributeEntriesToChips(log.log_attributes),
+    ...mapAttributeEntriesToChips(log.resource_attributes, "resource"),
+    ...mapAttributeEntriesToChips(log.scope_attributes, "scope"),
+  ].filter((chip) => shouldRenderRowChip(chip.key));
 
 const formatLogBodyForDisplay = (body: string) => {
   if (!body.trim()) {

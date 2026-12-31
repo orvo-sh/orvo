@@ -199,7 +199,7 @@
     {#snippet children(pagedItems)}
       <Card.Root
         data-empty={visibleHosts.length === 0 ? "true" : undefined}
-        class="shadow-xs min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0 data-empty:bg-transparent data-empty:shadow-none data-empty:ring-0"
+        class="min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0 shadow-xs data-empty:bg-transparent data-empty:shadow-none data-empty:ring-0"
       >
         {#each pagedItems as host (host.id)}
           <div

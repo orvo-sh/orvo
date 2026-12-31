@@ -132,23 +132,37 @@
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- local query builder, not reactive state
     const query = new URLSearchParams({
       start: comparison?.afterStartAtUtc ?? deployedAt.toISOString(),
-      end: comparison?.explore.endAtUtc ??
+      end:
+        comparison?.explore.endAtUtc ??
         new Date(deployedAt.getTime() + 60 * 60_000).toISOString(),
     });
     const addFilter = (attribute: string, value: string) =>
-      query.append("filter", JSON.stringify({ attribute, operator: "eq", value }));
+      query.append(
+        "filter",
+        JSON.stringify({ attribute, operator: "eq", value }),
+      );
 
-    addFilter(signal === "traces" ? "service.name" : "service", deployment.service);
-    addFilter(signal === "traces" ? "deployment.environment" : "environment", deployment.environment);
-    const version = signal === "traces"
-      ? comparison?.explore.traceVersionFilter
-      : comparison?.explore.logVersionFilter;
+    addFilter(
+      signal === "traces" ? "service.name" : "service",
+      deployment.service,
+    );
+    addFilter(
+      signal === "traces" ? "deployment.environment" : "environment",
+      deployment.environment,
+    );
+    const version =
+      signal === "traces"
+        ? comparison?.explore.traceVersionFilter
+        : comparison?.explore.logVersionFilter;
     if (version) addFilter(version.attribute, version.value);
     if (errorsOnly) addFilter("trace.status", "error");
 
-    const route = signal === "traces"
-      ? resolve("/(dashboard)/a/[app_id]/traces", { app_id: deployment.appId })
-      : resolve("/(dashboard)/a/[app_id]/logs", { app_id: deployment.appId });
+    const route =
+      signal === "traces"
+        ? resolve("/(dashboard)/a/[app_id]/traces", {
+            app_id: deployment.appId,
+          })
+        : resolve("/(dashboard)/a/[app_id]/logs", { app_id: deployment.appId });
     return `${route}?${query}`;
   };
 
@@ -488,11 +502,14 @@
           {#if comparison?.explore.logVersionFilter && comparison.explore.traceVersionFilter}
             Logs and traces are filtered to {deployment.version}.
           {:else if comparison?.explore.traceVersionFilter}
-            Traces are filtered to {deployment.version}. Logs use the service, environment, and time window.
+            Traces are filtered to {deployment.version}. Logs use the service,
+            environment, and time window.
           {:else if comparison?.explore.logVersionFilter}
-            Logs are filtered to {deployment.version}. Traces use the service, environment, and time window.
+            Logs are filtered to {deployment.version}. Traces use the service,
+            environment, and time window.
           {:else if comparison}
-            No matching version tag. Links use the service, environment, and time window.
+            No matching version tag. Links use the service, environment, and
+            time window.
           {:else}
             Open {deployment.service} in {deployment.environment} after this deployment.
           {/if}

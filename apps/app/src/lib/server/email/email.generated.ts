@@ -191,10 +191,12 @@ function renderBillingUsageThresholdEmail(input: RenderBillingUsageThresholdInpu
 	return `<!doctype html>
 <html>
   <body>
-    <h1>${input.organizationName} has used ${input.threshold}% of its included telemetry</h1>
+    <h1>
+      ${input.organizationName} has used ${input.threshold}% of its included telemetry
+    </h1>
     <p>
-      You have sent ${input.used} of the ${input.included} included in this billing period,
-      which ends on ${input.periodEnd}.
+      You have sent ${input.used} of the ${input.included} included in this billing
+      period, which ends on ${input.periodEnd}.
     </p>
     <p>${input.consequence}</p>
     <p><a href="${input.billingUrl}">Review usage and overage settings</a></p>
@@ -341,21 +343,19 @@ type RenderThresholdAlertOpenedInput = {
 };
 
 function renderThresholdAlertOpenedEmail(input: RenderThresholdAlertOpenedInput): string {
-	return `<!DOCTYPE html>
+	return `<!doctype html>
 <html>
-
-<body>
-  <p>Hey there,</p>
-  <p>Orvo opened the alert <b>${input.ruleName}</b> for ${input.appName}.</p>
-  <p>Metric: ${input.metricName}</p>
-  <p>Entity: ${input.entityName}</p>
-  <p>Observed value: ${input.observedValue}</p>
-  <p>Threshold: ${input.threshold}</p>
-  <p>Window: ${input.window}</p>
-  ${input.recentDeploymentSection}
-  <p>Cheers,<br />The Orvo team</p>
-</body>
-
+  <body>
+    <p>Hey there,</p>
+    <p>Orvo opened the alert <b>${input.ruleName}</b> for ${input.appName}.</p>
+    <p>Metric: ${input.metricName}</p>
+    <p>Entity: ${input.entityName}</p>
+    <p>Observed value: ${input.observedValue}</p>
+    <p>Threshold: ${input.threshold}</p>
+    <p>Window: ${input.window}</p>
+    ${input.recentDeploymentSection}
+    <p>Cheers,<br />The Orvo team</p>
+  </body>
 </html>
 `;
 }
@@ -371,20 +371,18 @@ type RenderThresholdAlertRenotifiedInput = {
 };
 
 function renderThresholdAlertRenotifiedEmail(input: RenderThresholdAlertRenotifiedInput): string {
-	return `<!DOCTYPE html>
+	return `<!doctype html>
 <html>
-
-<body>
-  <p>Hey there,</p>
-  <p>The alert <b>${input.ruleName}</b> for ${input.appName} is still firing.</p>
-  <p>Metric: ${input.metricName}</p>
-  <p>Entity: ${input.entityName}</p>
-  <p>Observed value: ${input.observedValue}</p>
-  <p>Threshold: ${input.threshold}</p>
-  <p>Window: ${input.window}</p>
-  <p>Cheers,<br />The Orvo team</p>
-</body>
-
+  <body>
+    <p>Hey there,</p>
+    <p>The alert <b>${input.ruleName}</b> for ${input.appName} is still firing.</p>
+    <p>Metric: ${input.metricName}</p>
+    <p>Entity: ${input.entityName}</p>
+    <p>Observed value: ${input.observedValue}</p>
+    <p>Threshold: ${input.threshold}</p>
+    <p>Window: ${input.window}</p>
+    <p>Cheers,<br />The Orvo team</p>
+  </body>
 </html>
 `;
 }
@@ -399,19 +397,17 @@ type RenderThresholdAlertResolvedInput = {
 };
 
 function renderThresholdAlertResolvedEmail(input: RenderThresholdAlertResolvedInput): string {
-	return `<!DOCTYPE html>
+	return `<!doctype html>
 <html>
-
-<body>
-  <p>Hey there,</p>
-  <p>The alert <b>${input.ruleName}</b> for ${input.appName} has resolved.</p>
-  <p>Metric: ${input.metricName}</p>
-  <p>Entity: ${input.entityName}</p>
-  <p>Last observed value: ${input.observedValue}</p>
-  <p>Resolved at: ${input.resolvedAt}</p>
-  <p>Cheers,<br />The Orvo team</p>
-</body>
-
+  <body>
+    <p>Hey there,</p>
+    <p>The alert <b>${input.ruleName}</b> for ${input.appName} has resolved.</p>
+    <p>Metric: ${input.metricName}</p>
+    <p>Entity: ${input.entityName}</p>
+    <p>Last observed value: ${input.observedValue}</p>
+    <p>Resolved at: ${input.resolvedAt}</p>
+    <p>Cheers,<br />The Orvo team</p>
+  </body>
 </html>
 `;
 }

@@ -24,20 +24,16 @@ const heartbeatMonitorDestination = pgTable(
   ]
 );
 
-const heartbeatMonitorDestinationRelations = relations(
-  heartbeatMonitorDestination,
-  ({ one }) => ({
-    heartbeatMonitor: one(heartbeatMonitor, {
-      fields: [heartbeatMonitorDestination.heartbeatMonitorId],
-      references: [heartbeatMonitor.id],
-    }),
-
-    destination: one(notificationDestination, {
-      fields: [heartbeatMonitorDestination.destinationId],
-      references: [notificationDestination.id],
-    }),
+const heartbeatMonitorDestinationRelations = relations(heartbeatMonitorDestination, ({ one }) => ({
+  heartbeatMonitor: one(heartbeatMonitor, {
+    fields: [heartbeatMonitorDestination.heartbeatMonitorId],
+    references: [heartbeatMonitor.id]
   }),
-);
+
+  destination: one(notificationDestination, {
+    fields: [heartbeatMonitorDestination.destinationId],
+    references: [notificationDestination.id]
+  })
+}));
 
 export { heartbeatMonitorDestination, heartbeatMonitorDestinationRelations };
-

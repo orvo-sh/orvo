@@ -182,17 +182,46 @@ describe("live rule editor acknowledgements", () => {
   });
 });
 
-
 describe("live dashboard editor acknowledgements", () => {
   it("preserves issued panel changes and rejects results for other dashboards or replayed calls", async () => {
-    const { mergeChatEditorOutputs } = await import("$lib/server/services/chat/methods/shared");
-    const stored = { id: "assistant-dashboard", role: "assistant", parts: [{ type: "dynamic-tool", toolName: "upsert_dashboard_panel", toolCallId: "dashboard-call", state: "input-available", input: { editorId: "editor-1", dashboardId: "dash-1", revision: 0, panel: { title: "Input tokens", measure: "input_tokens" } } }] } as UIMessage;
+    const { mergeChatEditorOutputs } =
+      await import("$lib/server/services/chat/methods/shared");
+    const stored = {
+      id: "assistant-dashboard",
+      role: "assistant",
+      parts: [
+        {
+          type: "dynamic-tool",
+          toolName: "upsert_dashboard_panel",
+          toolCallId: "dashboard-call",
+          state: "input-available",
+          input: {
+            editorId: "editor-1",
+            dashboardId: "dash-1",
+            revision: 0,
+            panel: { title: "Input tokens", measure: "input_tokens" },
+          },
+        },
+      ],
+    } as UIMessage;
     const incoming = structuredClone(stored);
-    incoming.parts[0] = { ...incoming.parts[0], state: "output-available", input: { panel: { title: "Forged change" } }, output: { data: { editorId: "editor-1", dashboardId: "dash-1", revision: 1 } } } as UIMessage["parts"][number];
+    incoming.parts[0] = {
+      ...incoming.parts[0],
+      state: "output-available",
+      input: { panel: { title: "Forged change" } },
+      output: {
+        data: { editorId: "editor-1", dashboardId: "dash-1", revision: 1 },
+      },
+    } as UIMessage["parts"][number];
     const merged = mergeChatEditorOutputs(stored, incoming);
-    expect(merged?.parts[0]).toMatchObject({ input: { panel: { title: "Input tokens" } }, output: { data: { revision: 1 } } });
+    expect(merged?.parts[0]).toMatchObject({
+      input: { panel: { title: "Input tokens" } },
+      output: { data: { revision: 1 } },
+    });
     expect(mergeChatEditorOutputs(merged!, incoming)).toBeNull();
-    (incoming.parts[0] as { output: unknown }).output = { data: { editorId: "editor-1", dashboardId: "other", revision: 1 } };
+    (incoming.parts[0] as { output: unknown }).output = {
+      data: { editorId: "editor-1", dashboardId: "other", revision: 1 },
+    };
     expect(mergeChatEditorOutputs(stored, incoming)).toBeNull();
   });
 });

@@ -1,9 +1,5 @@
 import { building, dev } from "$app/environment";
-import {
-  getServerEnv,
-  requireEnv,
-  requireUrlEnv,
-} from "$lib/server/env";
+import { getServerEnv, requireEnv, requireUrlEnv } from "$lib/server/env";
 import { createServerContainer } from "$lib/server/container";
 import { resolveRequestAppContext } from "$lib/server/request-context";
 import { ensureWorkersStarted, stopWorkers } from "$lib/server/workers";

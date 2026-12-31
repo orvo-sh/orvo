@@ -270,7 +270,9 @@
           {/if}
         </p>
       {:else}
-        <Card.Root class="shadow-xs min-h-0 gap-0 divide-y overflow-y-auto p-0 ">
+        <Card.Root
+          class="min-h-0 gap-0 divide-y overflow-y-auto p-0 shadow-xs "
+        >
           {#each data.deployments as dep (dep.id)}
             <a
               href={resolve(`/a/${page.params.app_id}/deployments/${dep.id}`)}

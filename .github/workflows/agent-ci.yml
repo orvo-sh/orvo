@@ -3,13 +3,13 @@ name: Agent CI
 on:
   pull_request:
     paths:
-      - "apps/agent/**"
-      - ".github/workflows/agent-ci.yml"
+      - 'apps/agent/**'
+      - '.github/workflows/agent-ci.yml'
   push:
     branches: [main]
     paths:
-      - "apps/agent/**"
-      - ".github/workflows/agent-ci.yml"
+      - 'apps/agent/**'
+      - '.github/workflows/agent-ci.yml'
 
 permissions:
   contents: read

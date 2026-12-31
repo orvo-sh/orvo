@@ -89,159 +89,150 @@ const buildHeartbeatEventPayload = (input: {
     },
   }) satisfies Record<string, unknown>;
 
-const createLoadDestinations = ({
-  db,
-}: {
-  db: DB;
-}) => async (
-  appId: string,
-  destinationIds: string[],
-) => {
-  if (destinationIds.length === 0) {
-    return ok({ destinations: [] });
-  }
+const createLoadDestinations =
+  ({ db }: { db: DB }) =>
+  async (appId: string, destinationIds: string[]) => {
+    if (destinationIds.length === 0) {
+      return ok({ destinations: [] });
+    }
 
-  const destinations = await db.query.notificationDestination.findMany({
-    where: and(
-      eq(notificationDestination.appId, appId),
-      inArray(notificationDestination.id, destinationIds),
-    ),
-  });
+    const destinations = await db.query.notificationDestination.findMany({
+      where: and(
+        eq(notificationDestination.appId, appId),
+        inArray(notificationDestination.id, destinationIds),
+      ),
+    });
 
-  if (destinations.length !== destinationIds.length) {
-    return err("One or more notification destinations could not be found.");
-  }
+    if (destinations.length !== destinationIds.length) {
+      return err("One or more notification destinations could not be found.");
+    }
 
-  return ok({ destinations });
-};
-
-const createOpenHeartbeatIncident = ({
-  db,
-  incidentService,
-  config,
-}: {
-  db: DB;
-  incidentService: Pick<IncidentService, "openOrGetIncident">;
-  config: { ingestBaseUrl: string };
-}) => async (
-  currentDb: DB | Tx,
-  heartbeatMonitorId: string,
-  now: Date,
-) => {
-  const monitor = await currentDb.query.heartbeatMonitor.findFirst({
-    where: eq(heartbeatMonitor.id, heartbeatMonitorId),
-  });
-
-  if (!monitor) {
-    return null;
-  }
-
-  const currentApp = await currentDb.query.app.findFirst({
-    where: eq(app.id, monitor.appId),
-  });
-  if (!currentApp) {
-    return null;
-  }
-
-  const incidentInput = {
-    appId: currentApp.id,
-    sourceType: "heartbeat" as const,
-    sourceId: monitor.id,
-    sourceKey: buildHeartbeatIncidentSourceKey(monitor.id),
-    type: "heartbeat_missed" as const,
-    title: monitor.name,
-    severity: "critical" as const,
-    serviceName: null,
-    entityType: "app" as const,
-    entityId: currentApp.id,
-    entityName: currentApp.name,
-    sourceSnapshot: {
-      appName: currentApp.name,
-      heartbeatMonitorId: monitor.id,
-      heartbeatName: monitor.name,
-      expectedEverySeconds: monitor.expectedEverySeconds,
-      graceSeconds: monitor.graceSeconds,
-      lastCheckInAt: monitor.lastCheckInAt?.toISOString() ?? null,
-      pingUrl: buildHeartbeatUrl(config.ingestBaseUrl, monitor.token),
-    },
-    triggerEventType: "heartbeat.missed" as const,
-    now,
-    lastObservedAt: now,
-    lastNotifiedAt: now,
-    openMetadata: {
-      heartbeatMonitorId: monitor.id,
-    },
-    triggerMetadata: {
-      heartbeatMonitorId: monitor.id,
-    },
+    return ok({ destinations });
   };
 
-  if (currentDb === db) {
-    return incidentService.openOrGetIncident(incidentInput);
-  }
+const createOpenHeartbeatIncident =
+  ({
+    db,
+    incidentService,
+    config,
+  }: {
+    db: DB;
+    incidentService: Pick<IncidentService, "openOrGetIncident">;
+    config: { ingestBaseUrl: string };
+  }) =>
+  async (currentDb: DB | Tx, heartbeatMonitorId: string, now: Date) => {
+    const monitor = await currentDb.query.heartbeatMonitor.findFirst({
+      where: eq(heartbeatMonitor.id, heartbeatMonitorId),
+    });
 
-  return incidentService.openOrGetIncident(incidentInput, currentDb as Tx);
-};
+    if (!monitor) {
+      return null;
+    }
 
-const createInsertHeartbeatDeliveries = ({
-  config,
-}: {
-  config: { appBaseUrl: string; ingestBaseUrl: string };
-}) => async (
-  currentDb: DB | Tx,
-  heartbeatMonitorId: string,
-  incidentId: string,
-  eventType: "heartbeat.missed" | "heartbeat.recovered",
-  now: Date,
-) => {
-  const monitor = await currentDb.query.heartbeatMonitor.findFirst({
-    where: eq(heartbeatMonitor.id, heartbeatMonitorId),
-  });
+    const currentApp = await currentDb.query.app.findFirst({
+      where: eq(app.id, monitor.appId),
+    });
+    if (!currentApp) {
+      return null;
+    }
 
-  if (!monitor) {
-    return;
-  }
-
-  const currentApp = await currentDb.query.app.findFirst({
-    where: eq(app.id, monitor.appId),
-  });
-  if (!currentApp) {
-    return;
-  }
-
-  const links = await currentDb.query.heartbeatMonitorDestination.findMany({
-    where: eq(heartbeatMonitorDestination.heartbeatMonitorId, monitor.id),
-  });
-
-  if (links.length === 0) {
-    return;
-  }
-
-  const payload = buildHeartbeatEventPayload({
-    eventType,
-    incidentId,
-    now,
-    monitor,
-    app: currentApp,
-    appBaseUrl: config.appBaseUrl,
-    secretUrl: buildHeartbeatUrl(config.ingestBaseUrl, monitor.token),
-  });
-
-  await currentDb.insert(notificationDelivery).values(
-    links.map((link) => ({
-      id: genId("ntdl"),
+    const incidentInput = {
       appId: currentApp.id,
-      destinationId: link.destinationId,
-      incidentId,
-      sourceKind: "heartbeat" as const,
+      sourceType: "heartbeat" as const,
       sourceId: monitor.id,
+      sourceKey: buildHeartbeatIncidentSourceKey(monitor.id),
+      type: "heartbeat_missed" as const,
+      title: monitor.name,
+      severity: "critical" as const,
+      serviceName: null,
+      entityType: "app" as const,
+      entityId: currentApp.id,
+      entityName: currentApp.name,
+      sourceSnapshot: {
+        appName: currentApp.name,
+        heartbeatMonitorId: monitor.id,
+        heartbeatName: monitor.name,
+        expectedEverySeconds: monitor.expectedEverySeconds,
+        graceSeconds: monitor.graceSeconds,
+        lastCheckInAt: monitor.lastCheckInAt?.toISOString() ?? null,
+        pingUrl: buildHeartbeatUrl(config.ingestBaseUrl, monitor.token),
+      },
+      triggerEventType: "heartbeat.missed" as const,
+      now,
+      lastObservedAt: now,
+      lastNotifiedAt: now,
+      openMetadata: {
+        heartbeatMonitorId: monitor.id,
+      },
+      triggerMetadata: {
+        heartbeatMonitorId: monitor.id,
+      },
+    };
+
+    if (currentDb === db) {
+      return incidentService.openOrGetIncident(incidentInput);
+    }
+
+    return incidentService.openOrGetIncident(incidentInput, currentDb as Tx);
+  };
+
+const createInsertHeartbeatDeliveries =
+  ({ config }: { config: { appBaseUrl: string; ingestBaseUrl: string } }) =>
+  async (
+    currentDb: DB | Tx,
+    heartbeatMonitorId: string,
+    incidentId: string,
+    eventType: "heartbeat.missed" | "heartbeat.recovered",
+    now: Date,
+  ) => {
+    const monitor = await currentDb.query.heartbeatMonitor.findFirst({
+      where: eq(heartbeatMonitor.id, heartbeatMonitorId),
+    });
+
+    if (!monitor) {
+      return;
+    }
+
+    const currentApp = await currentDb.query.app.findFirst({
+      where: eq(app.id, monitor.appId),
+    });
+    if (!currentApp) {
+      return;
+    }
+
+    const links = await currentDb.query.heartbeatMonitorDestination.findMany({
+      where: eq(heartbeatMonitorDestination.heartbeatMonitorId, monitor.id),
+    });
+
+    if (links.length === 0) {
+      return;
+    }
+
+    const payload = buildHeartbeatEventPayload({
       eventType,
-      payload,
-      status: "pending" as const,
-      nextAttemptAt: now,
-    })),
-  );
-};
+      incidentId,
+      now,
+      monitor,
+      app: currentApp,
+      appBaseUrl: config.appBaseUrl,
+      secretUrl: buildHeartbeatUrl(config.ingestBaseUrl, monitor.token),
+    });
+
+    await currentDb.insert(notificationDelivery).values(
+      links.map((link) => ({
+        id: genId("ntdl"),
+        appId: currentApp.id,
+        destinationId: link.destinationId,
+        incidentId,
+        sourceKind: "heartbeat" as const,
+        sourceId: monitor.id,
+        eventType,
+        payload,
+        status: "pending" as const,
+        nextAttemptAt: now,
+      })),
+    );
+  };
 
 export {
   buildHeartbeatEventPayload,

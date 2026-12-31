@@ -79,8 +79,4 @@ const computeComparisonWindows = (
   };
 };
 
-export {
-  COMPARISON_WINDOW_SECONDS,
-  buildCommitUrl,
-  computeComparisonWindows,
-};
+export { COMPARISON_WINDOW_SECONDS, buildCommitUrl, computeComparisonWindows };

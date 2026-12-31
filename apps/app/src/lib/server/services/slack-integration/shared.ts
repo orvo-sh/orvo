@@ -127,7 +127,8 @@ const buildSlackMessage = (
     eventType === "alert.resolved" ||
     eventType === "heartbeat.recovered" ||
     eventType === "uptime.recovered";
-  const title = rule?.name ?? heartbeat?.name ?? monitor?.name ?? "Orvo incident";
+  const title =
+    rule?.name ?? heartbeat?.name ?? monitor?.name ?? "Orvo incident";
   const statusLabel = isResolved
     ? ":white_check_mark: Resolved"
     : eventType === "alert.renotified"
@@ -175,10 +176,10 @@ const buildSlackMessage = (
           ),
         ]
       : [
-        `Expected every: *${formatDuration(heartbeat?.expectedEverySeconds ?? 0)}*`,
-        `Grace period: *${formatDuration(heartbeat?.graceSeconds ?? 0)}*`,
-        `Last check-in: *${escapeSlackText(heartbeat?.lastCheckInAt ?? "Never")}*`,
-      ];
+          `Expected every: *${formatDuration(heartbeat?.expectedEverySeconds ?? 0)}*`,
+          `Grace period: *${formatDuration(heartbeat?.graceSeconds ?? 0)}*`,
+          `Last check-in: *${escapeSlackText(heartbeat?.lastCheckInAt ?? "Never")}*`,
+        ];
   const elements: Array<Record<string, unknown>> = [];
 
   if (!isResolved && incident?.id) {

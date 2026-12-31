@@ -428,8 +428,9 @@
                 <div class="min-w-0 flex-1">
                   {#if activity.incidentId}<a
                       class="text-sm font-medium hover:underline"
-                      href={resolve(`/a/${page.params.app_id}/incidents/${activity.incidentId}`)}
-                      >{activity.title}</a
+                      href={resolve(
+                        `/a/${page.params.app_id}/incidents/${activity.incidentId}`,
+                      )}>{activity.title}</a
                     >
                   {:else}<p class="text-sm">{activity.title}</p>{/if}
                   {#if activity.detail}<p

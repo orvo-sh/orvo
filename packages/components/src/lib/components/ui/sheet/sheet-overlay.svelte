@@ -12,6 +12,9 @@
 <SheetPrimitive.Overlay
   bind:ref
   data-slot="sheet-overlay"
-  class={cn('fixed inset-0 z-50 bg-background/55 dark:bg-black/35 supports-backdrop-filter:backdrop-blur-[1px]', className)}
+  class={cn(
+    'bg-background/55 fixed inset-0 z-50 supports-backdrop-filter:backdrop-blur-[1px] dark:bg-black/35',
+    className
+  )}
   {...restProps}
 />

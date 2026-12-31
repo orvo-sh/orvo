@@ -8,32 +8,59 @@ const maxResponseHeaderBytes = 16 * 1024;
 
 const nonPublicIpv4 = new BlockList();
 for (const [address, prefix] of [
-  ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10],
-  ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12],
-  ["192.0.0.0", 24], ["192.0.2.0", 24], ["192.31.196.0", 24],
-  ["192.52.193.0", 24], ["192.88.99.0", 24], ["192.168.0.0", 16],
-  ["192.175.48.0", 24], ["198.18.0.0", 15], ["198.51.100.0", 24],
-  ["203.0.113.0", 24], ["224.0.0.0", 3],
-] as const) nonPublicIpv4.addSubnet(address, prefix);
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.0.2.0", 24],
+  ["192.31.196.0", 24],
+  ["192.52.193.0", 24],
+  ["192.88.99.0", 24],
+  ["192.168.0.0", 16],
+  ["192.175.48.0", 24],
+  ["198.18.0.0", 15],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+  ["224.0.0.0", 3],
+] as const)
+  nonPublicIpv4.addSubnet(address, prefix);
 
 const globalIpv6 = new BlockList();
 globalIpv6.addSubnet("2000::", 3, "ipv6");
 const nonPublicIpv6 = new BlockList();
 for (const [address, prefix] of [
-  ["2001::", 23], ["2001:db8::", 32], ["2002::", 16],
-  ["2620:4f:8000::", 48], ["3fff::", 20],
-] as const) nonPublicIpv6.addSubnet(address, prefix, "ipv6");
+  ["2001::", 23],
+  ["2001:db8::", 32],
+  ["2002::", 16],
+  ["2620:4f:8000::", 48],
+  ["3fff::", 20],
+] as const)
+  nonPublicIpv6.addSubnet(address, prefix, "ipv6");
 
 const isPublicWebhookAddress = (address: string) => {
   const family = isIP(address);
   if (family === 4) return !nonPublicIpv4.check(address);
-  return family === 6 && globalIpv6.check(address, "ipv6") &&
-    !nonPublicIpv6.check(address, "ipv6");
+  return (
+    family === 6 &&
+    globalIpv6.check(address, "ipv6") &&
+    !nonPublicIpv6.check(address, "ipv6")
+  );
 };
 
 const transportHeaders = new Set([
-  "connection", "content-length", "expect", "forwarded", "host", "keep-alive",
-  "te", "trailer", "transfer-encoding", "upgrade",
+  "connection",
+  "content-length",
+  "expect",
+  "forwarded",
+  "host",
+  "keep-alive",
+  "te",
+  "trailer",
+  "transfer-encoding",
+  "upgrade",
 ]);
 
 class WebhookDeliveryError extends Error {}
@@ -50,8 +77,12 @@ const sendWebhook = async (
     throw new WebhookDeliveryError("Webhook destination URL is invalid.");
   }
 
-  if ((url.protocol !== "https:" && url.protocol !== "http:") ||
-    url.username || url.password || !url.hostname) {
+  if (
+    (url.protocol !== "https:" && url.protocol !== "http:") ||
+    url.username ||
+    url.password ||
+    !url.hostname
+  ) {
     throw new WebhookDeliveryError("Webhook destination URL is invalid.");
   }
 
@@ -60,12 +91,19 @@ const sendWebhook = async (
   const headers = new Headers();
   for (const { key, value } of customHeaders) {
     const name = key.trim().toLowerCase();
-    if (transportHeaders.has(name) || name.startsWith("proxy-") || name.startsWith("x-forwarded-")) {
-      throw new WebhookDeliveryError("Webhook headers cannot override HTTP transport headers.");
+    if (
+      transportHeaders.has(name) ||
+      name.startsWith("proxy-") ||
+      name.startsWith("x-forwarded-")
+    ) {
+      throw new WebhookDeliveryError(
+        "Webhook headers cannot override HTTP transport headers.",
+      );
     }
     headers.set(name, value);
   }
-  if (!headers.has("content-type")) headers.set("content-type", "application/json");
+  if (!headers.has("content-type"))
+    headers.set("content-type", "application/json");
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), deliveryTimeoutMs);
@@ -81,11 +119,19 @@ const sendWebhook = async (
     const addresses = isIP(hostname)
       ? [{ address: hostname }]
       : await lookup(hostname, { all: true }).catch(() => {
-          throw new WebhookDeliveryError("Webhook destination could not be resolved.");
+          throw new WebhookDeliveryError(
+            "Webhook destination could not be resolved.",
+          );
         });
-    const selected = addresses.find(({ address }) => isIP(address) === 4) ?? addresses[0];
-    if (!selected || addresses.some(({ address }) => !isPublicWebhookAddress(address))) {
-      throw new WebhookDeliveryError("Webhook destination must resolve only to public IP addresses.");
+    const selected =
+      addresses.find(({ address }) => isIP(address) === 4) ?? addresses[0];
+    if (
+      !selected ||
+      addresses.some(({ address }) => !isPublicWebhookAddress(address))
+    ) {
+      throw new WebhookDeliveryError(
+        "Webhook destination must resolve only to public IP addresses.",
+      );
     }
 
     controller.signal.throwIfAborted();

@@ -19,10 +19,7 @@ export const load = (async ({ locals, params, parent }) => {
   ]);
 
   if (!ruleResult.success) {
-    error(
-      ruleResult.code === "not_found" ? 404 : 500,
-      ruleResult.error,
-    );
+    error(ruleResult.code === "not_found" ? 404 : 500, ruleResult.error);
   }
 
   if (!destinationsResult.success) {

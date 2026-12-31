@@ -1,6 +1,4 @@
-import {
-  deploymentComparisonWindowSchema,
-} from "$lib/server/services/deployments";
+import { deploymentComparisonWindowSchema } from "$lib/server/services/deployments";
 import { error } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
 
@@ -22,10 +20,7 @@ export const load = (async ({ locals, params, url }) => {
   ]);
 
   if (!deploymentRes.success) {
-    error(
-      deploymentRes.code === "not_found" ? 404 : 500,
-      deploymentRes.error,
-    );
+    error(deploymentRes.code === "not_found" ? 404 : 500, deploymentRes.error);
   }
 
   return {

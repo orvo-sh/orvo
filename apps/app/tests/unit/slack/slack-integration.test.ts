@@ -100,8 +100,12 @@ describe("Slack integration helpers", () => {
 
     const serialized = JSON.stringify(message);
     expect(serialized).toContain("Recent deployment:");
-    expect(serialized).toContain("checkout-api v2.14.3 (production) by Alex Rivera");
-    expect(serialized).toContain("https://app.orvo.sh/a/app_1/deployments/dep_1");
+    expect(serialized).toContain(
+      "checkout-api v2.14.3 (production) by Alex Rivera",
+    );
+    expect(serialized).toContain(
+      "https://app.orvo.sh/a/app_1/deployments/dep_1",
+    );
   });
 
   test("reports Slack bot message failures to the delivery retry pipeline", async () => {

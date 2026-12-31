@@ -1,5 +1,5 @@
-import type { DashboardPanel } from "@app/lib/dashboards/schema";
-import { findPanelData } from "../fixtures/dashboards";
+import type { DashboardPanel } from '@app/lib/dashboards/schema';
+import { findPanelData } from '../fixtures/dashboards';
 
 const getDashboardPanelDataQuery = (input: {
   panel: DashboardPanel;
@@ -10,18 +10,18 @@ const getDashboardPanelDataQuery = (input: {
 }) => findPanelData(input.panel);
 
 const getDashboardPanelDataBatchQuery = ({
-  panels,
+  panels
 }: {
   panels: Parameters<typeof getDashboardPanelDataQuery>[0][];
 }) => ({ run: async () => panels.map(getDashboardPanelDataQuery) });
 
 const searchAppQuery = () => ({
-  run: async () => ({ success: true as const, data: { groups: [] } }),
+  run: async () => ({ success: true as const, data: { groups: [] } })
 });
 
 const resolveScoutNavigation = async () => ({
   success: false as const,
-  error: "Scout navigation is unavailable in this preview.",
+  error: 'Scout navigation is unavailable in this preview.'
 });
 
 const completeScoutNavigation = async () => ({ success: true as const });
@@ -29,15 +29,15 @@ const completeScoutNavigation = async () => ({ success: true as const });
 const getDeploymentMarkersQuery = () => ({
   run: async () => ({
     success: true as const,
-    data: { markers: [] as never[] },
-  }),
+    data: { markers: [] as never[] }
+  })
 });
 
 const getDeploymentComparisonQuery = () => ({
   run: async () => ({
     success: false as const,
-    error: "Comparison preview unavailable.",
-  }),
+    error: 'Comparison preview unavailable.'
+  })
 });
 
 const noopCommand = async () => ({ success: true as const });
@@ -54,7 +54,7 @@ const dismissIncidentCommand = noopCommand;
 const trackAgentSetup = async () => {};
 const createBillingPortalCommand = noopCommand;
 const getServiceGraphQuery = () => ({
-  run: async () => ({ success: true as const, data: null }),
+  run: async () => ({ success: true as const, data: null })
 });
 
 export {
@@ -77,5 +77,5 @@ export {
   setAlertRuleEnabledCommand,
   toggleHeartbeatMonitorPausedCommand,
   trackAgentSetup,
-  updateHeartbeatMonitorCommand,
+  updateHeartbeatMonitorCommand
 };

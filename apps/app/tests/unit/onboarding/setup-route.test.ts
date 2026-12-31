@@ -15,12 +15,10 @@ const createEvent = () => ({
         api: { setActiveOrganization: vi.fn().mockResolvedValue({}) },
       },
       billingService: {
-        getBillingState: vi
-          .fn()
-          .mockResolvedValue({
-            success: true,
-            data: { billingPlan: null, trialStart: null },
-          }),
+        getBillingState: vi.fn().mockResolvedValue({
+          success: true,
+          data: { billingPlan: null, trialStart: null },
+        }),
         startFreeTrial: vi.fn().mockResolvedValue({ success: true }),
         getOrganizationAccessState: vi
           .fn()

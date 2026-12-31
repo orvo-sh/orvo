@@ -27,12 +27,12 @@ rule live in [`@repo/uptime-core`](../../packages/uptime-core), shared with the 
 
 ## Configuration
 
-| Name             | Kind   | Purpose                                                       |
-| ---------------- | ------ | ------------------------------------------------------------- |
-| `INGEST_URL`     | var    | Ingest base URL, e.g. `https://ingest.orvo.sh`                |
-| `PROBER_REGIONS` | var    | Comma-separated Durable Object location hints                 |
-| `PROBER_VERSION` | var    | Build identifier recorded with every result (set at deploy)   |
-| `PROBER_TOKEN`   | secret | Must equal ingest's `UPTIME_PROBER_TOKEN`                |
+| Name             | Kind   | Purpose                                                     |
+| ---------------- | ------ | ----------------------------------------------------------- |
+| `INGEST_URL`     | var    | Ingest base URL, e.g. `https://ingest.orvo.sh`              |
+| `PROBER_REGIONS` | var    | Comma-separated Durable Object location hints               |
+| `PROBER_VERSION` | var    | Build identifier recorded with every result (set at deploy) |
+| `PROBER_TOKEN`   | secret | Must equal ingest's `UPTIME_PROBER_TOKEN`                   |
 
 ## Local development
 
