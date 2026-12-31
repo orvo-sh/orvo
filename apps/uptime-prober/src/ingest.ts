@@ -1,4 +1,11 @@
-import { uptimeTargetsResponseSchema, type UptimeResultsBatch, type UptimeTarget } from "@repo/uptime-core";
+import {
+  errorAttributes,
+  silentWorkerLogger,
+  uptimeTargetsResponseSchema,
+  type UptimeResultsBatch,
+  type UptimeTarget,
+  type WorkerLogger,
+} from "@repo/uptime-core";
 
 type TargetsAnswer =
   | { kind: "unchanged" }
@@ -7,8 +14,14 @@ type TargetsAnswer =
 
 type PostAnswer = "accepted" | "rejected" | "retry";
 
-const ingestClient = (config: { ingestUrl: string; token: string; fetch?: typeof fetch }) => {
+const ingestClient = (config: {
+  ingestUrl: string;
+  token: string;
+  fetch?: typeof fetch;
+  log?: WorkerLogger;
+}) => {
   const send = config.fetch ?? fetch;
+  const log = config.log ?? silentWorkerLogger;
   const url = (path: string) => new URL(path, config.ingestUrl).toString();
   const auth = { authorization: `Bearer ${config.token}` };
 
@@ -20,11 +33,21 @@ const ingestClient = (config: { ingestUrl: string; token: string; fetch?: typeof
         signal: AbortSignal.timeout(10_000),
       });
       if (response.status === 304) return { kind: "unchanged" };
-      if (!response.ok) return { kind: "failed", status: response.status };
+      if (!response.ok) {
+        log.warn("uptime-prober: target refresh failed", { "http.status_code": response.status });
+        return { kind: "failed", status: response.status };
+      }
       const parsed = uptimeTargetsResponseSchema.safeParse(await response.json());
-      if (!parsed.success) return { kind: "failed", status: response.status };
+      if (!parsed.success) {
+        log.error("uptime-prober: ingest sent targets this prober can't read", {
+          "http.status_code": response.status,
+          issue: parsed.error.issues[0]?.message,
+        });
+        return { kind: "failed", status: response.status };
+      }
       return { kind: "changed", etag: response.headers.get("etag"), targets: parsed.data.targets };
-    } catch {
+    } catch (error) {
+      log.warn("uptime-prober: ingest unreachable for targets", errorAttributes(error));
       return { kind: "failed", status: null };
     }
   };
@@ -42,9 +65,18 @@ const ingestClient = (config: { ingestUrl: string; token: string; fetch?: typeof
         signal: AbortSignal.timeout(15_000),
       });
       if (response.ok) return "accepted";
-      if (response.status === 400 || response.status === 413 || response.status === 422) return "rejected";
+      if (response.status === 400 || response.status === 413 || response.status === 422) {
+        // The batch is dropped: this is data loss, so it is an error, not a warning.
+        log.error("uptime-prober: ingest rejected a results batch", {
+          "http.status_code": response.status,
+          bytes: body.length,
+        });
+        return "rejected";
+      }
+      log.warn("uptime-prober: results not accepted, will retry", { "http.status_code": response.status });
       return "retry";
-    } catch {
+    } catch (error) {
+      log.warn("uptime-prober: ingest unreachable for results", errorAttributes(error));
       return "retry";
     }
   };

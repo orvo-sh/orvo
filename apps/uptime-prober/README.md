@@ -54,3 +54,17 @@ pnpm --filter uptime-prober exec wrangler deploy --var INGEST_URL:https://ingest
 Durable Objects work on the Workers Free plan, but a free invocation may make
 only 50 subrequests, which caps each region at roughly 40 checks per tick. Use
 the Workers Paid plan beyond that.
+
+## Observability
+
+Every log line is a structured object with `service.name`, `service.version` (the deployed
+commit) and `cloud.region`. The tick summary is one `uptime-prober: tick` line per region every
+15 seconds: `warn` when ingest is unreachable, `error` when results were dropped.
+
+`wrangler.jsonc` keeps logs and traces in Cloudflare and exports them over OTLP to the
+destinations `orvo-logs` and `orvo-traces`. Create those under Workers & Pages → Observability →
+Destinations before deploying, or remove the `destinations` lines. Hosted Orvo points them at its
+own ingest (`/v1/logs` and `/v1/traces`).
+
+The app watches the probers too: when a region sends no results for 5 minutes while others do,
+it logs `uptime: prober region silent` as an error every minute until the region recovers.

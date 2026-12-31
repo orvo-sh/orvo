@@ -11,6 +11,8 @@ declare global {
         STATUS_HOST_ALIASES?: string;
         /** Where the bare pages domain sends visitors. */
         STATUS_HOME_URL?: string;
+        /** The deployed Orvo commit, set by the deploy; tags every log line. */
+        STATUS_VERSION?: string;
       };
       context?: { waitUntil(promise: Promise<unknown>): void };
       caches?: CacheStorage & { default: Cache };

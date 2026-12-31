@@ -7,6 +7,7 @@ import { z } from "zod";
 import { createLoadDestinations } from "../heartbeat/shared";
 import { createHasHeartbeatBillingAccess } from "../heartbeat/methods/has-billing-access";
 import type { IncidentService } from "../incident";
+import { createCheckProberHealth } from "./methods/check-prober-health";
 import { createCreateUptimeMonitor } from "./methods/create-uptime-monitor";
 import { createDeleteUptimeMonitor } from "./methods/delete-uptime-monitor";
 import { createEvaluateUptimeMonitors } from "./methods/evaluate-uptime-monitors";
@@ -44,6 +45,7 @@ class UptimeService {
   private evaluateUptimeMonitorsMethod: ReturnType<
     typeof createEvaluateUptimeMonitors
   >;
+  private checkProberHealthMethod: ReturnType<typeof createCheckProberHealth>;
 
   constructor(
     db: DB,
@@ -87,6 +89,10 @@ class UptimeService {
       db,
       logger: this.logger,
       incidentService,
+    });
+    this.checkProberHealthMethod = createCheckProberHealth({
+      db,
+      logger: this.logger,
     });
     this.evaluateUptimeMonitorsMethod = createEvaluateUptimeMonitors({
       db,
@@ -144,6 +150,11 @@ class UptimeService {
     context: { appId: string; userId: string },
   ) {
     return this.toggleUptimeMonitorPausedMethod(input, context);
+  }
+
+  /** Reports prober regions that stopped sending results. */
+  async checkProberHealth() {
+    return this.checkProberHealthMethod();
   }
 
   async evaluateUptimeMonitors() {

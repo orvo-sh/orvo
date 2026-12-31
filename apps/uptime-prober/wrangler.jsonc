@@ -6,7 +6,26 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
-  "observability": { "enabled": true },
+  // Workers Logs and traces, kept in Cloudflare and exported over OTLP to the destinations of
+  // the same names (Workers & Pages → Observability → Destinations). Hosted Orvo points them at
+  // its own ingest. Without those destinations, remove the two "destinations" lines.
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "head_sampling_rate": 1,
+      "persist": true,
+      "destinations": ["orvo-logs"]
+    },
+    "traces": {
+      "enabled": true,
+      // A tick every 15 s per region is ~17k traces a day; a quarter is plenty to see latency.
+      "head_sampling_rate": 0.25,
+      "persist": true,
+      "destinations": ["orvo-traces"]
+    }
+  },
   // Re-arms any prober whose alarm went missing. Where this runs does not matter.
   "triggers": { "crons": ["*/5 * * * *"] },
   "durable_objects": {

@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { uptimeRegions, type UptimeRegion } from "@repo/uptime-core";
+import { createWorkerLogger, uptimeRegions, type UptimeRegion } from "@repo/uptime-core";
 
 import { ingestClient } from "./ingest";
 import { TICK_MS } from "./schedule";
@@ -79,7 +79,7 @@ class Prober extends DurableObject<Env> {
 
     const region = await this.ctx.storage.get<string>("region");
     if (!region || !isRegion(region)) {
-      console.error(JSON.stringify({ message: "uptime-prober: alarm without a region", id: this.ctx.id.toString() }));
+      this.log().error("uptime-prober: alarm without a region", { "durable_object.id": this.ctx.id.toString() });
       return;
     }
 
@@ -87,12 +87,30 @@ class Prober extends DurableObject<Env> {
       region,
       proberVersion: this.env.PROBER_VERSION,
       store: this.store,
-      ingest: ingestClient({ ingestUrl: this.env.INGEST_URL, token: this.env.PROBER_TOKEN }),
+      ingest: ingestClient({
+        ingestUrl: this.env.INGEST_URL,
+        token: this.env.PROBER_TOKEN,
+        log: this.log(region),
+      }),
       scheduledAt,
     });
 
-    const level = summary.ingest === "unreachable" || summary.targetsSource === "none" ? "warn" : "info";
-    console[level](JSON.stringify({ message: "uptime-prober: tick", ...summary }));
+    // Dropped results are lost for good; an unreachable ingest only delays them.
+    const level =
+      summary.dropped > 0
+        ? "error"
+        : summary.ingest === "unreachable" || summary.targetsSource === "none"
+          ? "warn"
+          : "info";
+    this.log(region)[level]("uptime-prober: tick", summary);
+  }
+
+  private log(region?: string) {
+    return createWorkerLogger({
+      service: "uptime-prober",
+      version: this.env.PROBER_VERSION,
+      "cloud.region": region ?? null,
+    });
   }
 }
 
