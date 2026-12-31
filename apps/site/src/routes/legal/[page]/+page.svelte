@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageEnd from '$lib/crayon/page-end.svelte';
   import { resolve } from '$app/paths';
   import SocialImage from '$lib/social-image.svelte';
   import { page } from '$app/state';
@@ -59,3 +60,5 @@
     </article>
   </main>
 </div>
+
+<PageEnd />

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageEnd from '$lib/crayon/page-end.svelte';
   import SocialImage from '$lib/social-image.svelte';
   import { page } from '$app/state';
   import { Button } from '@repo/components/ui/button';
@@ -93,6 +94,8 @@
     </div>
   </main>
 </div>
+
+<PageEnd />
 
 <style>
   :global(.docs-content .callout) {
