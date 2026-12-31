@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Scribble from '$lib/crayon/scribble.svelte';
   import { cn } from '@repo/components';
   import { GolangIcon } from '@repo/components/icons/golang';
   import { NodejsIcon } from '@repo/components/icons/nodejs';
@@ -104,16 +105,24 @@
   ];
 
   const selectedSpanId = 'intent';
-  const LEFT_W = 326;
+  /** Room for the longest span name on desktop; tighter on phones so the waterfall stays in view. */
+  const SPAN_COLUMN = 'w-[236px] md:w-[392px]';
   const WATERFALL_LANE_INSET = 10;
 </script>
 
 <Card.Root
-  class="border-foreground/20 relative justify-between gap-0 overflow-hidden p-0 shadow-none md:col-span-9 border ring-0"
+  class="border-foreground/20 relative justify-between gap-0 overflow-hidden p-0 shadow-none md:col-span-12 border ring-0"
 >
+  <Scribble
+    size={[760, 520]}
+    color="color-mix(in oklab, var(--color-crayon-1) 72%, white)"
+    w={46}
+    seed={2}
+    class="absolute -top-[34%] -right-[12%] hidden w-[46%] md:block"
+  />
   <div class="relative p-5 pb-0">
     <h2 class="text-secondary-foreground flex items-center gap-1.5 text-lg font-medium">Traces</h2>
-    <p class="text-muted-foreground mt-1.5 max-w-[84%] text-base leading-relaxed">
+    <p class="text-muted-foreground mt-1.5 max-w-[84%] text-base md:max-w-[56%] leading-relaxed">
       Follow requests across services to see how they run, where time is spent, and which calls
       fail.
       <a
@@ -134,17 +143,15 @@
           class="flex h-full min-h-0 min-w-[34rem] flex-1 flex-col font-mono text-xs select-none"
         >
           <div
-            class="text-muted-foreground flex shrink-0 items-center gap-0 border-b px-2 py-2 tracking-wide uppercase"
+            class="border-foreground/10 text-secondary-foreground flex shrink-0 items-center gap-0 border-b px-2 py-2 font-sans tracking-wide uppercase"
             role="row"
           >
-            <Label class="shrink-0 px-1 text-xs font-normal" style={`width:${LEFT_W}px`}>
-              Span
-            </Label>
+            <Label class={cn('shrink-0 px-1 text-[0.8rem] font-normal', SPAN_COLUMN)}>Span</Label>
             <div class="min-w-0 flex-1 pr-2">
               <div class="relative h-full min-w-0" style={`margin-left:${WATERFALL_LANE_INSET}px`}>
                 {#each ruler as { x, label } (x)}
                   <Label
-                    class="absolute top-1/2 text-[11px] font-normal"
+                    class="absolute top-1/2 text-[0.8rem] font-normal normal-case tabular-nums"
                     style="left:{x}%; transform: translateX({x === 0
                       ? '0'
                       : x === 100
@@ -165,13 +172,15 @@
               <div
                 data-selected={isSelected}
                 class={cn(
-                  'group flex w-full items-center gap-0 py-0.5 pr-2 pl-2 text-left transition-colors hover:bg-slate-100',
-                  isSelected && 'bg-slate-100 hover:bg-slate-200/70'
+                  'group flex w-full items-center gap-0 py-0.5 pr-2 pl-2 text-left transition-colors',
+                  isError
+                    ? 'bg-destructive/8 text-destructive hover:bg-destructive/18'
+                    : 'text-secondary-foreground hover:bg-muted'
                 )}
               >
                 <div
-                  class="flex h-8 min-w-0 shrink-0 items-center border-r pr-2"
-                  style="width:{LEFT_W}px; padding-left:{8 + span.depth * 12}px"
+                  class={cn('flex h-8 min-w-0 shrink-0 items-center border-r pr-2', SPAN_COLUMN)}
+                  style="padding-left:{8 + span.depth * 12}px"
                 >
                   {#if span.hasChildren}
                     <span
@@ -199,10 +208,7 @@
                     {/if}
                   </span>
 
-                  <span
-                    class="text-secondary-foreground block min-w-0 truncate text-xs leading-none"
-                    title={span.name}
-                  >
+                  <span class="block min-w-0 truncate text-xs leading-none" title={span.name}>
                     {span.name}
                   </span>
                 </div>

@@ -5,9 +5,8 @@
   import ScoutCapabilities from './scout-capabilities.svelte';
 </script>
 
-<section id="scout" class="bg-crayon-grey relative my-16 overflow-x-clip pb-14 md:my-24 md:pb-20">
-  <Fringe side="top" seed={3} />
-  <Fringe side="bottom" seed={8} />
+<section id="scout" class="bg-crayon-wash relative my-16 overflow-x-clip pb-14 md:my-24 md:pb-20">
+  <Fringe side="bottom" seed={8} color="var(--color-crayon-wash)" />
   <div class="relative z-10 pt-14 pb-6 md:pt-20 md:pb-8">
     <div class="relative z-10 mx-auto w-full max-w-6xl px-3 md:px-6">
       <div class="mx-auto max-w-200 text-center">
@@ -17,20 +16,25 @@
           </h2>
           <p class="text-secondary-foreground text-lg leading-relaxed">
             Scout AI investigates your telemetry to help you understand what's happening and why.
-            Ask a question, explore the evidence, and follow the investigation wherever it leads
+            Ask a question, explore the evidence, and follow the investigation wherever it leads.
           </p>
         </div>
       </div>
 
       <div class="relative mx-auto mt-10 pb-8 md:mt-14 md:pb-10">
-        <img
-          src={ScoutChatScreenshot}
-          alt="Scout AI investigates a checkout error spike, compares latency and database connections, and recommends rolling back the payments deployment"
-          width="2160"
-          height="1230"
-          loading="lazy"
-          class="border-foreground/20 bg-card relative h-auto w-full rounded-xl border shadow-[0_24px_60px_-26px_rgba(16,23,34,0.35)]"
-        />
+        <!-- On phones the full window is too small to read, so frame the conversation instead. -->
+        <div
+          class="border-foreground/20 bg-card relative overflow-hidden rounded-xl border shadow-[0_24px_60px_-26px_rgba(16,23,34,0.35)]"
+        >
+          <img
+            src={ScoutChatScreenshot}
+            alt="Scout AI investigates a checkout error spike, compares latency and database connections, and recommends rolling back the payments deployment"
+            width="2160"
+            height="1230"
+            loading="lazy"
+            class="relative h-auto w-full max-w-none max-sm:left-[-55%] max-sm:w-[180%]"
+          />
+        </div>
       </div>
 
       <ScoutCapabilities />

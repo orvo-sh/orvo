@@ -26,11 +26,7 @@
   const releases = [
     {
       version: 'v2.14.3',
-      sha: '9f82c1a',
       service: 'payments-api',
-      environment: 'production',
-      author: 'Alex Rivera',
-      time: '12m ago',
       status: 'success',
       avatarColor: '#2563eb',
       identicon: [
@@ -43,11 +39,7 @@
     },
     {
       version: 'v2.14.2',
-      sha: '4a10bc9',
       service: 'checkout-api',
-      environment: 'production',
-      author: 'Maria Gomez',
-      time: '3h ago',
       status: 'success',
       avatarColor: '#059669',
       identicon: [
@@ -60,11 +52,7 @@
     },
     {
       version: 'v1.9.0',
-      sha: '77de01a',
       service: 'web-frontend',
-      environment: 'staging',
-      author: 'Sam Chen',
-      time: '5h ago',
       status: 'failed',
       avatarColor: '#d97706',
       identicon: [
@@ -190,13 +178,8 @@
             <div class="flex items-center gap-1.5">
               <span class="bg-primary size-2 shrink-0 rounded-xs"></span>
               <span class="text-foreground font-medium">v2.14.3</span>
-              <span
-                class="text-muted-foreground ml-auto hidden font-mono text-xs @min-[16rem]:inline"
-              >
-                9f82c1a
-              </span>
             </div>
-            <p class="text-muted-foreground leading-snug">payments-api · production</p>
+            <p class="text-muted-foreground leading-snug">payments-api</p>
           </div>
         </div>
       {/if}
@@ -204,7 +187,7 @@
 
     <div class="border-border bg-card @container divide-y rounded-xl border select-none">
       {#each releases as release (release.version)}
-        <div class="flex items-center gap-2.5 px-3.5 py-2.5 text-sm">
+        <div class="flex items-center gap-2.5 px-4 py-3 text-base">
           <svg
             viewBox="0 0 7 7"
             class="border-border size-7 shrink-0 rounded-full border"
@@ -216,24 +199,15 @@
             {/each}
           </svg>
 
-          <div class="min-w-0 flex-1 space-y-0.5">
-            <div class="flex flex-wrap items-center gap-x-1.5">
-              <span class="text-foreground font-medium">{release.version}</span>
-              <span class="text-muted-foreground hidden font-mono text-xs @min-[20rem]:inline">
-                {release.sha}
-              </span>
-              <span class="text-secondary-foreground truncate">{release.service}</span>
-            </div>
-            <p class="text-muted-foreground truncate">
-              {release.author} · {release.environment}
-            </p>
-          </div>
+          <p class="min-w-0 flex-1 truncate">
+            <span class="text-foreground font-medium">{release.version}</span>
+            <span class="text-muted-foreground ml-1">{release.service}</span>
+          </p>
 
           <div class="flex shrink-0 items-center gap-1.5">
             <span
-              class={`size-1.5 rounded-full ${release.status === 'success' ? 'bg-emerald-500' : 'bg-destructive'}`}
+              class={`size-2 rounded-full ${release.status === 'success' ? 'bg-emerald-500' : 'bg-destructive'}`}
             ></span>
-            <span class="text-muted-foreground text-xs tabular-nums">{release.time}</span>
           </div>
         </div>
       {/each}

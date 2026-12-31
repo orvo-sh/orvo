@@ -1,118 +1,105 @@
 <script lang="ts">
+  import MacCursor from '$lib/assets/mac-cursor.svg';
   import { Card } from '@repo/components/ui/card';
   import { IconArrowRight } from '@tabler/icons-svelte';
 
-  const metrics = [
-    {
-      title: 'CPU utilisation',
-      value: '61%',
-      range: [35, 90],
-      history: [54, 59, 52, 62, 55, 66, 57, 77, 60, 53, 58, 65, 56, 62, 69, 61, 83, 64, 57, 62, 70, 59, 54, 62, 57, 68, 56, 64, 58, 66, 61]
-    },
-    {
-      title: 'Memory usage',
-      value: '62%',
-      range: [44, 86],
-      history: [58, 61, 57, 60, 62, 59, 76, 62, 56, 61, 58, 63, 59, 61, 66, 58, 61, 60, 80, 63, 61, 58, 62, 60, 63, 67, 60, 57, 61, 59, 62]
-    },
-    {
-      title: 'System load',
-      value: '1.42',
-      range: [0.5, 2.6],
-      history: [0.95, 1.08, 0.91, 1.04, 1.12, 1.38, 1.24, 1.3, 1.64, 1.39, 1.12, 1.05, 1.24, 1.1, 1.3, 1.51, 1.78, 1.68, 2.05, 1.82, 1.56, 1.41, 1.27, 1.11, 1.22, 1.29, 1.13, 1.48, 1.32, 1.49, 1.42]
-    }
-  ];
+  const uid = $props.id();
 
-  const diskHistory = [42, 42, 42, 42, 44, 44, 44, 44, 44, 46, 46, 46, 49, 49, 49, 49, 49, 50, 50, 50, 53, 53, 53, 54, 54, 54];
+  // CPU in percent over the same window. The busy one is the host behind the alert and incident.
+  const POINTS = 72;
+  /** Uneven, repeatable jitter, so the lines read as samples rather than a pattern. */
+  const jitter = (i: number, seed: number) => {
+    const at = (n: number) => {
+      const x = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453;
+      return x - Math.floor(x) - 0.5;
+    };
+    return at(i) * 0.55 + at(Math.floor(i / 3) + 97) * 0.9 + at(Math.floor(i / 9) + 211) * 1.1;
+  };
+  const samples = (level: (t: number) => number, spread: number, seed: number) =>
+    Array.from({ length: POINTS }, (_, i) => level(i / (POINTS - 1)) + jitter(i, seed) * spread);
+  const climb = (t: number) => 39 + 50 / (1 + Math.exp(-(t - 0.43) * 24));
 
-  function chartPoints(history: number[], [min, max]: number[], height: number, stepped = false) {
-    const heights = history.map((value) => (1 - (value - min) / (max - min)) * height);
-    return heights
-      .flatMap((y, index) => {
-        const x = (index * 120) / (heights.length - 1);
-        return stepped && index > 0 && heights[index - 1] !== y
-          ? [`${x},${heights[index - 1]}`, `${x},${y}`]
-          : [`${x},${y}`];
-      })
+  const HOVERED = 42;
+  const busy = samples(climb, 4, 3);
+  // Round the samples off into a peak under the cursor.
+  [87.4, 89.2, 90.4, 91, 90.6, 89.8, 89.4].forEach((value, i) => (busy[HOVERED - 3 + i] = value));
+  const quiet = [samples(() => 27, 4, 8), samples(() => 14, 3, 5)];
+
+  const line = (values: number[]) =>
+    values
+      .map(
+        (value, i) => `${((i * 300) / (values.length - 1)).toFixed(1)},${(100 - value).toFixed(1)}`
+      )
       .join(' ');
-  }
+  const dot = { x: (HOVERED * 100) / (POINTS - 1), y: 100 - busy[HOVERED] };
 </script>
 
-{#snippet sparkline(history: number[], range: number[])}
-  {@const points = chartPoints(history, range, 56)}
-  <svg
-    viewBox="0 0 120 56"
-    preserveAspectRatio="none"
-    class="text-primary/45 pointer-events-none absolute inset-x-0 bottom-0 h-3/4 w-full"
-    aria-hidden="true"
-  >
-    <polygon points={`0,56 ${points} 120,56`} fill="currentColor" opacity="0.24" />
-    <polyline
-      {points}
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.25"
-      stroke-linejoin="round"
-      vector-effect="non-scaling-stroke"
-    />
-  </svg>
-{/snippet}
-
 <Card
-  class="border-foreground/20 relative flex-1 gap-0 overflow-hidden p-0 shadow-none border ring-0"
+  class="border-foreground/20 relative flex-1 gap-0 overflow-hidden border p-0 shadow-none ring-0"
   data-testid="host-monitoring-feature"
 >
-  <div class="flex flex-1 flex-col gap-2.5 p-5">
-    <dl class="grid grid-cols-3 gap-2">
-      {#each metrics as { title, value, history, range } (title)}
-        <div class="border-foreground/10 bg-card from-card to-background relative flex min-h-36 flex-col overflow-hidden rounded-lg border bg-linear-to-b p-2.5 shadow-xs sm:min-h-40 sm:p-3">
-          <dt class="text-secondary-foreground relative z-10 text-xs leading-4 font-medium">
-            {title}
-          </dt>
-          <dd class="text-primary relative z-10 grid flex-1 place-items-center text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
-            {value}
-          </dd>
-          {@render sparkline(history, range)}
-        </div>
-      {/each}
-    </dl>
-
-    <figure class="flex min-h-32 flex-1 flex-col gap-2 px-1 pt-2">
-      <figcaption class="text-secondary-foreground flex items-baseline justify-between text-xs font-medium">
-        Disk usage
-        <span class="text-muted-foreground font-mono font-normal">54%</span>
-      </figcaption>
-      <div class="flex min-h-16 flex-1 gap-2">
-        <div aria-hidden="true" class="text-muted-foreground flex flex-col justify-between font-mono text-xs leading-4">
-          <span>60%</span>
-          <span>50%</span>
-          <span>40%</span>
-        </div>
-        <div class="relative my-2 flex-1">
-          <div aria-hidden="true" class="pointer-events-none absolute inset-0 flex flex-col justify-between">
-            <span class="border-border/80 border-t"></span>
-            <span class="border-border/80 border-t"></span>
-            <span class="border-border/80 border-t"></span>
-          </div>
-          <svg
-            viewBox="0 0 120 40"
-            preserveAspectRatio="none"
-            class="text-primary/55 relative block h-full w-full"
-            role="img"
-            aria-label="Disk usage rose in steps from 42 to 54 percent over the last hour"
-          >
-            <polyline
-              points={chartPoints(diskHistory, [40, 60], 40, true)}
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.35"
-              stroke-linejoin="round"
-              vector-effect="non-scaling-stroke"
-            />
-          </svg>
+  <div
+    class="flex min-h-72 flex-1 gap-3 p-5 pb-6 select-none"
+    role="img"
+    aria-label="CPU across three hosts: two stay steady while prod-worker-01 climbs to 91 percent"
+  >
+    <div
+      class="text-muted-foreground flex w-10 flex-col justify-between text-sm leading-4 font-medium tabular-nums"
+    >
+      <span>100%</span>
+      <span>50%</span>
+      <span>0%</span>
+    </div>
+    <div class="relative my-2 flex-1">
+      <div class="absolute inset-0 flex flex-col justify-between">
+        <span class="border-border/70 border-t"></span>
+        <span class="border-border/70 border-t"></span>
+        <span class="border-border/70 border-t"></span>
+      </div>
+      <svg
+        viewBox="0 0 300 100"
+        preserveAspectRatio="none"
+        class="absolute inset-0 size-full overflow-visible"
+        fill="none"
+        stroke-width="2"
+        stroke-linejoin="round"
+        stroke-linecap="round"
+      >
+        <linearGradient id="{uid}-cpu" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--color-primary)" stop-opacity="0.3" />
+          <stop offset="78%" stop-color="var(--color-primary)" stop-opacity="0" />
+        </linearGradient>
+        <polygon points="0,100 {line(busy)} 300,100" fill="url(#{uid}-cpu)" />
+        {#each quiet as values, i (i)}
+          <polyline
+            points={line(values)}
+            class="stroke-foreground/20"
+            vector-effect="non-scaling-stroke"
+          />
+        {/each}
+        <polyline points={line(busy)} class="stroke-primary" vector-effect="non-scaling-stroke" />
+      </svg>
+      <div class="absolute" style="left:{dot.x}%; top:{dot.y}%">
+        <span class="border-primary bg-card absolute size-3 -translate-1/2 rounded-full border-2"
+        ></span>
+        <img
+          src={MacCursor}
+          alt=""
+          width="32"
+          height="32"
+          class="absolute z-10 size-8 max-w-none"
+          style="transform: translate(-10px, -7px);"
+        />
+        <div
+          class="border-foreground/25 bg-background absolute top-7 -left-10 rounded-lg sm:top-5 sm:left-3.5 border px-3 py-2 text-sm whitespace-nowrap shadow-xl"
+        >
+          <p class="font-medium">prod-worker-01</p>
+          <p class="text-muted-foreground mt-0.5">
+            CPU <span class="text-foreground font-medium tabular-nums">{busy[HOVERED]}%</span>
+          </p>
         </div>
       </div>
-    </figure>
+    </div>
   </div>
 
   <div class="relative px-5 pt-0 pb-5">

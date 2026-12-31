@@ -42,9 +42,15 @@
   const peakY = $derived(
     chartContext && peak ? Number(chartContext.yScale(peak.value)) + chartContext.padding.top : 0
   );
+  /** Below and right of the pointer, like the product, unless that would run off the card. */
+  const TOOLTIP_WIDTH = 146;
+  let overlayWidth = $state(0);
+  const tooltipFits = $derived(peakX + 14 + TOOLTIP_WIDTH <= overlayWidth + 12);
 </script>
 
-<Card.Root class="border-foreground/20 relative overflow-hidden shadow-xs select-none border ring-0">
+<Card.Root
+  class="border-foreground/20 relative overflow-hidden shadow-xs select-none border ring-0"
+>
   <Card.Header class="flex items-start justify-between">
     <Card.Title>{title}</Card.Title>
 
@@ -163,7 +169,11 @@
         </AreaChart>
       </ChartContainer>
       {#if chartContext && peak}
-        <div class="pointer-events-none absolute inset-x-3 top-0 bottom-3" aria-hidden="true">
+        <div
+          bind:clientWidth={overlayWidth}
+          class="pointer-events-none absolute inset-x-3 top-0 bottom-3"
+          aria-hidden="true"
+        >
           <span
             class="bg-card absolute size-2 -translate-1/2 rounded-full border-2"
             style={`left: ${peakX}px; top: ${peakY}px; border-color: ${color};`}
@@ -173,12 +183,12 @@
             alt=""
             width="32"
             height="32"
-            class="absolute z-10 size-8"
-            style={`left: ${peakX}px; top: ${peakY}px; transform: translate(-9px, -2px);`}
+            class="absolute z-10 size-8 max-w-none"
+            style={`left: ${peakX}px; top: ${peakY}px; transform: translate(-10px, -7px);`}
           />
           <div
             class="border-foreground/25 bg-background absolute grid min-w-36 gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs shadow-xl"
-            style={`left: ${peakX}px; top: ${peakY}px; transform: translate(calc(-100% - 10px), 10px);`}
+            style={`left: ${peakX}px; top: ${peakY}px; transform: translate(${tooltipFits ? '14px' : 'calc(-100% - 10px)'}, 14px);`}
           >
             <p class="font-medium">
               {peak.timestamp.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
