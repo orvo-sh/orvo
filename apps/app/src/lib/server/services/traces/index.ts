@@ -4,7 +4,8 @@ import type { Logger } from "@repo/logger";
 import { z } from "zod";
 
 import { createGetServiceGraph } from "./methods/get-service-graph";
-import { createGetTotalTraces, createGetTracesTrend } from "./methods/get-total-traces";
+import { createGetTotalTraces } from "./methods/get-total-traces";
+import { createGetTracesTrend } from "./methods/get-traces-trend";
 import { createGetTrace } from "./methods/get-trace";
 import { createGetTraceFilterAttributes } from "./methods/get-trace-filter-attributes";
 import { createGetTraceFilterValueSuggestions } from "./methods/get-trace-filter-value-suggestions";
@@ -43,10 +44,7 @@ class TracesService {
   private getServiceGraphMethod: ReturnType<typeof createGetServiceGraph>;
   private getTraceMethod: ReturnType<typeof createGetTrace>;
 
-  constructor(
-    clickhouse: ClickHouse,
-    logger: Logger,
-  ) {
+  constructor(clickhouse: ClickHouse, logger: Logger) {
     this.logger = logger.child("TracesService");
     this.getTotalTracesMethod = createGetTotalTraces({
       clickhouse,

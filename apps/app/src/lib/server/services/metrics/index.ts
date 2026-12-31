@@ -7,10 +7,8 @@ import { createGetAlertMetricOptions } from "./methods/get-alert-metric-options"
 import { createGetContainerNameSuggestions } from "./methods/get-container-name-suggestions";
 import { createGetMetricCatalog } from "./methods/get-metric-catalog";
 import { createGetMetricsExplorer } from "./methods/get-metrics-explorer";
-import {
-  createGetMetricsTrend,
-  createGetTotalMetrics,
-} from "./methods/get-total-metrics";
+import { createGetMetricsTrend } from "./methods/get-metrics-trend";
+import { createGetTotalMetrics } from "./methods/get-total-metrics";
 import {
   getAlertMetricOptionsInputSchema,
   getContainerNameSuggestionsInputSchema,

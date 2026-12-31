@@ -292,7 +292,6 @@ const createServerContainer = (logger: Logger) => {
     db,
     logger,
     encryption,
-    notificationDeliveryService,
     incidentService,
     chatService,
     config: {
@@ -438,7 +437,6 @@ const createWorkerContainer = (logger: Logger) => {
     db,
     logger,
     encryption,
-    notificationDeliveryService,
     incidentService,
     chatService,
     config: {

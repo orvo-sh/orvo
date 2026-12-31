@@ -28,8 +28,8 @@ import {
 
 import { quote, toDateTime64 } from "../../shared/query-builders";
 import { buildStatusPageSnapshot } from "../snapshot";
-import type { StatusPageDeps } from "./pages";
-import { syncPendingDomains } from "./domains";
+import type { StatusPageDeps } from "./shared";
+import { syncPendingDomains } from "./sync-pending-domains";
 
 /** Every page is rewritten at least this often, so its history bars roll over each day. */
 const REPUBLISH_EVERY_MS = 15 * 60_000;

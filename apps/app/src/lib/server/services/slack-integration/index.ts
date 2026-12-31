@@ -1,7 +1,6 @@
 import { Instrument } from "$lib/instrumentation";
 import type { IncidentService } from "$lib/server/services/incident";
 import type { ChatService } from "$lib/server/services/chat";
-import type { NotificationDeliveryService } from "$lib/server/services/notification-delivery";
 import type { DB } from "@repo/db";
 import type { Encryption } from "@repo/encryption";
 import type { Logger } from "@repo/logger";
@@ -12,7 +11,8 @@ import { createCreateConnectUrl } from "./methods/create-connect-url";
 import { createDisconnectIntegration } from "./methods/disconnect-integration";
 import { createGetIntegration } from "./methods/get-integration";
 import { createIngestEvent } from "./methods/ingest-event";
-import { createCompleteLink, createCreateLinkUrl } from "./methods/link-user";
+import { createCompleteLink } from "./methods/complete-link";
+import { createCreateLinkUrl } from "./methods/create-link-url";
 import { createListChannels } from "./methods/list-channels";
 import { createProcessAction } from "./methods/process-action";
 import { createProcessScoutRun } from "./methods/process-scout-run";
@@ -39,7 +39,6 @@ class SlackIntegrationService {
     db,
     logger,
     encryption,
-    notificationDeliveryService,
     incidentService,
     chatService,
     config,
@@ -47,7 +46,6 @@ class SlackIntegrationService {
     db: DB;
     logger: Logger;
     encryption: Encryption;
-    notificationDeliveryService: NotificationDeliveryService;
     incidentService: IncidentService;
     chatService: ChatService;
     config: {

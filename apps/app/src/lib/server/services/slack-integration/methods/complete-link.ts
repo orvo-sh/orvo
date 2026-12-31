@@ -1,48 +1,11 @@
 import { createCanAccessApp } from "../../app/methods/can-access-app";
-import { createHash, randomBytes } from "node:crypto";
 import { recordError } from "$lib/instrumentation";
 import type { DB } from "@repo/db";
 import { member, slackLinkState, slackUserLink } from "@repo/db/schema";
 import type { Logger } from "@repo/logger";
 import { err, genId, ok } from "@repo/utils";
-import { and, eq, gt, lt } from "drizzle-orm";
-
-const hashLinkState = (value: string) =>
-  createHash("sha256").update(value).digest("base64url");
-
-const createCreateLinkUrl =
-  ({ db, logger, origin }: { db: DB; logger: Logger; origin: string }) =>
-  async (input: {
-    teamId: string;
-    slackUserId: string;
-    organizationId: string;
-    appId: string;
-    eventId: string;
-  }) => {
-    try {
-      const token = randomBytes(32).toString("base64url");
-      await db.transaction(async (tx) => {
-        await tx
-          .delete(slackLinkState)
-          .where(lt(slackLinkState.expiresAt, new Date()));
-        await tx.insert(slackLinkState).values({
-          stateHash: hashLinkState(token),
-          ...input,
-          expiresAt: new Date(Date.now() + 15 * 60_000),
-        });
-      });
-      const url = new URL("/integrations/slack/link", origin);
-      url.searchParams.set("token", token);
-      return ok({ url: url.toString() });
-    } catch (error) {
-      recordError(error);
-      logger.error(
-        "createLinkUrl: failed to create account link",
-        error as Error,
-      );
-      return err("Failed to create an account link.");
-    }
-  };
+import { and, eq, gt } from "drizzle-orm";
+import { hashLinkState } from "./shared";
 
 const createCompleteLink =
   ({ db, logger }: { db: DB; logger: Logger }) =>
@@ -104,4 +67,4 @@ const createCompleteLink =
     }
   };
 
-export { createCompleteLink, createCreateLinkUrl, hashLinkState };
+export { createCompleteLink };
