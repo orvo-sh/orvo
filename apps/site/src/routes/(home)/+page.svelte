@@ -1,4 +1,5 @@
 <script>
+  import SocialImage from '$lib/social-image.svelte';
   import OpentelemetrySection from './_components/opentelemetry-section.svelte';
   import CtaSection from './_components/cta-section.svelte';
   import FeaturesSection from './_components/features-section/features-section.svelte';
@@ -26,21 +27,14 @@
   />
   <meta property="og:url" content="https://orvo.sh/" />
   <meta property="og:site_name" content="Orvo" />
-  <meta property="og:image" content="https://orvo.sh/orvo-social.png" />
-  <meta property="og:image:alt" content="Orvo's hand-drawn yellow eye logo" />
-  <meta property="og:image:type" content="image/png" />
-  <meta property="og:image:width" content="512" />
-  <meta property="og:image:height" content="512" />
-  <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Orvo — Observability built on OpenTelemetry" />
   <meta
     name="twitter:description"
     content="Application telemetry, infrastructure monitoring, and investigations with Scout AI. Orvo is built on OpenTelemetry to help you understand production."
   />
-  <meta name="twitter:image" content="https://orvo.sh/orvo-social.png" />
-  <meta name="twitter:image:alt" content="Orvo's hand-drawn yellow eye logo" />
 </svelte:head>
 
+<SocialImage />
 <HeroSection />
 <!-- <WhyOrvoSection /> -->
 <FeaturesSection />

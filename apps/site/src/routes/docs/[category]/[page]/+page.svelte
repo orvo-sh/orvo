@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SocialImage from '$lib/social-image.svelte';
   import { page } from '$app/state';
   import { Button } from '@repo/components/ui/button';
   import * as Card from '@repo/components/ui/card';
@@ -8,8 +9,14 @@
 </script>
 
 <svelte:head>
+  <title>{data.title} · Orvo docs</title>
+  <meta name="description" content={data.description} />
+  <meta property="og:title" content={data.title} />
+  <meta property="og:description" content={data.description} />
   <link rel="canonical" href={data.canonicalUrl} />
 </svelte:head>
+
+<SocialImage />
 
 <div
   class="mx-auto flex w-full max-w-6xl flex-col gap-6 px-3 pt-24 pb-16 md:flex-row md:gap-3 md:px-6"
@@ -76,7 +83,7 @@
                   </div>
                 </Card.Header>
                 <Card.Content>
-                  <Button href={data.next.href}>Read {data.next.title}</Button>
+                  <Button variant="ink" href={data.next.href}>Read {data.next.title}</Button>
                 </Card.Content>
               </Card.Root>
             {/if}

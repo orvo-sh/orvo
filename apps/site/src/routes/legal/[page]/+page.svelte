@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import SocialImage from '$lib/social-image.svelte';
   import { page } from '$app/state';
   import { Label } from '@repo/components/ui/label';
 
@@ -13,6 +14,8 @@
     <meta name="robots" content="noindex" />
   {/if}
 </svelte:head>
+
+<SocialImage />
 
 <div
   class="mx-auto flex w-full max-w-6xl flex-col gap-6 px-3 pt-24 pb-16 md:flex-row md:gap-3 md:px-6"

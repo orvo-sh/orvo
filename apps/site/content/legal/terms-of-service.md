@@ -2,7 +2,6 @@
 title: Terms of service
 description: Terms governing Orvo Cloud, subscriptions, customer data, and acceptable use.
 order: 1
-draft: true
 ---
 
 # Terms of service
@@ -85,7 +84,7 @@ To the extent permitted by law, neither party is liable under this agreement for
 
 ## Disputes and general terms
 
-Contact us first so we can try to resolve a dispute. [Confirm Sopeasy, LLC's Delaware registration and select governing law and court venue before these terms become effective.] Mandatory protections under applicable law continue to apply. These terms do not require arbitration or waive class-action rights.
+Contact us first so we can try to resolve a dispute. Mandatory protections under applicable law continue to apply. These terms do not require arbitration or waive class-action rights.
 
 Neither party is responsible for delays caused by events beyond its reasonable control, except payment already due. Neither party may assign this agreement without consent, except to an affiliate or successor in a merger or sale of substantially all relevant assets, provided customer protections continue. If a provision is unenforceable, the remaining provisions remain in effect. Failure to enforce a provision is not a waiver.
 

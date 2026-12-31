@@ -145,3 +145,41 @@
     color: var(--docs-code-foreground);
   }
 }
+
+/* Crayons, and the wash that sits under the ribbon in the hero and the footer. */
+@theme static {
+  --color-crayon-1: #f5cf4e;
+  --color-crayon-2: #f7b48c;
+  --color-crayon-3: #b9d6f8;
+  --color-crayon-4: #6fa8ee;
+  --color-crayon-yellow: #f1c100;
+  --color-crayon-wash: #dcebfd;
+  --color-crayon-grey: #f0f1f3;
+}
+
+/* Typography puts backticks around inline code. A quiet chip reads better. Outside the layers so it wins over `prose`. */
+.docs-content :not(pre) > code {
+  border-radius: 0.3rem;
+  background: var(--color-muted);
+  padding: 0.12em 0.36em;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.docs-content :not(pre) > code::before,
+.docs-content :not(pre) > code::after {
+  content: none;
+}
+
+/* On phones a wide table scrolls by itself instead of pushing the page sideways. */
+@media (width < 48rem) {
+  .docs-content table {
+    display: block;
+    overflow-x: auto;
+  }
+  .docs-content :where(th, td) {
+    min-width: 7rem;
+  }
+}
+.docs-content :where(a, li, p) {
+  overflow-wrap: break-word;
+}
