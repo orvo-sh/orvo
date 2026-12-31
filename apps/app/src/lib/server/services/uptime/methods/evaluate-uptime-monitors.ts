@@ -7,7 +7,12 @@ import { err, ok } from "@repo/utils";
 import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 
 import type { IncidentService } from "../../incident";
-import { buildUptimeIncidentSourceKey, insertUptimeDeliveries, type RegionEvidence } from "../shared";
+import {
+  buildUptimeIncidentSourceKey,
+  insertUptimeDeliveries,
+  type RegionEvidence,
+} from "../shared";
+import { bumpStatusPagesForMonitor } from "../../status-page/shared";
 
 /** A region that has not reported for this many intervals no longer counts towards a decision. */
 const STALE_AFTER_INTERVALS = 3;
@@ -32,7 +37,10 @@ const createEvaluateUptimeMonitors =
   }: {
     db: DB;
     logger: Logger;
-    incidentService: Pick<IncidentService, "openOrGetIncident" | "recoverSourceIncident">;
+    incidentService: Pick<
+      IncidentService,
+      "openOrGetIncident" | "recoverSourceIncident"
+    >;
     hasBillingAccess: (appId: string) => Promise<boolean>;
     config: { appBaseUrl: string };
   }) =>
@@ -56,11 +64,14 @@ const createEvaluateUptimeMonitors =
       let wentDown = 0;
 
       for (const monitor of monitors) {
-        if (!billing.has(monitor.appId)) billing.set(monitor.appId, await hasBillingAccess(monitor.appId));
+        if (!billing.has(monitor.appId))
+          billing.set(monitor.appId, await hasBillingAccess(monitor.appId));
         if (!billing.get(monitor.appId)) continue;
 
         // Only regions measuring the current settings count.
-        const regions = monitor.regions.filter((region) => region.revision === monitor.revision);
+        const regions = monitor.regions.filter(
+          (region) => region.revision === monitor.revision,
+        );
         const next = decideUptimeStatus({
           previous: monitor.status,
           regions: regions.map((region) => ({
@@ -86,7 +97,10 @@ const createEvaluateUptimeMonitors =
           error: region.lastError,
           checkedAt: region.lastCheckedAt.toISOString(),
         }));
-        const newest = Math.max(...regions.map((region) => region.lastCheckedAt.getTime()), 0);
+        const newest = Math.max(
+          ...regions.map((region) => region.lastCheckedAt.getTime()),
+          0,
+        );
         const notify = now.getTime() - newest <= NOTIFY_WITHIN_MS;
         const wasDown = monitor.status === "down";
         const isDown = next === "down";
@@ -99,9 +113,21 @@ const createEvaluateUptimeMonitors =
               lastEvaluatedAt: now,
               ...(next !== monitor.status ? { statusChangedAt: now } : {}),
             })
-            .where(and(eq(uptimeMonitor.id, monitor.id), eq(uptimeMonitor.status, monitor.status)))
+            .where(
+              and(
+                eq(uptimeMonitor.id, monitor.id),
+                eq(uptimeMonitor.status, monitor.status),
+              ),
+            )
             .returning({ id: uptimeMonitor.id });
-          if (rows.length === 0 || next === monitor.status || wasDown === isDown) {
+          if (rows.length > 0 && next !== monitor.status) {
+            await bumpStatusPagesForMonitor(tx, monitor.id);
+          }
+          if (
+            rows.length === 0 ||
+            next === monitor.status ||
+            wasDown === isDown
+          ) {
             return rows.length > 0 && next !== monitor.status;
           }
 
@@ -131,7 +157,10 @@ const createEvaluateUptimeMonitors =
                 lastObservedAt: now,
                 lastNotifiedAt: notify ? now : null,
                 openMetadata: { uptimeMonitorId: monitor.id },
-                triggerMetadata: { uptimeMonitorId: monitor.id, regions: evidence },
+                triggerMetadata: {
+                  uptimeMonitorId: monitor.id,
+                  regions: evidence,
+                },
               },
               tx,
             );
@@ -152,11 +181,18 @@ const createEvaluateUptimeMonitors =
                 sourceKey,
                 now,
                 eventType: "uptime.recovered",
-                eventMetadata: { uptimeMonitorId: monitor.id, regions: evidence },
+                eventMetadata: {
+                  uptimeMonitorId: monitor.id,
+                  regions: evidence,
+                },
               },
               tx,
             );
-            if (notify && recovered?.mode === "resolved_open" && recovered.incident) {
+            if (
+              notify &&
+              recovered?.mode === "resolved_open" &&
+              recovered.incident
+            ) {
               await insertUptimeDeliveries(tx, {
                 monitor,
                 incidentId: recovered.incident.id,
@@ -175,7 +211,10 @@ const createEvaluateUptimeMonitors =
       }
 
       if (changed > 0) {
-        logger.info("evaluateUptimeMonitors: uptime monitor states updated", { changed, wentDown });
+        logger.info("evaluateUptimeMonitors: uptime monitor states updated", {
+          changed,
+          wentDown,
+        });
       }
       return ok({ evaluated: monitors.length, changed, wentDown });
     } catch (error) {

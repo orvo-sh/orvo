@@ -29,10 +29,19 @@ const uptimeMonitorFieldsSchema = z.object({
   intervalSeconds: z
     .number()
     .int()
-    .refine((value) => uptimeIntervals.includes(value), "Choose a supported check interval.")
+    .refine(
+      (value) => uptimeIntervals.includes(value),
+      "Choose a supported check interval.",
+    )
     .default(60),
   timeoutMs: z.number().int().min(1000).max(30_000).default(10_000),
-  degradedAfterMs: z.number().int().min(100).max(30_000).nullable().default(null),
+  degradedAfterMs: z
+    .number()
+    .int()
+    .min(100)
+    .max(30_000)
+    .nullable()
+    .default(null),
   failuresToDown: z.number().int().min(1).max(10).default(2),
   successesToUp: z.number().int().min(1).max(10).default(2),
   destinationIds: z.array(uptimeMonitorIdSchema).max(20).default([]),

@@ -7,6 +7,7 @@ import {
   deployment,
   heartbeatMonitor,
   incident,
+  statusPage,
   uptimeMonitor,
 } from "@repo/db/schema";
 import type { Logger } from "@repo/logger";
@@ -48,6 +49,7 @@ const createSearchApp =
         alerts,
         heartbeats,
         uptimeMonitors,
+        statusPages,
         deployments,
         incidents,
         chats,
@@ -99,6 +101,15 @@ const createSearchApp =
             or(matches(uptimeMonitor.name), matches(uptimeMonitor.url)),
           ),
           orderBy: [exactFirst(uptimeMonitor.name), asc(uptimeMonitor.name)],
+          limit,
+        }),
+        db.query.statusPage.findMany({
+          columns: { id: true, title: true, slug: true },
+          where: and(
+            eq(statusPage.appId, appId),
+            or(matches(statusPage.title), matches(statusPage.slug)),
+          ),
+          orderBy: [exactFirst(statusPage.title), asc(statusPage.title)],
           limit,
         }),
         db.query.deployment.findMany({
@@ -165,6 +176,15 @@ const createSearchApp =
               id,
               name,
               detail: url,
+            })),
+          },
+          {
+            route: "status-pages",
+            label: "Status pages",
+            items: statusPages.map(({ id, title, slug }) => ({
+              id,
+              name: title,
+              detail: slug,
             })),
           },
           {

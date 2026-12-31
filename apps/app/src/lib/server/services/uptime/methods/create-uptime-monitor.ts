@@ -19,7 +19,10 @@ const createCreateUptimeMonitor =
     loadDestinations: (
       appId: string,
       destinationIds: string[],
-    ) => Promise<{ success: true; data: { destinations: unknown[] } } | { success: false; error: string }>;
+    ) => Promise<
+      | { success: true; data: { destinations: unknown[] } }
+      | { success: false; error: string }
+    >;
   }) =>
   async (
     input: z.input<typeof createUptimeMonitorInputSchema>,
@@ -31,9 +34,13 @@ const createCreateUptimeMonitor =
     }
 
     try {
-      const { destinationIds: requestedDestinationIds, ...fields } = validated.data;
+      const { destinationIds: requestedDestinationIds, ...fields } =
+        validated.data;
       const destinationIds = uniqueValues(requestedDestinationIds);
-      const destinations = await loadDestinations(context.appId, destinationIds);
+      const destinations = await loadDestinations(
+        context.appId,
+        destinationIds,
+      );
       if (!destinations.success) {
         return destinations;
       }
@@ -50,7 +57,12 @@ const createCreateUptimeMonitor =
         if (destinationIds.length > 0) {
           await tx
             .insert(uptimeMonitorDestination)
-            .values(destinationIds.map((destinationId) => ({ uptimeMonitorId: id, destinationId })));
+            .values(
+              destinationIds.map((destinationId) => ({
+                uptimeMonitorId: id,
+                destinationId,
+              })),
+            );
         }
       });
 

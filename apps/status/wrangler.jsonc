@@ -1,0 +1,23 @@
+{
+  // Public status pages. Reads snapshots from R2 only; it has no route back to Orvo.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "orvo-status",
+  "main": ".svelte-kit/cloudflare/_worker.js",
+  "compatibility_date": "2026-07-04",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "binding": "ASSETS", "directory": ".svelte-kit/cloudflare" },
+  "r2_buckets": [{ "binding": "STATUS_BUCKET", "bucket_name": "orvo-status" }],
+  "vars": {
+    "STATUS_PAGES_DOMAIN": "orvo.page",
+    "STATUS_HOST_ALIASES": "",
+    "STATUS_HOME_URL": "https://orvo.sh"
+  },
+  // Hosted Orvo's addresses. Never add a catch-all route on orvo.sh: it would capture the app.
+  // "*/*" on orvo.page covers every page subdomain and every customer custom hostname.
+  "routes": [
+    { "pattern": "status.orvo.sh", "custom_domain": true },
+    { "pattern": "*/*", "zone_name": "orvo.page" }
+  ],
+  "workers_dev": false,
+  "observability": { "enabled": true }
+}

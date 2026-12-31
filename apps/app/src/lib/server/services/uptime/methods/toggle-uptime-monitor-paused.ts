@@ -9,6 +9,7 @@ import { z } from "zod";
 import type { IncidentService } from "../../incident";
 import { toggleUptimeMonitorPausedInputSchema } from "../schema";
 import { buildUptimeIncidentSourceKey } from "../shared";
+import { bumpStatusPagesForMonitor } from "../../status-page/shared";
 
 const createToggleUptimeMonitorPaused =
   ({
@@ -32,7 +33,10 @@ const createToggleUptimeMonitorPaused =
     try {
       const result = await db.transaction(async (tx) => {
         const existing = await tx.query.uptimeMonitor.findFirst({
-          where: and(eq(uptimeMonitor.id, validated.data), eq(uptimeMonitor.appId, context.appId)),
+          where: and(
+            eq(uptimeMonitor.id, validated.data),
+            eq(uptimeMonitor.appId, context.appId),
+          ),
         });
         if (!existing) return null;
 
@@ -48,7 +52,10 @@ const createToggleUptimeMonitorPaused =
             updatedBy: context.userId,
           })
           .where(eq(uptimeMonitor.id, existing.id));
-        await tx.delete(uptimeMonitorRegion).where(eq(uptimeMonitorRegion.monitorId, existing.id));
+        await tx
+          .delete(uptimeMonitorRegion)
+          .where(eq(uptimeMonitorRegion.monitorId, existing.id));
+        await bumpStatusPagesForMonitor(tx, existing.id);
         if (pausing) {
           await incidentService.resolveOpenIncidentBySourceKey(
             {
@@ -68,16 +75,22 @@ const createToggleUptimeMonitorPaused =
         return err("Uptime monitor not found.");
       }
 
-      logger.info("toggleUptimeMonitorPaused: uptime monitor paused state changed", {
-        appId: context.appId,
-        userId: context.userId,
-        monitorId: validated.data,
-        paused: result.paused,
-      });
+      logger.info(
+        "toggleUptimeMonitorPaused: uptime monitor paused state changed",
+        {
+          appId: context.appId,
+          userId: context.userId,
+          monitorId: validated.data,
+          paused: result.paused,
+        },
+      );
       return ok(result);
     } catch (error) {
       recordError(error);
-      logger.error("Failed to change uptime monitor paused state", error as Error);
+      logger.error(
+        "Failed to change uptime monitor paused state",
+        error as Error,
+      );
       return err("Failed to change uptime monitor paused state.");
     }
   };
