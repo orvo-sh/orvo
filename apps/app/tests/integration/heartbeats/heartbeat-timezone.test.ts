@@ -177,18 +177,18 @@ test("history groups check-in bursts into the latest thirty configured intervals
   );
 });
 
-test("grace stays quiet, deadline opens one incident, and a check-in queues one recovery", async () => {
+// Check-ins and recovery run in ingest: apps/ingest/test/ingest/ingestheartbeatcheckin_test.go.
+test("grace stays quiet and the deadline opens one incident", async () => {
   const org = await createOrganization(db);
   const app = await createApp(db, { organizationId: org.id });
   const monitorId = "lifecycle-monitor";
-  const token = "heartbeat-lifecycle-token";
   const started = new Date("2026-06-28T10:00:00.000Z");
   const destinationId = "lifecycle-destination";
   await db.insert(heartbeatMonitor).values({
     id: monitorId,
     appId: app.id,
     name: "Backup monitor",
-    token,
+    token: "heartbeat-lifecycle-token",
     expectedEverySeconds: 60,
     graceSeconds: 30,
     status: "healthy",
@@ -245,32 +245,12 @@ test("grace stays quiet, deadline opens one incident, and a check-in queues one 
     expect(await deliveries()).toMatchObject([
       { eventType: "heartbeat.missed" },
     ]);
-
-    expect(
-      await service.recordHeartbeatCheckInBySecret({ secretToken: token }),
-    ).toMatchObject({
-      success: true,
-      data: { recovered: true },
-    });
-    expect(
-      await service.recordHeartbeatCheckInBySecret({ secretToken: token }),
-    ).toMatchObject({
-      success: true,
-      data: { recovered: false },
-    });
-    expect(await incidents()).toMatchObject([
-      { sourceId: monitorId, status: "resolved" },
-    ]);
-    expect((await deliveries()).map((row) => row.eventType).sort()).toEqual([
-      "heartbeat.missed",
-      "heartbeat.recovered",
-    ]);
   } finally {
     vi.useRealTimers();
   }
 });
 
-test("self-hosted heartbeat check-ins and missed incidents work without a subscription", async () => {
+test("only self-hosted missed heartbeats open incidents without a subscription", async () => {
   const org = await createOrganization(db);
   await db
     .update(organization)
@@ -296,41 +276,28 @@ test("self-hosted heartbeat check-ins and missed incidents work without a subscr
     new IncidentService(db, logger),
     { ...config, subscriptionRequired: false },
   );
-  await db
-    .insert(heartbeatMonitor)
-    .values({
-      id: "selfhost-monitor",
-      appId: target.id,
-      name: "Self-hosted monitor",
-      token: "selfhost-secret",
-      expectedEverySeconds: 60,
-      graceSeconds: 10,
+  await db.insert(heartbeatMonitor).values({
+    id: "selfhost-monitor",
+    appId: target.id,
+    name: "Self-hosted monitor",
+    token: "selfhost-secret",
+    expectedEverySeconds: 60,
+    graceSeconds: 10,
+    status: "healthy",
+    lastCheckInAt: new Date(Date.now() - 600_000),
+  });
+  const incidents = () =>
+    db.query.incident.findMany({
+      where: (row, { eq }) => eq(row.appId, target.id),
     });
-  expect(
-    (
-      await cloud.recordHeartbeatCheckInBySecret({
-        secretToken: "selfhost-secret",
-      })
-    ).success,
-  ).toBe(false);
-  expect(
-    (
-      await selfHosted.recordHeartbeatCheckInBySecret({
-        secretToken: "selfhost-secret",
-      })
-    ).success,
-  ).toBe(true);
-  await db
-    .update(heartbeatMonitor)
-    .set({ lastCheckInAt: new Date(Date.now() - 600000) })
-    .where(eq(heartbeatMonitor.id, "selfhost-monitor"));
+
+  await cloud.evaluateDueMonitors();
+  expect(await incidents()).toEqual([]);
+
   await selfHosted.evaluateDueMonitors();
+  expect(await incidents()).toMatchObject([{ status: "open" }]);
   const monitor = await db.query.heartbeatMonitor.findFirst({
     where: eq(heartbeatMonitor.id, "selfhost-monitor"),
   });
   expect(monitor?.status).toBe("missed");
-  const incident = await db.query.incident.findFirst({
-    where: (incident, { eq }) => eq(incident.appId, target.id),
-  });
-  expect(incident?.status).toBe("open");
 });
