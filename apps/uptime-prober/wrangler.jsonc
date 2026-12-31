@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Generic config; hosted Orvo's account, secrets and deploys live in the private cloud repo.
+  "name": "uptime-prober",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "observability": { "enabled": true },
+  // Re-arms any prober whose alarm went missing. Where this runs does not matter.
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "durable_objects": {
+    "bindings": [{ "name": "PROBER", "class_name": "Prober" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Prober"] }],
+  "vars": {
+    // Comma-separated Durable Object location hints; one prober runs in each.
+    "PROBER_REGIONS": "weur,enam,apac",
+    "INGEST_URL": "http://localhost:4318",
+    "PROBER_VERSION": "dev"
+  }
+  // Secret, set with `wrangler secret put PROBER_TOKEN`: must match ingest's UPTIME_PROBER_TOKEN.
+}

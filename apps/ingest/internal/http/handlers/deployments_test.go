@@ -55,6 +55,14 @@ func (f *fakeIngestService) IngestDeployment(_ context.Context, input ingestserv
 	return f.result, f.err
 }
 
+func (f *fakeIngestService) ListUptimeTargets(context.Context) ([]ingestservice.UptimeTarget, apperr.Error) {
+	return nil, nil
+}
+
+func (f *fakeIngestService) IngestUptimeResults(context.Context, ingestservice.UptimeResultsInput) (ingestservice.UptimeResultsSummary, apperr.Error) {
+	return ingestservice.UptimeResultsSummary{}, nil
+}
+
 func (f *fakeIngestService) Close() {}
 
 func TestDeploymentsHandler(t *testing.T) {

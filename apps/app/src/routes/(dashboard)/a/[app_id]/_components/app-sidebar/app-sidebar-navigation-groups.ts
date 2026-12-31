@@ -10,7 +10,8 @@ import {
   IconSphere2,
   IconTelescope,
   IconTerminal2,
-  IconTopologyStar
+  IconTopologyStar,
+  IconWorldCheck
 } from "@tabler/icons-svelte";
 
 type NavigationGroup = {
@@ -92,6 +93,11 @@ const generateAppNavigationGroups = (appId: string, dashboards: { id: string; na
           href: `/a/${appId}/heartbeats`,
           label: "Heartbeats",
           icon: IconActivityHeartbeat,
+        },
+        {
+          href: `/a/${appId}/uptime`,
+          label: "Uptime",
+          icon: IconWorldCheck,
         },
         {
           href: `/a/${appId}/deployments`,

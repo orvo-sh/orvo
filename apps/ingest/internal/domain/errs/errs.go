@@ -15,4 +15,6 @@ var (
 	ErrQueueUnavailable           = apperr.New(503, "queue_unavailable")
 	ErrBillingRequired            = apperr.New(402, "billing_required")
 	ErrBillingQuotaExceeded       = apperr.New(402, "billing_quota_exceeded")
+	ErrInvalidProberToken         = apperr.New(401, "invalid_prober_token")
+	ErrUptimeNotConfigured        = apperr.New(404, "uptime_not_configured")
 )

@@ -11,7 +11,9 @@ const incidentEventType = pgEnum('incident_event_type', [
   'incident.dismissed',
   'alert.fired',
   'heartbeat.missed',
-  'heartbeat.recovered'
+  'heartbeat.recovered',
+  'uptime.down',
+  'uptime.recovered'
 ]);
 
 const incidentEvent = pgTable(

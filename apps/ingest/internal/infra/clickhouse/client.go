@@ -146,6 +146,20 @@ func (client *Client) insertHeartbeatCheckIns(ctx context.Context, rows []chdb.I
 	return client.queries.InsertHeartbeatCheckIns(client.queryContext(ctx), rows)
 }
 
+func (client *Client) insertUptimeChecks(ctx context.Context, rows []chdb.InsertUptimeChecksParams) error {
+	ctx, span := client.startSpan(ctx, "clickhouse.insert_uptime_checks", "uptime_checks", len(rows))
+	defer span.End()
+
+	if client.httpURL != "" {
+		values := make([][]any, 0, len(rows))
+		for _, row := range rows {
+			values = append(values, []any{row.ID, row.AppID, row.MonitorID, row.Revision, row.Region, row.Colo, row.ProberVersion, row.ScheduledAt, row.CheckedAt, row.OK, row.StatusCode, row.DurationMs, row.Error, row.Attempts, row.Redirects, row.Bytes})
+		}
+		return client.insertHTTP(ctx, "uptime_checks", values)
+	}
+	return client.queries.InsertUptimeChecks(client.queryContext(ctx), rows)
+}
+
 func (client *Client) insertLogsRaw(ctx context.Context, rows []chdb.InsertLogsRawParams) error {
 	ctx, span := client.startSpan(ctx, "clickhouse.insert_logs_raw", "logs_raw", len(rows))
 	defer span.End()

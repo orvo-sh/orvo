@@ -47,6 +47,7 @@ const scoutRecordRoutes = [
   { path: "incidents", route: "incidents/[incident_id]", strategy: "search" },
   { path: "metrics", route: "metrics/[metric_name]", strategy: "search" },
   { path: "traces", route: "traces/[trace_id]", strategy: "trace" },
+  { path: "uptime", route: "uptime/[uptime_monitor_id]", strategy: "search" },
 ] as const;
 
 const deploymentSearchBaseAttributes = [

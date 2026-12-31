@@ -9,7 +9,7 @@ const createListSourceEvents =
   ({ db, logger }: { db: DB; logger: Logger }) =>
   async (
     input: {
-      sourceType: "alert" | "heartbeat";
+      sourceType: "alert" | "heartbeat" | "uptime";
       sourceId: string;
       limit: number;
     },

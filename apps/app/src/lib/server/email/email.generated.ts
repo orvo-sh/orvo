@@ -389,6 +389,52 @@ function renderThresholdAlertResolvedEmail(input: RenderThresholdAlertResolvedIn
 `;
 }
 
+type RenderUptimeDownInput = {
+	appName: string;
+	at: string;
+	monitorName: string;
+	regions: string;
+	url: string;
+};
+
+function renderUptimeDownEmail(input: RenderUptimeDownInput): string {
+	return `<!doctype html>
+<html>
+  <body>
+    <p>Hey there,</p>
+    <p><b>${input.monitorName}</b> for ${input.appName} is down.</p>
+    <p>URL: ${input.url}</p>
+    <p>Latest results: ${input.regions}</p>
+    <p>Detected at: ${input.at}</p>
+    <p>Cheers,<br />The Orvo team</p>
+  </body>
+</html>
+`;
+}
+
+type RenderUptimeRecoveredInput = {
+	appName: string;
+	at: string;
+	monitorName: string;
+	regions: string;
+	url: string;
+};
+
+function renderUptimeRecoveredEmail(input: RenderUptimeRecoveredInput): string {
+	return `<!doctype html>
+<html>
+  <body>
+    <p>Hey there,</p>
+    <p><b>${input.monitorName}</b> for ${input.appName} is back up.</p>
+    <p>URL: ${input.url}</p>
+    <p>Latest results: ${input.regions}</p>
+    <p>Recovered at: ${input.at}</p>
+    <p>Cheers,<br />The Orvo team</p>
+  </body>
+</html>
+`;
+}
+
 const templates = {
 	"billing-grace-ending": renderBillingGraceEndingEmail,
 	"billing-grace-started": renderBillingGraceStartedEmail,
@@ -407,6 +453,8 @@ const templates = {
 	"threshold-alert-opened": renderThresholdAlertOpenedEmail,
 	"threshold-alert-renotified": renderThresholdAlertRenotifiedEmail,
 	"threshold-alert-resolved": renderThresholdAlertResolvedEmail,
+	"uptime-down": renderUptimeDownEmail,
+	"uptime-recovered": renderUptimeRecoveredEmail,
 } as const;
 
 type TemplateMap = {
@@ -427,6 +475,8 @@ type TemplateMap = {
 	"threshold-alert-opened": RenderThresholdAlertOpenedInput;
 	"threshold-alert-renotified": RenderThresholdAlertRenotifiedInput;
 	"threshold-alert-resolved": RenderThresholdAlertResolvedInput;
+	"uptime-down": RenderUptimeDownInput;
+	"uptime-recovered": RenderUptimeRecoveredInput;
 };
 
 type Template = {
@@ -472,6 +522,10 @@ const renderTemplate = (input: Template): string => {
 			return renderThresholdAlertRenotifiedEmail(input.props);
 		case "threshold-alert-resolved":
 			return renderThresholdAlertResolvedEmail(input.props);
+		case "uptime-down":
+			return renderUptimeDownEmail(input.props);
+		case "uptime-recovered":
+			return renderUptimeRecoveredEmail(input.props);
 	}
 };
 
@@ -493,6 +547,8 @@ export {
 	renderThresholdAlertOpenedEmail,
 	renderThresholdAlertRenotifiedEmail,
 	renderThresholdAlertResolvedEmail,
+	renderUptimeDownEmail,
+	renderUptimeRecoveredEmail,
 	renderTemplate,
 	templates,
 };
@@ -515,5 +571,7 @@ export type {
 	RenderThresholdAlertOpenedInput,
 	RenderThresholdAlertRenotifiedInput,
 	RenderThresholdAlertResolvedInput,
+	RenderUptimeDownInput,
+	RenderUptimeRecoveredInput,
 	Template,
 };

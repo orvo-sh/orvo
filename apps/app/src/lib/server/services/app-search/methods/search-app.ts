@@ -7,6 +7,7 @@ import {
   deployment,
   heartbeatMonitor,
   incident,
+  uptimeMonitor,
 } from "@repo/db/schema";
 import type { Logger } from "@repo/logger";
 import { err, ok } from "@repo/utils";
@@ -42,89 +43,106 @@ const createSearchApp =
     const limit = 8;
 
     try {
-      const [hosts, alerts, heartbeats, deployments, incidents, chats, metrics] =
-        await Promise.all([
-          db.query.agentInstallation.findMany({
-            columns: { id: true, displayName: true, hostName: true },
-            where: and(
-              eq(agentInstallation.appId, appId),
-              isNull(agentInstallation.revokedAt),
-              or(
-                matches(agentInstallation.displayName),
-                matches(agentInstallation.hostName),
-                matches(agentInstallation.hostId),
-              ),
+      const [
+        hosts,
+        alerts,
+        heartbeats,
+        uptimeMonitors,
+        deployments,
+        incidents,
+        chats,
+        metrics,
+      ] = await Promise.all([
+        db.query.agentInstallation.findMany({
+          columns: { id: true, displayName: true, hostName: true },
+          where: and(
+            eq(agentInstallation.appId, appId),
+            isNull(agentInstallation.revokedAt),
+            or(
+              matches(agentInstallation.displayName),
+              matches(agentInstallation.hostName),
+              matches(agentInstallation.hostId),
             ),
-            orderBy: [
-              sql`least(${exactFirst(agentInstallation.displayName)}, ${exactFirst(agentInstallation.hostName)}, ${exactFirst(agentInstallation.hostId)})`,
-              asc(agentInstallation.hostName),
-            ],
-            limit,
-          }),
-          db.query.alertRule.findMany({
-            columns: { id: true, name: true },
-            where: and(
-              eq(alertRule.appId, appId),
-              eq(alertRule.isDraft, false),
-              matches(alertRule.name),
+          ),
+          orderBy: [
+            sql`least(${exactFirst(agentInstallation.displayName)}, ${exactFirst(agentInstallation.hostName)}, ${exactFirst(agentInstallation.hostId)})`,
+            asc(agentInstallation.hostName),
+          ],
+          limit,
+        }),
+        db.query.alertRule.findMany({
+          columns: { id: true, name: true },
+          where: and(
+            eq(alertRule.appId, appId),
+            eq(alertRule.isDraft, false),
+            matches(alertRule.name),
+          ),
+          orderBy: [exactFirst(alertRule.name), asc(alertRule.name)],
+          limit,
+        }),
+        db.query.heartbeatMonitor.findMany({
+          columns: { id: true, name: true },
+          where: and(
+            eq(heartbeatMonitor.appId, appId),
+            matches(heartbeatMonitor.name),
+          ),
+          orderBy: [
+            exactFirst(heartbeatMonitor.name),
+            asc(heartbeatMonitor.name),
+          ],
+          limit,
+        }),
+        db.query.uptimeMonitor.findMany({
+          columns: { id: true, name: true, url: true },
+          where: and(
+            eq(uptimeMonitor.appId, appId),
+            or(matches(uptimeMonitor.name), matches(uptimeMonitor.url)),
+          ),
+          orderBy: [exactFirst(uptimeMonitor.name), asc(uptimeMonitor.name)],
+          limit,
+        }),
+        db.query.deployment.findMany({
+          columns: {
+            id: true,
+            version: true,
+            service: true,
+            environment: true,
+          },
+          where: and(
+            eq(deployment.appId, appId),
+            or(
+              matches(deployment.version),
+              matches(deployment.service),
+              matches(deployment.commitSha),
+              matches(deployment.author),
+              matches(deployment.commitMessage),
             ),
-            orderBy: [exactFirst(alertRule.name), asc(alertRule.name)],
-            limit,
-          }),
-          db.query.heartbeatMonitor.findMany({
-            columns: { id: true, name: true },
-            where: and(
-              eq(heartbeatMonitor.appId, appId),
-              matches(heartbeatMonitor.name),
-            ),
-            orderBy: [
-              exactFirst(heartbeatMonitor.name),
-              asc(heartbeatMonitor.name),
-            ],
-            limit,
-          }),
-          db.query.deployment.findMany({
-            columns: {
-              id: true,
-              version: true,
-              service: true,
-              environment: true,
-            },
-            where: and(
-              eq(deployment.appId, appId),
-              or(
-                matches(deployment.version),
-                matches(deployment.service),
-                matches(deployment.commitSha),
-                matches(deployment.author),
-                matches(deployment.commitMessage),
-              ),
-            ),
-            orderBy: [
-              exactFirst(deployment.version),
-              desc(deployment.deployedAt),
-            ],
-            limit,
-          }),
-          db.query.incident.findMany({
-            columns: { id: true, title: true },
-            where: and(eq(incident.appId, appId), matches(incident.title)),
-            orderBy: [exactFirst(incident.title), desc(incident.openedAt)],
-            limit,
-          }),
-          db.query.chat.findMany({
-            columns: { id: true, title: true },
-            where: and(
-              eq(chat.appId, appId),
-              eq(chat.organizationId, organizationId),
-              eq(chat.createdBy, userId),
-              matches(chat.title),
-            ),
-            orderBy: [exactFirst(chat.title), desc(chat.updatedAt)],
-            limit,
-          }),
-          getMetricOptions({ kind: "metrics", query: term, limit }, context),
-        ]);
+          ),
+          orderBy: [
+            exactFirst(deployment.version),
+            desc(deployment.deployedAt),
+          ],
+          limit,
+        }),
+        db.query.incident.findMany({
+          columns: { id: true, title: true },
+          where: and(eq(incident.appId, appId), matches(incident.title)),
+          orderBy: [exactFirst(incident.title), desc(incident.openedAt)],
+          limit,
+        }),
+        db.query.chat.findMany({
+          columns: { id: true, title: true },
+          where: and(
+            eq(chat.appId, appId),
+            eq(chat.organizationId, organizationId),
+            eq(chat.createdBy, userId),
+            matches(chat.title),
+          ),
+          orderBy: [exactFirst(chat.title), desc(chat.updatedAt)],
+          limit,
+        }),
+        getMetricOptions({ kind: "metrics", query: term, limit }, context),
+      ]);
 
       return ok({
         groups: [
@@ -140,6 +158,15 @@ const createSearchApp =
           },
           { route: "alerts", label: "Alert rules", items: alerts },
           { route: "heartbeats", label: "Heartbeats", items: heartbeats },
+          {
+            route: "uptime",
+            label: "Uptime",
+            items: uptimeMonitors.map(({ id, name, url }) => ({
+              id,
+              name,
+              detail: url,
+            })),
+          },
           {
             route: "deployments",
             label: "Deployments",

@@ -34,25 +34,28 @@ type Config struct {
 	HTTPPort         string
 	AppBaseURL       string
 	IngestBaseURL    string
+	// UptimeProberToken is accepted on /v1/uptime/*; empty disables them.
+	UptimeProberToken string
 }
 
 func ConfigFromEnv() Config {
 	retentionDays, _ := strconv.Atoi(env.GetString("SELF_HOSTED_RETENTION_DAYS", "30"))
 	return Config{
-		Deployment:       env.GetString("ORVO_DEPLOYMENT", "cloud"),
-		RetentionDays:    retentionDays,
-		Queue:            queueConfigFromEnv(),
-		PolicyCacheTTL:   env.GetDuration("INGEST_POLICY_CACHE_TTL", 5*time.Second),
-		PostgresURL:      env.MustString("POSTGRES_URL"),
-		PostgresMaxConns: postgresMaxConnsFromEnv(),
-		Environment:      env.GetString("ENVIRONMENT", "development"),
-		BuildSHA:         env.GetString("ORVO_BUILD_SHA", ""),
-		OTELEndpoint:     env.GetString("OTEL_ENDPOINT", ""),
-		OTELIngestionKey: env.GetString("OTEL_INGESTION_KEY", ""),
-		HTTPHost:         env.GetString("INGEST_HTTP_HOST", "0.0.0.0"),
-		HTTPPort:         env.GetString("INGEST_HTTP_PORT", "4318"),
-		AppBaseURL:       env.GetString("ORIGIN", "http://localhost:5173"),
-		IngestBaseURL:    env.GetString("INGEST_BASE_URL", "http://localhost:4318"),
+		Deployment:        env.GetString("ORVO_DEPLOYMENT", "cloud"),
+		RetentionDays:     retentionDays,
+		Queue:             queueConfigFromEnv(),
+		PolicyCacheTTL:    env.GetDuration("INGEST_POLICY_CACHE_TTL", 5*time.Second),
+		PostgresURL:       env.MustString("POSTGRES_URL"),
+		PostgresMaxConns:  postgresMaxConnsFromEnv(),
+		Environment:       env.GetString("ENVIRONMENT", "development"),
+		BuildSHA:          env.GetString("ORVO_BUILD_SHA", ""),
+		OTELEndpoint:      env.GetString("OTEL_ENDPOINT", ""),
+		OTELIngestionKey:  env.GetString("OTEL_INGESTION_KEY", ""),
+		HTTPHost:          env.GetString("INGEST_HTTP_HOST", "0.0.0.0"),
+		HTTPPort:          env.GetString("INGEST_HTTP_PORT", "4318"),
+		AppBaseURL:        env.GetString("ORIGIN", "http://localhost:5173"),
+		IngestBaseURL:     env.GetString("INGEST_BASE_URL", "http://localhost:4318"),
+		UptimeProberToken: env.GetString("UPTIME_PROBER_TOKEN", ""),
 	}
 }
 
@@ -125,8 +128,9 @@ func Run(ctx context.Context, config Config) error {
 			}
 			return postgresClient.Ping(ctx)
 		},
-		Host: config.HTTPHost,
-		Port: config.HTTPPort,
+		Host:              config.HTTPHost,
+		Port:              config.HTTPPort,
+		UptimeProberToken: config.UptimeProberToken,
 	})
 	if err != nil {
 		return fmt.Errorf("ingest runtime: initialize HTTP server: %w", err)

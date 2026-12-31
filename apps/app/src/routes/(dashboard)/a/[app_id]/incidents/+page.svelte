@@ -51,6 +51,7 @@
   const sourceLabels = {
     alert: "Alert",
     heartbeat: "Heartbeat",
+    uptime: "Uptime",
   } as const;
 
   const severityClasses = {
