@@ -183,14 +183,12 @@
     aria-labelledby="pricing-heading"
   >
     <Ribbon
-      reveal
       size={[1440, 1000]}
       knots={wide}
       ground={wide}
       class="absolute top-0 left-1/2 -z-10 -translate-x-1/2 max-lg:hidden"
     />
     <Ribbon
-      reveal
       w={14}
       size={[390, 1600]}
       knots={narrow}

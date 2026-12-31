@@ -17,7 +17,6 @@
 >
   <!-- One ribbon runs behind the product. Everything under it is coloured in. -->
   <Ribbon
-    reveal
     size={[1440, 1090]}
     knots={[
       [2700, 330],
@@ -61,7 +60,6 @@
     class="absolute top-0 left-1/2 -translate-x-1/2 max-lg:hidden"
   />
   <Ribbon
-    reveal
     w={17}
     size={[390, 1000]}
     knots={[

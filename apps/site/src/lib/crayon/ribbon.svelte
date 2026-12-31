@@ -14,8 +14,6 @@
     /** Colours in everything under this line. */
     ground?: Pt[];
     groundColor?: string;
-    /** Sweeps in when the page opens. */
-    reveal?: boolean;
     class?: string;
   };
   let {
@@ -26,7 +24,6 @@
     solid = false,
     ground,
     groundColor = 'var(--color-crayon-wash)',
-    reveal = false,
     class: className = ''
   }: Props = $props();
 
@@ -58,7 +55,6 @@
 
 <div
   class="pointer-events-none {className}"
-  class:reveal
   style="width:{size[0]}px;height:{size[1]}px"
   aria-hidden="true"
 >
@@ -97,19 +93,3 @@
     </g>
   </Ink>
 </div>
-
-<style>
-  @media (prefers-reduced-motion: no-preference) {
-    .reveal {
-      animation: reveal 1.6s cubic-bezier(0.35, 0.1, 0.25, 1) 0.15s backwards;
-    }
-  }
-  @keyframes reveal {
-    from {
-      clip-path: inset(-200px -1200px -200px calc(100% + 1200px));
-    }
-    to {
-      clip-path: inset(-200px -1200px -200px -1200px);
-    }
-  }
-</style>

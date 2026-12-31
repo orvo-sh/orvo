@@ -34,7 +34,6 @@
 
 <section class="bg-background relative isolate overflow-hidden">
   <Ribbon
-    reveal
     solid
     w={24}
     seed={12}
@@ -45,7 +44,6 @@
     class="absolute bottom-0 left-1/2 -z-10 -translate-x-1/2 max-lg:hidden"
   />
   <Ribbon
-    reveal
     solid
     w={14}
     seed={12}
