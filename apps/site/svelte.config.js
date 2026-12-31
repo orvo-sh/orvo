@@ -4,10 +4,7 @@ import adapter from '@sveltejs/adapter-cloudflare';
 const config = {
   compilerOptions: {
     warningFilter: (w) => ['state_referenced_locally'].includes(w),
-    runes: ({ filename }) => (filename.split(/[/\\]/).includes('node_modules') ? undefined : true),
-    experimental: {
-      async: true
-    }
+    runes: ({ filename }) => (filename.split(/[/\\]/).includes('node_modules') ? undefined : true)
   },
   kit: {
     adapter: adapter()

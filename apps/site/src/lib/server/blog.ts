@@ -4,13 +4,13 @@ import { parseFrontMatter } from '$lib/utils/parse-front-matter';
 const BLOG_CATEGORIES = ['Engineering', 'Guides', 'Product'] as const;
 
 // README.md documents the content workflow and is not a post.
-const posts = Object.entries(
-  import.meta.glob(['/content/blog/*.md', '!/content/blog/README.md'], {
-    query: '?raw',
-    import: 'default',
-    eager: true
-  }) as Record<string, string>
-)
+const blogSources = import.meta.glob(['/content/blog/*.md', '!/content/blog/README.md'], {
+  query: '?raw',
+  import: 'default',
+  eager: true
+}) as Record<string, string>;
+
+const posts = Object.entries(blogSources)
   .map(([path, source]) => {
     const { meta, content } = parseFrontMatter<{
       title: string;
@@ -54,4 +54,4 @@ const posts = Object.entries(
     (left, right) => right.date.localeCompare(left.date) || left.slug.localeCompare(right.slug)
   );
 
-export { BLOG_CATEGORIES, posts };
+export { BLOG_CATEGORIES, blogSources, posts };

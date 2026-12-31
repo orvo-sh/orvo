@@ -8,6 +8,22 @@
   import SidebarCta from '../_components/sidebar-cta.svelte';
 
   let { data } = $props();
+  const articleJsonLd = $derived(
+    JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      mainEntityOfPage: data.canonicalUrl,
+      headline: data.title,
+      description: data.description,
+      datePublished: data.date,
+      author: {
+        '@type': data.author === 'Orvo team' ? 'Organization' : 'Person',
+        name: data.author
+      },
+      publisher: { '@type': 'Organization', name: 'Orvo', url: 'https://orvo.sh' },
+      image: data.cover ? new URL(data.cover.src, data.canonicalUrl).href : undefined
+    }).replace(/</g, '\\u003c')
+  );
   let activeHeading = $state<string | undefined>(undefined);
   let articleElement = $state<HTMLElement | null>(null);
 
@@ -63,6 +79,9 @@
   {/if}
   {#if data.draft}
     <meta name="robots" content="noindex" />
+  {:else}
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -- Escaped structured data from repository-owned Markdown. -->
+    {@html `<script type="application/ld+json">${articleJsonLd}</script>`}
   {/if}
 </svelte:head>
 

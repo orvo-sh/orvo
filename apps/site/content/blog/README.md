@@ -1,6 +1,6 @@
 # Blog content
 
-Each `*.md` file in this directory (except this README, which the loader excludes) is one post at `/blog/<file-name>`. Posts use the same front matter parser and `marked` + `highlight.js` pipeline as the docs.
+Each `*.md` file in this directory (except this README, which the loader excludes) is one post at `/blog/<file-name>`. The raw source (including front matter) is available at `/blog/<file-name>.md`, with the same draft visibility rules. Posts use the same front matter parser and `marked` + `highlight.js` pipeline as the docs.
 
 ## Front matter
 

@@ -7,8 +7,8 @@ import { markedHighlight } from 'marked-highlight';
 
 import type { PageServerLoad } from './$types';
 
-// Drafts exist only in dev, so production may have no slugs to prerender.
-const prerender = false;
+const prerender = true;
+const entries = () => posts.filter(({ draft }) => !draft).map(({ slug }) => ({ slug }));
 
 const load: PageServerLoad = async ({ params }) => {
   const post = posts.find(({ slug }) => slug === params.slug);
@@ -53,4 +53,4 @@ const load: PageServerLoad = async ({ params }) => {
   };
 };
 
-export { load, prerender };
+export { entries, load, prerender };

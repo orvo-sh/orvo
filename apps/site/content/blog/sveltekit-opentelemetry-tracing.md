@@ -11,6 +11,8 @@ coverHeight: 1260
 featured: true
 ---
 
+AI makes it easier to ship software. It doesn't make that software easier to understand when something goes wrong. You still need to know what your code is doing once it's running, not just what you intended it to do.
+
 A customer says checkout is slow. You open your server logs and find a request that took 400ms. Great, but what happened during those 400ms? Did your database query take too long? Was it the call to the shipping provider? Did something else happen before the request even reached that part of the code?
 
 You could put a `console.time()` around each operation you suspect, redeploy and wait for the problem to happen again. What I'd rather have is a record of the request with timings for the individual bits of work. That's a trace.

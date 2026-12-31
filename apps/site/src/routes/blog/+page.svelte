@@ -1,10 +1,31 @@
 <script lang="ts">
   /* eslint-disable svelte/no-navigation-without-resolve -- category links append a query string to resolve('/blog') */
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
+  import { onMount } from 'svelte';
   import DecieAvatar from '$lib/assets/decie-avatar.jpg';
   import CtaSection from '../(home)/_components/cta-section.svelte';
 
   let { data } = $props();
+  let mounted = $state(false);
+
+  onMount(() => {
+    mounted = true;
+  });
+
+  const category = $derived(
+    mounted
+      ? (data.allCategories.find(
+          (name) => name.toLowerCase() === page.url.searchParams.get('category')?.toLowerCase()
+        ) ?? null)
+      : null
+  );
+  const featured = $derived(category ? null : data.featured);
+  const visiblePosts = $derived(
+    data.posts.filter(
+      (post) => post.slug !== featured?.slug && (!category || post.category === category)
+    )
+  );
 
   const formatDate = (date: string) =>
     new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
@@ -16,12 +37,26 @@
 </script>
 
 <svelte:head>
-  <title>{data.category ? `${data.category} · Blog` : 'Blog'} · Orvo</title>
+  <title>{category ? `${category} · Blog` : 'Blog'} · Orvo</title>
   <meta
     name="description"
     content="Engineering notes and practical observability guides from the team building Orvo."
   />
   <link rel="canonical" href={data.canonicalUrl} />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Orvo Blog" />
+  <meta
+    property="og:description"
+    content="Engineering notes and practical observability guides from the team building Orvo."
+  />
+  <meta property="og:url" content={data.canonicalUrl} />
+  <meta property="og:site_name" content="Orvo" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Orvo Blog" />
+  <meta
+    name="twitter:description"
+    content="Engineering notes and practical observability guides from the team building Orvo."
+  />
 </svelte:head>
 
 <main class="min-h-[calc(100svh-22rem)]">
@@ -43,23 +78,21 @@
   <div class="mx-auto w-full max-w-6xl px-3 pt-8 pb-4 md:px-6 md:pt-10">
     {#if data.categories.length}
       <nav aria-label="Blog categories" class="flex flex-wrap items-center gap-x-6 gap-y-2">
-        {#each [null, ...data.categories] as category (category ?? 'all')}
+        {#each [null, ...data.categories] as item (item ?? 'all')}
           <a
-            href={category
-              ? `${resolve('/blog')}?category=${category.toLowerCase()}`
-              : resolve('/blog')}
-            aria-current={data.category === category ? 'page' : undefined}
-            class:text-primary!={data.category === category}
+            href={item ? `${resolve('/blog')}?category=${item.toLowerCase()}` : resolve('/blog')}
+            aria-current={category === item ? 'page' : undefined}
+            class:text-primary!={category === item}
             class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/40 rounded-md py-1.5 text-sm transition-colors outline-none focus-visible:ring-[3px]"
           >
-            {category ?? 'All'}
+            {item ?? 'All'}
           </a>
         {/each}
       </nav>
     {/if}
 
-    {#if data.featured}
-      {@const post = data.featured}
+    {#if featured}
+      {@const post = featured}
       <a
         href={resolve('/blog/[slug]', { slug: post.slug })}
         class="group focus-visible:ring-ring/40 mt-10 grid items-start gap-10 rounded-xl outline-none focus-visible:ring-[3px] {post.cover
@@ -107,9 +140,9 @@
       </a>
     {/if}
 
-    {#if data.posts.length}
-      <div class="divide-border divide-y {data.featured ? 'mt-14 border-t' : 'mt-8 border-t'}">
-        {#each data.posts as post (post.slug)}
+    {#if visiblePosts.length}
+      <div class="divide-border divide-y {featured ? 'mt-14 border-t' : 'mt-8 border-t'}">
+        {#each visiblePosts as post (post.slug)}
           <a
             href={resolve('/blog/[slug]', { slug: post.slug })}
             class="group focus-visible:ring-ring/40 grid gap-2 rounded-md py-6 outline-none focus-visible:ring-[3px] md:grid-cols-[10rem_1fr] md:gap-8 md:py-8"
@@ -133,14 +166,14 @@
           </a>
         {/each}
       </div>
-    {:else if !data.featured && data.category}
+    {:else if !featured && category}
       <p class="text-secondary-foreground mt-12 text-lg leading-relaxed">
-        No posts in {data.category} yet.
+        No posts in {category} yet.
         <a href={resolve('/blog')} class="text-primary underline-offset-4 hover:underline"
           >See all posts</a
         >
       </p>
-    {:else if !data.featured}
+    {:else if !featured}
       <div class="max-w-xl py-8 md:py-12">
         <h2 class="text-xl font-medium tracking-tight">Articles are on the way.</h2>
         <p class="text-secondary-foreground mt-3 text-base leading-relaxed">
