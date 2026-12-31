@@ -62,7 +62,7 @@ commit) and `cloud.region`. The tick summary is one `uptime-prober: tick` line p
 15 seconds: `warn` when ingest is unreachable, `error` when results were dropped.
 
 `wrangler.jsonc` keeps logs and traces in Cloudflare and exports them over OTLP to the
-destinations `orvo-logs` and `orvo-traces`. Create those under Workers & Pages → Observability →
+destinations `orvo-logs` (logs) and `orvo` (traces). Create those under Workers & Pages → Observability →
 Destinations before deploying, or remove the `destinations` lines. Hosted Orvo points them at its
 own ingest (`/v1/logs` and `/v1/traces`).
 

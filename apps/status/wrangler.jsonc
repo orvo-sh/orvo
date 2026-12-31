@@ -23,24 +23,27 @@
     { "pattern": "*/*", "zone_name": "orvo.page" }
   ],
   "workers_dev": false,
-  // Workers Logs and traces, kept in Cloudflare and exported over OTLP to the destinations of
-  // the same names (Workers & Pages → Observability → Destinations). Hosted Orvo points them at
-  // its own ingest. Without those destinations, remove the two "destinations" lines.
+  // Workers Logs and traces, kept in Cloudflare and exported over OTLP to the account's
+  // "orvo-logs" (logs) and "orvo" (traces) destinations, which point at Orvo's own ingest.
   "observability": {
     "enabled": true,
+    "head_sampling_rate": 1,
+    "redact_query_string": false,
     "logs": {
       "enabled": true,
+      "head_sampling_rate": 1,
       "invocation_logs": true,
-      // Every page view is a request: keep a sample of routine ones. Raise it while debugging.
-      "head_sampling_rate": 0.2,
-      "persist": true,
-      "destinations": ["orvo-logs"]
+      "destinations": ["orvo-logs"],
+      "persist": true
     },
     "traces": {
       "enabled": true,
-      "head_sampling_rate": 0.05,
-      "persist": true,
-      "destinations": ["orvo-traces"]
+      "head_sampling_rate": 1,
+      "destinations": ["orvo"],
+      "persist": true
+    },
+    "issues": {
+      "enabled": false
     }
   }
 }
