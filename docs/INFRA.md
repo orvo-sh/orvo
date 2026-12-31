@@ -24,6 +24,13 @@ afterward. Keep the original ordered migration history for existing databases.
 
 ## Release boundary
 
+Publishing or unpublishing a status page updates its snapshot and routes in the
+configured status bucket before the request completes. If storage is unavailable,
+the saved visibility remains pending and the minute worker retries. The minute
+worker also refreshes monitor state and publication heartbeats. Public errors are
+not cached, and route lookups revalidate against R2 so a previously missing or
+unpublished address can open immediately after publishing.
+
 A push to `main` runs App Tests before publishing app, ingest, and telemetry-writer images tagged by
 commit SHA. Publishing images does not deploy production.
 

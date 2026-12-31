@@ -65,12 +65,13 @@ class StatusPageService {
         : null,
       config: { ...config, publishingEnabled: storage !== null },
     };
+    const publish = createPublishStatusPages({ ...deps, clickhouse });
     this.methods = {
       list: createListStatusPages(deps),
       get: createGetStatusPage(deps),
       create: createCreateStatusPage(deps),
       update: createUpdateStatusPage(deps),
-      setVisibility: createSetStatusPageVisibility(deps),
+      setVisibility: createSetStatusPageVisibility({ ...deps, publish }),
       delete: createDeleteStatusPage(deps),
       saveComponents: createSaveStatusPageComponents(deps),
       createPost: createCreateStatusPagePost(deps),
@@ -79,7 +80,7 @@ class StatusPageService {
       addDomain: createAddStatusPageDomain(deps),
       verifyDomain: createVerifyStatusPageDomain(deps),
       removeDomain: createRemoveStatusPageDomain(deps),
-      publish: createPublishStatusPages({ ...deps, clickhouse }),
+      publish,
     };
   }
 

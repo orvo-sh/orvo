@@ -53,6 +53,12 @@ jobs:
       - name: Check app types
         run: pnpm --filter app check-types
 
+      - name: Check and test public status pages
+        run: |
+          pnpm --filter status check-types
+          pnpm --filter status test
+          pnpm --filter status build
+
       - name: Run app unit, integration, and browser tests
         run: pnpm --filter app test
 

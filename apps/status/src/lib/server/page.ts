@@ -71,7 +71,9 @@ const loadStatusPage = async (
   } else {
     const key =
       lookup.kind === 'slug' ? statusKeys.slug(lookup.slug) : statusKeys.host(lookup.host);
-    const route = await store.read(key).catch(() => null);
+    // Publishing and unpublishing change this small record immediately. Keep the
+    // cached copy for outages, but check R2 before serving a cached tombstone.
+    const route = await store.read(key, { revalidate: true }).catch(() => null);
     if (!route?.body) notFound();
     const parsed = statusRouteSchema.safeParse(JSON.parse(route!.body!));
     if (!parsed.success || parsed.data.state !== 'active') notFound();

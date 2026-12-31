@@ -15,6 +15,7 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { CloudflareSaas } from "../domains";
+import type { createPublishStatusPages } from "./publish";
 import {
   createStatusPageInputSchema,
   setStatusPageVisibilityInputSchema,
@@ -246,7 +247,12 @@ const createUpdateStatusPage =
   };
 
 const createSetStatusPageVisibility =
-  ({ db, logger }: Deps) =>
+  ({
+    db,
+    logger,
+    storage,
+    publish,
+  }: Deps & { publish: ReturnType<typeof createPublishStatusPages> }) =>
   async (
     input: z.input<typeof setStatusPageVisibilityInputSchema>,
     context: { appId: string; userId: string },
@@ -268,7 +274,17 @@ const createSetStatusPageVisibility =
         pageId: page.id,
         visibility: validated.data.visibility,
       });
-      return ok({ visibility: validated.data.visibility });
+      const publication = storage
+        ? await publish({ pageId: page.id, appId: context.appId })
+        : null;
+      return ok({
+        visibility: validated.data.visibility,
+        synced:
+          publication?.success === true &&
+          (validated.data.visibility === "public"
+            ? publication.data.published > 0
+            : publication.data.unpublished > 0),
+      });
     } catch (error) {
       recordError(error);
       logger.error("Failed to change status page visibility", error as Error);

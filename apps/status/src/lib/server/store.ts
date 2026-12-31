@@ -96,13 +96,20 @@ const createStore = async (platform: Platform) => {
   return {
     configured: bucket !== null,
     /** The document's text, null when it doesn't exist; throws only when nothing at all is available. */
-    async read(key: string): Promise<{ body: string | null; stale: boolean }> {
-      const fresh = await cache.get(key, FRESH_SECONDS).catch(() => null);
-      if (fresh) return { body: fresh.body, stale: false };
+    async read(
+      key: string,
+      options: { revalidate?: boolean } = {}
+    ): Promise<{ body: string | null; stale: boolean }> {
+      const fresh = options.revalidate
+        ? null
+        : await cache.get(key, FRESH_SECONDS).catch(() => null);
+      if (fresh?.body) return { body: fresh.body, stale: false };
       if (!bucket) throw new Error('No status bucket configured');
       try {
         const body = await bucket.get(key);
-        cache.put(key, { body, storedAt: Date.now() });
+        // A visitor may open a new address before its first publish. Never retain
+        // that miss: the next request must see a snapshot that has just arrived.
+        if (body !== null) cache.put(key, { body, storedAt: Date.now() });
         return { body, stale: false };
       } catch (error) {
         const old = await cache.get(key, STALE_SECONDS).catch(() => null);

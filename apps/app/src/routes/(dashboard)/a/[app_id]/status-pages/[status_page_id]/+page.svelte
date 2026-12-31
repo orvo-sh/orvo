@@ -65,10 +65,18 @@
       return;
     }
     await invalidateAll();
+    if (data.settings.publishingEnabled && !result.data.synced) {
+      toast.warning(
+        visibility === "public"
+          ? "Saved. Publishing is delayed; we'll retry automatically."
+          : "Saved as draft. Unpublishing is delayed; we'll retry automatically.",
+      );
+      return;
+    }
     toast.success(
       visibility === "public"
         ? data.settings.publishingEnabled
-          ? "Publishing. The page goes live within a minute."
+          ? "Published. Your status page is live."
           : "Marked public. It goes live once publishing is set up."
         : "Unpublished. Visitors now see a not-found page.",
     );

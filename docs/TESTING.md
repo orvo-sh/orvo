@@ -66,6 +66,8 @@ CI gates the app suite (`pnpm --filter app test`), analytics (`pnpm --filter @re
 | Concurrent Scout runs cannot spend the same admission allowance                                | `apps/app/tests/integration/chat-usage/chat-usage-service.test.ts` |
 | Handled exceptions retain error span status                                                    | `apps/app/tests/unit/server/instrumentation.test.ts`               |
 | Failed heartbeat requests do not log their credentials                                         | `apps/ingest/internal/http/http_test.go`                           |
+| Publish writes the selected status page before responding; storage failures retry and concurrent edits remain current | `apps/app/tests/integration/status-page/publish.test.ts` |
+| A missing or unpublished public address becomes readable after publishing without retaining a cached error | `apps/status/tests/public-cache.test.ts` |
 
 App type checking is also a release gate (`pnpm --filter app check-types`).
 
