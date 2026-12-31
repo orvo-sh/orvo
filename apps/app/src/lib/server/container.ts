@@ -44,6 +44,8 @@ import { Email } from "./email";
 import { getServerEnv } from "./env";
 import { OrganizationService } from "./services/organization";
 
+const trialDays = 14;
+
 const createScoutModel = (openai: ReturnType<typeof getServerEnv>["openai"]) =>
   openai.apiKey
     ? createOpenAI({ apiKey: openai.apiKey }).responses(openai.model)
@@ -115,31 +117,33 @@ const createBillingService = (
   }: ReturnType<typeof createInfrastructure>,
 ) =>
   stripe && config.stripe
-    ? new BillingService(db, logger, email!, stripe, {
+    ? new BillingService(db, logger, email, stripe, {
         paymentMethodCache,
         proPriceId: config.stripe.proPriceId,
         ingestOveragePriceId: config.stripe.ingestOveragePriceId,
         scoutOveragePriceId: config.stripe.scoutOveragePriceId,
-        trialDays: 14,
+        trialDays,
         appBaseUrl: config.origin,
         ingestEventName: "orvo_ingest_bytes_cumulative",
         scoutEventName: "orvo_scout_credits_cumulative",
       })
     : null;
 
-const createServerContainer = (logger: Logger) => {
-  const { config, db, clickhouse, storage, stripe, email, encryption } =
-    getInfrastructure();
-  const ingestionKeyService = new IngestionKeyService(db, logger);
-  const agentService = new AgentService(
+/** Everything both the request container and the workers are built from. */
+const createServices = (logger: Logger) => {
+  const {
+    config,
     db,
     clickhouse,
-    logger,
-    ingestionKeyService,
-    {
-      ingestBaseUrl: config.ingestBaseUrl,
-    },
-  );
+    stripe,
+    email,
+    encryption,
+    panelCache,
+    runPanelQuery,
+    statusPageStorage,
+  } = getInfrastructure();
+  const scoutModel = createScoutModel(config.openai);
+  const ingestionKeyService = new IngestionKeyService(db, logger);
   const notificationDeliveryService = new NotificationDeliveryService({
     db,
     logger,
@@ -154,8 +158,8 @@ const createServerContainer = (logger: Logger) => {
   );
   const alertRuleService = new AlertRuleService(db, logger, clickhouse);
   const dashboardService = new DashboardService(db, clickhouse, logger, {
-    panelCache: getInfrastructure().panelCache,
-    runPanelQuery: getInfrastructure().runPanelQuery,
+    panelCache,
+    runPanelQuery,
   });
   const logsService = new LogsService(clickhouse, logger);
   const tracesService = new TracesService(clickhouse, logger);
@@ -187,7 +191,7 @@ const createServerContainer = (logger: Logger) => {
     db,
     clickhouse,
     logger,
-    getInfrastructure().statusPageStorage,
+    statusPageStorage,
     {
       domain: config.statusPages.domain,
       baseUrl: config.statusPages.baseUrl,
@@ -202,8 +206,6 @@ const createServerContainer = (logger: Logger) => {
     alertRuleService,
     clickhouse,
   });
-  const invitationService = new InvitationService(db);
-  const onboardingService = new OnboardingService(db, logger);
   const chatUsageService = new ChatUsageService({
     db,
     logger,
@@ -215,57 +217,11 @@ const createServerContainer = (logger: Logger) => {
       : undefined,
   });
   const billingService = createBillingService(logger, getInfrastructure());
-  const uploadService = new UploadService(logger, storage, {
-    cdnBaseUrl: config.cdnBaseUrl,
-    maxUploadSizeBytes: MAX_UPLOAD_FILE_SIZE_BYTES,
-  });
-
   const organizationService = new OrganizationService({
     db,
     stripe,
     logger,
     appService,
-  });
-
-  const authService = createAuth(db, logger, email, billingService, {
-    deleteSoleOrganization: (input, context) =>
-      organizationService.deleteOrganization(input, context),
-    secret: config.authSecret,
-    baseUrl: config.origin,
-    github: config.github,
-    stripe:
-      stripe && config.stripe
-        ? {
-            client: stripe,
-            webhookSecret: config.stripe.webhookSecret,
-            proPriceId: config.stripe.proPriceId,
-            ingestOveragePriceId: config.stripe.ingestOveragePriceId,
-            scoutOveragePriceId: config.stripe.scoutOveragePriceId,
-            trialDays: 14,
-          }
-        : undefined,
-  });
-  const mcpOauthGrantService = new McpOauthGrantService(db, logger);
-  const mcpService = new McpService({
-    alertRuleService,
-    appService,
-    heartbeatService,
-    incidentService,
-    logsService,
-    metricsService,
-    tracesService,
-  });
-  const scoutModel = createScoutModel(config.openai);
-  const appSearchService = new AppSearchService(db, logger, metricsService);
-  const scoutNavigationService = new ScoutNavigationService({
-    db,
-    logger,
-    model: scoutModel,
-    usage: chatUsageService,
-    dashboards: dashboardService,
-    deployments: deploymentsService,
-    traces: tracesService,
-    search: appSearchService,
   });
   const chatService = new ChatService(
     db,
@@ -306,169 +262,120 @@ const createServerContainer = (logger: Logger) => {
   });
 
   return {
-    organizationService,
+    services: {
+      ingestionKeyService,
+      notificationDestinationService,
+      alertRuleService,
+      dashboardService,
+      logsService,
+      tracesService,
+      deploymentsService,
+      incidentService,
+      metricsService,
+      heartbeatService,
+      uptimeService,
+      statusPageService,
+      appService,
+      billingService,
+      organizationService,
+      chatService,
+      slackIntegrationService,
+    },
+    // Building blocks that routes must not reach through the container.
+    internal: { scoutModel, chatUsageService, notificationDeliveryService },
+  };
+};
+
+const createServerContainer = (logger: Logger) => {
+  const { config, db, clickhouse, storage, stripe, email } =
+    getInfrastructure();
+  const {
+    services,
+    internal: { scoutModel, chatUsageService },
+  } = createServices(logger);
+  const agentService = new AgentService(
+    db,
+    clickhouse,
+    logger,
+    services.ingestionKeyService,
+    {
+      ingestBaseUrl: config.ingestBaseUrl,
+    },
+  );
+  const invitationService = new InvitationService(db);
+  const onboardingService = new OnboardingService(db, logger);
+  const uploadService = new UploadService(logger, storage, {
+    cdnBaseUrl: config.cdnBaseUrl,
+    maxUploadSizeBytes: MAX_UPLOAD_FILE_SIZE_BYTES,
+  });
+  const authService = createAuth(db, logger, email, services.billingService, {
+    deleteSoleOrganization: (input, context) =>
+      services.organizationService.deleteOrganization(input, context),
+    secret: config.authSecret,
+    baseUrl: config.origin,
+    github: config.github,
+    stripe:
+      stripe && config.stripe
+        ? {
+            client: stripe,
+            webhookSecret: config.stripe.webhookSecret,
+            proPriceId: config.stripe.proPriceId,
+            ingestOveragePriceId: config.stripe.ingestOveragePriceId,
+            scoutOveragePriceId: config.stripe.scoutOveragePriceId,
+            trialDays,
+          }
+        : undefined,
+  });
+  const mcpOauthGrantService = new McpOauthGrantService(db, logger);
+  const mcpService = new McpService(services);
+  const appSearchService = new AppSearchService(
+    db,
+    logger,
+    services.metricsService,
+  );
+  const scoutNavigationService = new ScoutNavigationService({
+    db,
+    logger,
+    model: scoutModel,
+    usage: chatUsageService,
+    dashboards: services.dashboardService,
+    deployments: services.deploymentsService,
+    traces: services.tracesService,
+    search: appSearchService,
+  });
+
+  return {
+    ...services,
+    agentService,
+    appSearchService,
     authService,
+    invitationService,
     mcpOauthGrantService,
     mcpService,
-    agentService,
-    dashboardService,
-    deploymentsService,
-    uploadService,
-    scoutNavigationService,
-    appSearchService,
-    billingService,
-    chatService,
-    appService,
-    invitationService,
-    alertRuleService,
-    heartbeatService,
-    uptimeService,
-    statusPageService,
-    ingestionKeyService,
-    incidentService,
-    logsService,
-    metricsService,
-    notificationDestinationService,
     onboardingService,
-    slackIntegrationService,
-    tracesService,
+    scoutNavigationService,
+    uploadService,
   };
 };
 
 const createWorkerContainer = (logger: Logger) => {
-  const { config, db, clickhouse, email, encryption, stripe } =
-    getInfrastructure();
-  const billingService = createBillingService(logger, getInfrastructure());
-  const notificationDeliveryService = new NotificationDeliveryService({
-    db,
-    logger,
-    encryption,
-    email,
-  });
-  const notificationDestinationService = new NotificationDestinationService(
-    db,
-    logger,
-    encryption,
-    notificationDeliveryService,
-  );
-  const incidentService = new IncidentService(db, logger);
-  const ingestionKeyService = new IngestionKeyService(db, logger);
-  const alertRuleService = new AlertRuleService(db, logger, clickhouse);
-  const dashboardService = new DashboardService(db, clickhouse, logger, {
-    panelCache: getInfrastructure().panelCache,
-    runPanelQuery: getInfrastructure().runPanelQuery,
-  });
-  const logsService = new LogsService(clickhouse, logger);
-  const tracesService = new TracesService(clickhouse, logger);
-  const deploymentsService = new DeploymentService(db, clickhouse, logger);
-  const metricsService = new MetricsService(clickhouse, logger);
-  const heartbeatService = new HeartbeatService(
-    db,
-    clickhouse,
-    logger,
-    incidentService,
-    {
-      appBaseUrl: config.origin,
-      ingestBaseUrl: config.ingestBaseUrl,
-      subscriptionRequired: !config.deployment.selfHosted,
-    },
-  );
-  const uptimeService = new UptimeService(
-    db,
-    clickhouse,
-    logger,
-    incidentService,
-    {
-      appBaseUrl: config.origin,
-      subscriptionRequired: !config.deployment.selfHosted,
-    },
-  );
-  const statusPageService = new StatusPageService(
-    db,
-    clickhouse,
-    logger,
-    getInfrastructure().statusPageStorage,
-    {
-      domain: config.statusPages.domain,
-      baseUrl: config.statusPages.baseUrl,
-      cnameTarget: config.statusPages.cnameTarget,
-      cloudflare: config.statusPages.cloudflare,
-    },
-  );
-  const appService = new AppService({
-    db,
-    logger,
-    ingestionKeyService,
-    alertRuleService,
-    clickhouse,
-  });
-  const chatUsageService = new ChatUsageService({
-    db,
-    logger,
-    selfHosted: config.deployment.selfHosted
-      ? {
-          credits: config.deployment.scoutCredits,
-          retentionDays: config.deployment.retentionDays,
-        }
-      : undefined,
-  });
-  const chatService = new ChatService(
-    db,
-    logger,
-    createScoutModel(config.openai),
-    chatUsageService,
-    {
-      dashboardService,
-      deploymentsService,
-      alertRuleService,
-      appService,
-      logsService,
-      tracesService,
-      metricsService,
-      incidentService,
-      heartbeatService,
-      notificationDestinationService,
-    },
-    config.encryptionSecret,
-    config.cdnBaseUrl,
-    createScoutPolicy(config.openai),
-  );
-  const slackIntegrationService = new SlackIntegrationService({
-    db,
-    logger,
-    encryption,
-    incidentService,
-    chatService,
-    config: {
-      clientId: config.slack.clientId,
-      clientSecret: config.slack.clientSecret,
-      redirectUri: new URL(
-        "/api/integrations/slack/callback",
-        config.origin,
-      ).toString(),
-      origin: config.origin,
-    },
-  });
-
-  const organizationService = new OrganizationService({
-    db,
-    logger,
-    appService,
-    stripe,
-  });
+  const { db, clickhouse } = getInfrastructure();
+  const {
+    services,
+    internal: { notificationDeliveryService },
+  } = createServices(logger);
 
   return {
-    organizationService,
-    billingService,
+    billingService: services.billingService,
     clickhouse,
     db,
-    deploymentsService,
-    heartbeatService,
-    uptimeService,
-    statusPageService,
-    incidentService,
+    heartbeatService: services.heartbeatService,
+    incidentService: services.incidentService,
     notificationDeliveryService,
-    slackIntegrationService,
+    organizationService: services.organizationService,
+    slackIntegrationService: services.slackIntegrationService,
+    statusPageService: services.statusPageService,
+    uptimeService: services.uptimeService,
   };
 };
 
