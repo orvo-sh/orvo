@@ -8,11 +8,9 @@
 
   let {
     log,
-    timezone,
     onClose,
   }: {
     log: LogRecord;
-    timezone: string;
     onClose: () => void;
   } = $props();
 

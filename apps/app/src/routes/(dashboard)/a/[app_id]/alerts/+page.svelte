@@ -91,12 +91,8 @@
   let togglingRuleId = $state("");
   let deletingRuleId = $state("");
   let deleteRuleId = $state<string | null>(null);
-  let rules = $state<AlertRule[]>([]);
+  const rules: AlertRule[] = $derived(data.rules);
   let activeTab = $state<"all" | "incident" | "healthy" | "disabled">("all");
-
-  $effect(() => {
-    rules = data.rules;
-  });
 
   const comparatorSymbols: Record<string, string> = {
     gt: ">",

@@ -200,6 +200,8 @@
       </HoverCard.Root>
     {:else if value.type === "link"}
       <div class="min-w-0">
+        <!-- Callers pass a resolved href. -->
+        <!-- eslint-disable svelte/no-navigation-without-resolve -->
         <a
           href={value.href}
           class="inline-flex min-w-0 items-center gap-1 font-medium text-secondary-foreground underline underline-offset-4 transition-colors hover:text-foreground"
@@ -207,6 +209,7 @@
           <span class="truncate">{value.label}</span>
           <IconExternalLink class="size-3.5 shrink-0" />
         </a>
+        <!-- eslint-enable svelte/no-navigation-without-resolve -->
       </div>
     {:else if value.type === "number"}
       <span class="break-all whitespace-pre-wrap">

@@ -63,7 +63,6 @@ class LogsPageState {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   rangeEnd = $state(new Date());
 
-  logTimezone = $derived(Intl.DateTimeFormat().resolvedOptions().timeZone);
   normalizedFilters = $derived(this.filters.activeFilters);
   selectedLog = $derived(
     this.selectedLogId

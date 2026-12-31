@@ -48,13 +48,7 @@
     }
   };
 
-  let {
-    span,
-    onClose,
-  }: {
-    span: SpanRow;
-    onClose: () => void;
-  } = $props();
+  let { span }: { span: SpanRow } = $props();
 
   const status = $derived(STATUS_META[span.status_code] ?? STATUS_META[0]);
   const technology = $derived(getSpanTechnology(span));
