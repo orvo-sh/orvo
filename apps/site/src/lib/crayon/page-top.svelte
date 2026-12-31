@@ -3,7 +3,7 @@
   import type { Pt } from './geometry';
   import Ribbon from './ribbon.svelte';
 
-  /** A page opening on the blue wash. The ribbon draws its lower edge. */
+  /** A page opening on the neutral background. The ribbon draws its lower edge. */
   let { children }: { children: Snippet } = $props();
 
   const wide: Pt[] = [
@@ -32,7 +32,7 @@
   ];
 </script>
 
-<section class="bg-crayon-wash relative isolate overflow-hidden">
+<section class="bg-background relative isolate overflow-hidden">
   <Ribbon
     reveal
     solid

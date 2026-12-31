@@ -79,7 +79,7 @@
             href={item ? `${resolve('/blog')}?category=${item.toLowerCase()}` : resolve('/blog')}
             aria-current={category === item ? 'page' : undefined}
             class:text-primary!={category === item}
-            class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/40 rounded-md py-1.5 text-sm transition-colors outline-none focus-visible:ring-[3px]"
+            class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/40 rounded-md py-1.5 text-lg transition-colors outline-none focus-visible:ring-[3px]"
           >
             {item ?? 'All'}
           </a>
