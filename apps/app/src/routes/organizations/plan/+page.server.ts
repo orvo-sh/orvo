@@ -30,7 +30,8 @@ export const load = (async (event) => {
       userId: event.locals.auth!.user.id,
     });
 
-    if (!appsResult.success || appsResult.data.apps.length === 0) {
+    if (!appsResult.success) error(500, appsResult.error);
+    if (appsResult.data.apps.length === 0) {
       throw redirect(302, "/apps/new");
     }
 

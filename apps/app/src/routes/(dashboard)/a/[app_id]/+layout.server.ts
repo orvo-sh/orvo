@@ -1,57 +1,23 @@
-import { getActiveOrganizationId } from "$lib/server/request-context";
+import { requireOrganization } from "$lib/auth-guards";
 import { error, redirect } from "@sveltejs/kit";
 import type { LayoutServerLoad } from "./$types";
 
 export const load = (async (event) => {
   event.depends("app:scout-usage");
-  const auth = event.locals.auth;
-
-  if (!auth) {
-    throw redirect(302, "/sign-in");
-  }
-
-  if (!auth.user.emailVerified) {
-    throw redirect(
-      302,
-      `/verify-email?email=${encodeURIComponent(auth.user.email)}`,
-    );
-  }
-
-  const organizations =
-    await event.locals.container.authService.api.listOrganizations({
-      headers: event.request.headers,
-    });
-
-  if (organizations.length === 0) {
-    throw redirect(302, "/organizations/new");
-  }
-
-  const activeOrganizationId = getActiveOrganizationId(event);
-  if (
-    !activeOrganizationId ||
-    !organizations.some(
-      (organization) => organization.id === activeOrganizationId,
-    )
-  ) {
-    throw redirect(302, "/organizations");
-  }
-
-  const currentOrganization =
-    organizations.find(
-      (organization) => organization.id === activeOrganizationId,
-    ) ?? null;
-  if (!currentOrganization) {
-    throw redirect(302, "/organizations");
-  }
+  const {
+    auth,
+    organizations,
+    activeOrganizationId,
+    activeOrganization: currentOrganization,
+  } = await requireOrganization(event, {
+    noOrganizationsRedirectTo: "/organizations/new",
+  });
 
   const appsResult = await event.locals.container.appService.listApps({
     organizationId: activeOrganizationId,
     userId: auth.user.id,
   });
-
-  if (!appsResult.success) {
-    throw redirect(302, "/apps/new");
-  }
+  if (!appsResult.success) error(500, appsResult.error);
 
   const apps = appsResult.data.apps;
   if (apps.length === 0) {
