@@ -187,6 +187,7 @@ const parseServerEnv = (source: EnvSource = env) => {
     ingestBaseUrl,
     encryptionSecret,
     authSecret,
+    authRateLimit: source.MODE !== "test",
     resendApiKey: source.RESEND_API_KEY,
     emailFrom: source.EMAIL_FROM,
     cdnBaseUrl: optionalUrlEnv("CDN_BASE_URL", source),

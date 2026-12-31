@@ -313,6 +313,7 @@ const createServerContainer = (logger: Logger) => {
       services.organizationService.deleteOrganization(input, context),
     secret: config.authSecret,
     baseUrl: config.origin,
+    rateLimit: config.authRateLimit,
     github: config.github,
     stripe:
       stripe && config.stripe

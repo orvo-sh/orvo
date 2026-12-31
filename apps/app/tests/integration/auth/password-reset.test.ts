@@ -64,6 +64,7 @@ describe("password reset", () => {
       {
         secret: "password-reset-test-secret-at-least-32-characters",
         baseUrl: origin,
+        rateLimit: false,
       },
     );
     const response = await post("sign-up/email", {
