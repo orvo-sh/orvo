@@ -3,7 +3,11 @@
   import Ink from './ink.svelte';
 
   /** The loose ends of a coloured-in band: short slanted strokes that run past its edge. */
-  let { side, seed = 1 }: { side: 'top' | 'bottom'; seed?: number } = $props();
+  let {
+    side,
+    seed = 1,
+    color = 'var(--color-crayon-grey)'
+  }: { side: 'top' | 'bottom'; seed?: number; color?: string } = $props();
   const W = 2880;
   const H = 130;
   const strokes: Stroke = $derived(
@@ -31,17 +35,17 @@
           2
         )
       )}
-      stroke="var(--color-crayon-grey)"
+      stroke={color}
       stroke-width="36"
       stroke-linecap="round"
       stroke-linejoin="round"
     />
-    <rect y={H - 52} width={W} height="60" fill="var(--color-crayon-grey)" />
+    <rect y={H - 52} width={W} height="60" fill={color} />
   </Ink>
   <Ink viewBox="0 0 {W} {H}" class="size-full">
     <path
       d={toPath(wobble(strokes, seed, 2))}
-      stroke="var(--color-crayon-grey)"
+      stroke={color}
       stroke-width="34"
       stroke-linecap="round"
       stroke-linejoin="round"

@@ -3,6 +3,7 @@
   import { resolve } from '$app/paths';
   import { track } from '@repo/analytics';
   import OrvoLogoTrimmed from '$lib/brand/orvo-logo-trimmed.webp';
+  import { products } from '$lib/products';
 
   import { IconExternalLink } from '@tabler/icons-svelte';
 
@@ -10,15 +11,11 @@
     {
       label: 'Product',
       items: [
-        { label: 'Distributed tracing', href: '/docs/product/traces', external: false },
-        { label: 'Service map', href: '/docs/product/service-map', external: false },
-        { label: 'Log management', href: '/docs/product/logs', external: false },
-        { label: 'Metrics monitoring', href: '/docs/product/metrics', external: false },
-        { label: 'Alerting', href: '/docs/product/alerts', external: false },
-        { label: 'Heartbeat monitoring', href: '/docs/product/heartbeats', external: false },
-        { label: 'Deployment tracking', href: '/docs/product/deployments', external: false },
-        { label: 'Scout AI', href: '/', hash: 'scout', external: false },
-        { label: 'MCP', href: '/docs/integrations/mcp', external: false },
+        ...products.map(({ slug, title }) => ({
+          label: title,
+          href: `/product/${slug}` as const,
+          external: false as const
+        })),
         { label: 'Pricing', href: '/pricing', external: false }
       ]
     },
@@ -89,9 +86,7 @@
                     ? item.href
                     : 'page' in item
                       ? resolve('/legal/[page]', { page: item.page })
-                      : 'hash' in item
-                        ? `${resolve(item.href)}#${item.hash}`
-                        : resolve(item.href)}
+                      : resolve(item.href)}
                   onclick={item.label === 'Create account'
                     ? () => track('signup_clicked', { placement: 'footer' })
                     : undefined}

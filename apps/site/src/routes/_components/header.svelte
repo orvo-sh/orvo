@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { products } from '$lib/products';
   import { track } from '@repo/analytics';
   import { cn } from '@repo/components';
   import { GitHubIcon } from '@repo/components/icons/github';
@@ -9,53 +10,11 @@
   import { IconMenu, IconX } from '@tabler/icons-svelte';
   import type { HTMLAttributes } from 'svelte/elements';
 
-  const productFeatures = [
-    {
-      href: '/docs/product/traces',
-      title: 'Distributed tracing',
-      content: 'Follow requests across services and dependencies.'
-    },
-    {
-      href: '/docs/product/service-map',
-      title: 'Service map',
-      content: 'See how services, databases, and external APIs connect.'
-    },
-    {
-      href: '/docs/product/logs',
-      title: 'Log management',
-      content: 'Search, filter, and investigate application logs.'
-    },
-    {
-      href: '/docs/product/metrics',
-      title: 'Metrics monitoring',
-      content: 'Track performance, errors, and system health.'
-    },
-    {
-      href: '/docs/product/alerts',
-      title: 'Alerting',
-      content: 'Get notified when your telemetry crosses a threshold.'
-    },
-    {
-      href: '/docs/product/heartbeats',
-      title: 'Heartbeat monitoring',
-      content: 'Know when jobs and processes miss a check-in.'
-    },
-    {
-      href: '/docs/product/deployments',
-      title: 'Deployment tracking',
-      content: 'Record releases from CI/CD, see them on charts, and spot post-deploy regressions.'
-    },
-    {
-      href: '/#scout',
-      title: 'Scout AI',
-      content: 'Ask questions and investigate your telemetry.'
-    },
-    {
-      href: '/docs/integrations/mcp',
-      title: 'MCP',
-      content: 'Give your AI agent read-only access to Orvo telemetry.'
-    }
-  ];
+  const productFeatures = products.map(({ slug, title, content }) => ({
+    href: `/product/${slug}`,
+    title,
+    content
+  }));
 
   let mobileSheetOpen = $state(false);
   let scrollY = $state(0);

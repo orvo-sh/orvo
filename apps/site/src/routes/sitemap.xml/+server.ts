@@ -1,3 +1,4 @@
+import { products } from '$lib/products';
 import { posts } from '$lib/server/blog';
 import { docs } from '$lib/server/docs';
 import { legalDocuments } from '$lib/server/legal';
@@ -19,6 +20,7 @@ export const GET: RequestHandler = () => {
   const paths = [
     '/',
     '/pricing',
+    ...products.map(({ slug }) => '/product/' + slug),
     '/blog',
     ...posts.filter(({ draft }) => !draft).map(({ slug }) => '/blog/' + slug),
     ...docs.filter(({ key }) => /^[^/]+\/[^/]+$/.test(key)).map(({ key }) => '/docs/' + key),
