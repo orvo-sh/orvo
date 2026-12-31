@@ -32,7 +32,11 @@ import { BaseWorker } from "./base-worker";
 
 const evaluationIntervalMs = 60_000;
 const leaseDurationMs = 60_000;
-const maxRulesPerCycle = 25;
+// Stop claiming before the next cron run; unfinished rules stay due and go first.
+const runBudgetMs = 50_000;
+
+const startOfMinute = (time: number) =>
+  Math.floor(time / evaluationIntervalMs) * evaluationIntervalMs;
 
 class ThresholdAlertWorker extends BaseWorker {
   name = "threshold-alerts";
@@ -43,7 +47,7 @@ class ThresholdAlertWorker extends BaseWorker {
     private db: DB,
     private clickhouse: ClickHouse,
     private incidentService: IncidentService,
-    private config: { appBaseUrl: string },
+    private config: { appBaseUrl: string; concurrency?: number },
   ) {
     super(logger, "ThresholdAlertWorker");
   }
@@ -53,47 +57,51 @@ class ThresholdAlertWorker extends BaseWorker {
   }
 
   private async processDueRules() {
-    const now = new Date();
-    const dueRules = await this.db.query.alertRule.findMany({
-      where: and(
-        eq(alertRule.isEnabled, true),
-        sql`EXISTS (SELECT 1 FROM app WHERE app.id = ${alertRule.appId} AND app.deletion_requested_at IS NULL)`,
-        lte(alertRule.nextEvaluationAt, now),
-      ),
-      orderBy: [asc(alertRule.nextEvaluationAt)],
-      limit: maxRulesPerCycle,
-    });
+    const startedAt = Date.now();
+    let evaluated = 0;
 
-    for (const rule of dueRules) {
-      const claimed = await this.claimRule(rule.id);
-      if (!claimed) {
-        continue;
-      }
-
-      try {
-        await this.evaluateRule(claimed);
-      } catch (error) {
-        this.logger.error(
-          `ThresholdAlertWorker: failed to evaluate rule ${rule.id}`,
-          error instanceof Error ? error : undefined,
+    const evaluateUntilDone = async () => {
+      while (Date.now() - startedAt < runBudgetMs) {
+        const rule = await this.claimNextRule();
+        if (!rule) return;
+        // Due again on the next minute boundary, so the next cron run always finds
+        // it. Counting from when evaluation finished would land just after that run.
+        const nextEvaluationAt = new Date(
+          startOfMinute(Date.now()) + evaluationIntervalMs,
         );
-        await this.finishRuleEvaluation(claimed);
+
+        try {
+          await this.evaluateRule(rule);
+        } catch (error) {
+          this.logger.error(
+            `processDueRules: failed to evaluate rule ${rule.id}`,
+            error instanceof Error ? error : undefined,
+          );
+        }
+        await this.finishRuleEvaluation(rule, nextEvaluationAt);
+        evaluated += 1;
       }
+    };
+
+    await Promise.all(
+      Array.from({ length: this.config.concurrency ?? 5 }, evaluateUntilDone),
+    );
+
+    if (Date.now() - startedAt >= runBudgetMs) {
+      this.logger.warn("processDueRules: run ended with rules still due", {
+        evaluated,
+        durationMs: Date.now() - startedAt,
+      });
     }
   }
 
-  private async claimRule(ruleId: string) {
+  private async claimNextRule() {
     const now = new Date();
-    const leaseToken = genId("alse");
-    const rows = await this.db
-      .update(alertRule)
-      .set({
-        evaluationLeaseToken: leaseToken,
-        evaluationLeaseExpiresAt: new Date(now.getTime() + leaseDurationMs),
-      })
+    const nextRule = this.db
+      .select({ id: alertRule.id })
+      .from(alertRule)
       .where(
         and(
-          eq(alertRule.id, ruleId),
           eq(alertRule.isEnabled, true),
           sql`EXISTS (SELECT 1 FROM app WHERE app.id = ${alertRule.appId} AND app.deletion_requested_at IS NULL)`,
           lte(alertRule.nextEvaluationAt, now),
@@ -103,9 +111,19 @@ class ThresholdAlertWorker extends BaseWorker {
           ),
         ),
       )
+      .orderBy(asc(alertRule.nextEvaluationAt))
+      .limit(1)
+      .for("update", { skipLocked: true });
+    const [claimed] = await this.db
+      .update(alertRule)
+      .set({
+        evaluationLeaseToken: genId("alse"),
+        evaluationLeaseExpiresAt: new Date(now.getTime() + leaseDurationMs),
+      })
+      .where(eq(alertRule.id, sql`(${nextRule})`))
       .returning();
 
-    return rows[0] ?? null;
+    return claimed ?? null;
   }
 
   private async lockRule(tx: Tx, rule: typeof alertRule.$inferSelect) {
@@ -127,9 +145,7 @@ class ThresholdAlertWorker extends BaseWorker {
   }
 
   private async evaluateRule(rule: typeof alertRule.$inferSelect) {
-    const windowEndAt = new Date(
-      Math.floor(Date.now() / evaluationIntervalMs) * evaluationIntervalMs,
-    );
+    const windowEndAt = new Date(startOfMinute(Date.now()));
     const windowStartAt = new Date(
       windowEndAt.getTime() - rule.windowMinutes * 60_000,
     );
@@ -223,8 +239,6 @@ class ThresholdAlertWorker extends BaseWorker {
         );
       }
     }
-
-    await this.finishRuleEvaluation(rule);
   }
 
   private async openIncident(
@@ -465,12 +479,15 @@ class ThresholdAlertWorker extends BaseWorker {
     });
   }
 
-  private async finishRuleEvaluation(rule: typeof alertRule.$inferSelect) {
+  private async finishRuleEvaluation(
+    rule: typeof alertRule.$inferSelect,
+    nextEvaluationAt: Date,
+  ) {
     await this.db
       .update(alertRule)
       .set({
         lastEvaluatedAt: new Date(),
-        nextEvaluationAt: new Date(Date.now() + evaluationIntervalMs),
+        nextEvaluationAt,
         evaluationLeaseToken: null,
         evaluationLeaseExpiresAt: null,
       })
