@@ -13,11 +13,10 @@
     "STATUS_HOME_URL": "https://orvo.sh"
   },
   // Hosted Orvo's addresses. Never add a catch-all route on orvo.sh: it would capture the app.
-  // Route only our zone's hostnames; a hostless "*/*" requires Cloudflare for SaaS.
+  // "*/*" on orvo.page covers every page subdomain and every customer custom hostname.
   "routes": [
     { "pattern": "status.orvo.sh", "custom_domain": true },
-    { "pattern": "orvo.page/*", "zone_name": "orvo.page" },
-    { "pattern": "*.orvo.page/*", "zone_name": "orvo.page" }
+    { "pattern": "*/*", "zone_name": "orvo.page" }
   ],
   "workers_dev": false,
   "observability": { "enabled": true }
