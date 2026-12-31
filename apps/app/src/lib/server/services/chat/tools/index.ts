@@ -672,4 +672,11 @@ const createChatTools = (
   };
 };
 
-export { createChatTools };
+/**
+ * App tools run without asking only when their name says they read. Anything else,
+ * including a tool added later, needs the user's approval.
+ */
+const requiresApproval = (toolName: string) =>
+  !/^(get|list|query|search)_/.test(toolName);
+
+export { createChatTools, requiresApproval };
