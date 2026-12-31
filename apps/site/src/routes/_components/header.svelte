@@ -111,6 +111,14 @@
         <NavigationMenu.Item>
           <NavigationMenu.Link>
             {#snippet child()}
+              <Button href="/blog" variant="link" class="text-foreground">Blog</Button>
+            {/snippet}
+          </NavigationMenu.Link>
+        </NavigationMenu.Item>
+
+        <NavigationMenu.Item>
+          <NavigationMenu.Link>
+            {#snippet child()}
               <Button href="https://app.orvo.sh/sign-in" variant="link" class="text-foreground"
                 >Sign in</Button
               >
@@ -203,6 +211,20 @@
               }}
             >
               Docs
+            </Button>
+
+            <Button
+              href="/blog"
+              size="xl"
+              variant="ghost"
+              class="w-full justify-start"
+              onclick={() => {
+                queueMicrotask(() => {
+                  mobileSheetOpen = false;
+                });
+              }}
+            >
+              Blog
             </Button>
 
             <Button

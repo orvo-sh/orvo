@@ -3,6 +3,8 @@
   import { track } from '@repo/analytics';
   import { Button } from '@repo/components/ui/button';
   import { IconArrowRight } from '@tabler/icons-svelte';
+
+  let { placement = 'bottom_cta' }: { placement?: string } = $props();
 </script>
 
 <section
@@ -23,7 +25,7 @@
   >
     <Button
       href="https://app.orvo.sh/sign-up"
-      onclick={() => track('signup_clicked', { placement: 'bottom_cta' })}
+      onclick={() => track('signup_clicked', { placement })}
       size="lg"
       class="w-full sm:w-auto"
     >

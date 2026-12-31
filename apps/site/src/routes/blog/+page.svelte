@@ -1,0 +1,161 @@
+<script lang="ts">
+  /* eslint-disable svelte/no-navigation-without-resolve -- category links append a query string to resolve('/blog') */
+  import { resolve } from '$app/paths';
+  import DecieAvatar from '$lib/assets/decie-avatar.jpg';
+  import CtaSection from '../(home)/_components/cta-section.svelte';
+
+  let { data } = $props();
+
+  const formatDate = (date: string) =>
+    new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: 'UTC'
+    });
+</script>
+
+<svelte:head>
+  <title>{data.category ? `${data.category} · Blog` : 'Blog'} · Orvo</title>
+  <meta
+    name="description"
+    content="Engineering notes and practical observability guides from the team building Orvo."
+  />
+  <link rel="canonical" href={data.canonicalUrl} />
+</svelte:head>
+
+<main class="min-h-[calc(100svh-22rem)]">
+  <section
+    class="via-secondary/70 to-background from-secondary border-foreground/20 relative isolate overflow-hidden border-b bg-linear-to-t"
+    aria-labelledby="blog-heading"
+  >
+    <div class="relative mx-auto w-full max-w-6xl px-3 pt-24 pb-10 md:px-6 md:pt-28 md:pb-14">
+      <h1 id="blog-heading" class="mt-5 max-w-4xl text-4xl text-balance sm:text-5xl lg:text-6xl">
+        Blog
+      </h1>
+      <p class="text-secondary-foreground mt-3 max-w-2xl text-lg leading-relaxed">
+        Engineering notes and practical observability: how we build Orvo, and how to get answers
+        from your own telemetry.
+      </p>
+    </div>
+  </section>
+
+  <div class="mx-auto w-full max-w-6xl px-3 pt-8 pb-4 md:px-6 md:pt-10">
+    {#if data.categories.length}
+      <nav aria-label="Blog categories" class="flex flex-wrap items-center gap-x-6 gap-y-2">
+        {#each [null, ...data.categories] as category (category ?? 'all')}
+          <a
+            href={category
+              ? `${resolve('/blog')}?category=${category.toLowerCase()}`
+              : resolve('/blog')}
+            aria-current={data.category === category ? 'page' : undefined}
+            class:text-primary!={data.category === category}
+            class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/40 rounded-md py-1.5 text-sm transition-colors outline-none focus-visible:ring-[3px]"
+          >
+            {category ?? 'All'}
+          </a>
+        {/each}
+      </nav>
+    {/if}
+
+    {#if data.featured}
+      {@const post = data.featured}
+      <a
+        href={resolve('/blog/[slug]', { slug: post.slug })}
+        class="group focus-visible:ring-ring/40 mt-10 grid items-start gap-10 rounded-xl outline-none focus-visible:ring-[3px] {post.cover
+          ? 'lg:grid-cols-2 lg:gap-16'
+          : 'max-w-3xl'}"
+      >
+        {#if post.cover}
+          <div class="border-foreground/20 bg-background overflow-hidden rounded-xl border">
+            <img
+              src={post.cover.src}
+              alt={post.cover.alt}
+              width={post.cover.width}
+              height={post.cover.height}
+              class="block h-auto w-full"
+            />
+          </div>
+        {/if}
+        <div>
+          <p class="text-muted-foreground text-sm">
+            {post.category} · {post.readingMinutes} min read
+          </p>
+          <h2
+            class="group-hover:text-primary mt-3 text-3xl font-medium tracking-tight text-balance transition-colors lg:text-4xl"
+          >
+            {post.title}
+          </h2>
+          <p class="text-secondary-foreground mt-4 text-lg leading-relaxed text-pretty">
+            {post.description}
+          </p>
+          <div class="text-muted-foreground mt-5 flex flex-wrap items-center gap-2 text-sm">
+            {#if post.author === 'Decie' || post.author === 'Decie Femayi'}
+              <img
+                src={DecieAvatar}
+                alt=""
+                width="24"
+                height="24"
+                class="size-6 shrink-0 rounded-full object-cover"
+              />
+            {/if}
+            <span>{post.author}</span>
+            <span aria-hidden="true">·</span>
+            <time datetime={post.date}>{formatDate(post.date)}</time>
+          </div>
+        </div>
+      </a>
+    {/if}
+
+    {#if data.posts.length}
+      <div class="divide-border divide-y {data.featured ? 'mt-14 border-t' : 'mt-8 border-t'}">
+        {#each data.posts as post (post.slug)}
+          <a
+            href={resolve('/blog/[slug]', { slug: post.slug })}
+            class="group focus-visible:ring-ring/40 grid gap-2 rounded-md py-6 outline-none focus-visible:ring-[3px] md:grid-cols-[10rem_1fr] md:gap-8 md:py-8"
+          >
+            <time datetime={post.date} class="text-muted-foreground text-sm md:pt-1">
+              {formatDate(post.date)}
+            </time>
+            <div>
+              <h2
+                class="group-hover:text-primary text-xl font-medium tracking-tight text-balance transition-colors"
+              >
+                {post.title}
+              </h2>
+              <p class="text-secondary-foreground mt-2 text-lg leading-relaxed text-pretty">
+                {post.description}
+              </p>
+              <p class="text-muted-foreground mt-3 text-sm">
+                {post.category} · {post.readingMinutes} min read
+              </p>
+            </div>
+          </a>
+        {/each}
+      </div>
+    {:else if !data.featured && data.category}
+      <p class="text-secondary-foreground mt-12 text-lg leading-relaxed">
+        No posts in {data.category} yet.
+        <a href={resolve('/blog')} class="text-primary underline-offset-4 hover:underline"
+          >See all posts</a
+        >
+      </p>
+    {:else if !data.featured}
+      <div class="max-w-xl py-8 md:py-12">
+        <h2 class="text-xl font-medium tracking-tight">Articles are on the way.</h2>
+        <p class="text-secondary-foreground mt-3 text-base leading-relaxed">
+          For setup and product guides, explore the
+          <a href={resolve('/docs')} class="text-primary underline-offset-4 hover:underline"
+            >documentation</a
+          >.
+        </p>
+      </div>
+    {/if}
+  </div>
+
+  <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
+    <div class="border-t">
+      <CtaSection placement="blog_index_cta" />
+    </div>
+  </div>
+</main>

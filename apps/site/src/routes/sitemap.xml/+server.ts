@@ -1,3 +1,4 @@
+import { posts } from '$lib/server/blog';
 import { docs } from '$lib/server/docs';
 import { legalDocuments } from '$lib/server/legal';
 
@@ -18,6 +19,8 @@ export const GET: RequestHandler = () => {
   const paths = [
     '/',
     '/pricing',
+    '/blog',
+    ...posts.filter(({ draft }) => !draft).map(({ slug }) => '/blog/' + slug),
     ...docs.filter(({ key }) => /^[^/]+\/[^/]+$/.test(key)).map(({ key }) => '/docs/' + key),
     ...legalDocuments.filter(({ draft }) => !draft).map(({ slug }) => '/legal/' + slug)
   ];
@@ -27,7 +30,8 @@ export const GET: RequestHandler = () => {
 
   return new Response(
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-      entries + '\n</urlset>\n',
+      entries +
+      '\n</urlset>\n',
     { headers: { 'Content-Type': 'application/xml; charset=utf-8' } }
   );
 };

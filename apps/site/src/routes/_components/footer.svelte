@@ -26,6 +26,7 @@
       label: 'Resources',
       items: [
         { label: 'Documentation', href: '/docs', external: false },
+        { label: 'Blog', href: '/blog', external: false },
         { label: 'Sign in', href: 'https://app.orvo.sh/sign-in', external: false, app: true },
         {
           label: 'Create account',
