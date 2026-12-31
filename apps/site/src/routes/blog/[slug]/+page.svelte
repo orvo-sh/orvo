@@ -1,6 +1,7 @@
 <script lang="ts">
   /* eslint-disable svelte/no-navigation-without-resolve -- category links append a query string to resolve('/blog') */
   import { resolve } from '$app/paths';
+  import SocialImage from '$lib/social-image.svelte';
   import DecieAvatar from '$lib/assets/decie-avatar.jpg';
   import { IconChevronDown, IconChevronLeft } from '@tabler/icons-svelte';
   import CtaSection from '../../(home)/_components/cta-section.svelte';
@@ -66,10 +67,10 @@
   <meta property="og:url" content={data.canonicalUrl} />
   <meta property="og:site_name" content="Orvo" />
   <meta property="article:published_time" content={data.date} />
-  <meta name="twitter:card" content={data.cover ? 'summary_large_image' : 'summary'} />
   <meta name="twitter:title" content={data.title} />
   <meta name="twitter:description" content={data.description} />
   {#if data.cover}
+    <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content={new URL(data.cover.src, data.canonicalUrl).href} />
     <meta property="og:image:alt" content={data.cover.alt} />
     <meta property="og:image:width" content={String(data.cover.width)} />
@@ -84,6 +85,10 @@
     {@html `<script type="application/ld+json">${articleJsonLd}</script>`}
   {/if}
 </svelte:head>
+
+{#if !data.cover}
+  <SocialImage />
+{/if}
 
 <main class="mx-auto w-full max-w-6xl px-3 pt-28 sm:px-6 md:pt-32">
   <div
@@ -181,17 +186,13 @@
       </div>
     </aside>
   </div>
-
-  <div class="mt-16 border-t">
-    <CtaSection placement="blog_article_cta" />
-  </div>
 </main>
 
-<style>
-  article :global(:not(pre) > code) {
-    overflow-wrap: anywhere;
-  }
+<div class="mt-8">
+  <CtaSection placement="blog_article_cta" />
+</div>
 
+<style>
   article :global(h2[id]),
   article :global(h3[id]) {
     scroll-margin-top: 7rem;

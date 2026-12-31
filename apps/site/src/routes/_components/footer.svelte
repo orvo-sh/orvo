@@ -2,7 +2,7 @@
   /* eslint-disable svelte/no-navigation-without-resolve -- external URLs are data-driven */
   import { resolve } from '$app/paths';
   import { track } from '@repo/analytics';
-  import { OrvoLogo } from '@repo/components/icons/orvo-logo';
+  import OrvoLogoTrimmed from '$lib/brand/orvo-logo-trimmed.webp';
 
   import { IconExternalLink } from '@tabler/icons-svelte';
 
@@ -54,11 +54,18 @@
   ] as const;
 </script>
 
-<footer class="bg-muted text-foreground border-foreground/20 relative border-t">
+<footer class="bg-crayon-wash text-foreground relative">
   <div class="mx-auto grid max-w-6xl gap-10 px-3 py-12 sm:px-6 md:grid-cols-[1.3fr_2fr] md:py-16">
     <div class="max-w-sm">
       <a href={resolve('/')} aria-label="Orvo home" class="inline-flex items-center gap-3">
-        <OrvoLogo class="size-10" />
+        <!-- The logo without the grey that spills past its outline, which shows on a coloured footer. -->
+        <img
+          src={OrvoLogoTrimmed}
+          alt="Orvo logo"
+          width="304"
+          height="212"
+          class="size-10 object-contain"
+        />
         <span class="text-lg font-medium tracking-tight">Orvo</span>
       </a>
       <p class="text-muted-foreground mt-4 text-sm leading-relaxed">

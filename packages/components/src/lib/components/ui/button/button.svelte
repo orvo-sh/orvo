@@ -9,6 +9,7 @@
       variant: {
         default:
           'bg-linear-to-b from-[color-mix(in_oklab,_theme(colors.primary)_85%,_theme(colors.white)_15%)] to-primary not-disabled:inset-shadow-[0_1px_--theme(--color-white/16%)] border-[color-mix(in_oklab,_theme(colors.primary)_100%,_theme(colors.black)_10%)] text-primary-foreground hover:from-[color-mix(in_oklab,_theme(colors.primary)_90%,_theme(colors.white)_10%)] hover:to-[color-mix(in_oklab,_theme(colors.primary)_95%,_theme(colors.black)_5%)] disabled:opacity-50',
+        ink: 'bg-foreground border-foreground text-background not-disabled:inset-shadow-[0_1px_--theme(--color-white/16%)] hover:bg-foreground/85 [&_svg]:opacity-100 disabled:opacity-50',
         outline:
           'border-input not-disabled:inset-shadow-[0_-2px_--theme(--color-muted)] bg-card disabled:text-muted-foreground disabled:bg-secondary hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground',
         secondary:

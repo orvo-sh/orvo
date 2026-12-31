@@ -6,7 +6,7 @@
 
 <div class="space-y-4 pt-2 text-sm leading-relaxed select-none" aria-hidden="true">
   <div class="flex items-end justify-end gap-2.5">
-    <div class="flex min-w-0 max-w-[90%] flex-col items-end gap-1.5">
+    <div class="flex max-w-[90%] min-w-0 flex-col items-end gap-1.5">
       <div class="flex max-w-full items-center gap-1.5">
         <IconCornerDownRight class="text-muted-foreground size-3.5 shrink-0" />
         <div

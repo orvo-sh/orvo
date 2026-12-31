@@ -1,14 +1,14 @@
 <script lang="ts">
   import ScoutChatScreenshot from '$lib/assets/scout-chat-screenshot.png';
-  import { PixelBackground } from '@repo/components/ui/pixel-background';
+  import Fringe from '$lib/crayon/fringe.svelte';
   import { IconArrowRight } from '@tabler/icons-svelte';
   import ScoutCapabilities from './scout-capabilities.svelte';
-
-  const transitionHeight = 640;
 </script>
 
-<section id="scout" class="relative pb-14 md:pb-20">
-  <div class="border-border relative z-10 border-t pt-14 pb-6 md:pt-20 md:pb-8">
+<section id="scout" class="bg-crayon-grey relative my-16 overflow-x-clip pb-14 md:my-24 md:pb-20">
+  <Fringe side="top" seed={3} />
+  <Fringe side="bottom" seed={8} />
+  <div class="relative z-10 pt-14 pb-6 md:pt-20 md:pb-8">
     <div class="relative z-10 mx-auto w-full max-w-6xl px-3 md:px-6">
       <div class="mx-auto max-w-200 text-center">
         <div class="space-y-3">
@@ -29,7 +29,7 @@
           width="2160"
           height="1230"
           loading="lazy"
-          class="border-foreground/20 bg-card h-auto w-full rounded-xl border"
+          class="border-foreground/20 bg-card relative h-auto w-full rounded-xl border shadow-[0_24px_60px_-26px_rgba(16,23,34,0.35)]"
         />
       </div>
 
@@ -38,28 +38,12 @@
       <div class="flex justify-center pt-8 md:pt-10">
         <a
           href="/docs/product/scout"
-          class="text-foreground bg-muted hover:bg-muted/80 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-base font-medium transition-colors"
+          class="text-foreground bg-background/70 hover:bg-background inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-base font-medium transition-colors"
         >
           Learn more about Scout AI
           <IconArrowRight class="size-4" aria-hidden="true" />
         </a>
       </div>
     </div>
-  </div>
-  <div class="pointer-events-none absolute inset-0">
-    <div class="bg-muted absolute inset-x-0 top-0" style={`bottom: ${transitionHeight}px`}></div>
-    <PixelBackground
-      colorScale={[0.72, 0.84, 1]}
-      class="text-muted"
-      ditherTransition
-      varySquareSize
-      upwardSpread="full"
-      {transitionHeight}
-      pixelDensity={1.6}
-      colorVariance={1.2}
-      darkPixelRatio={0.2}
-      animationSpeed={1.5}
-    />
-    <div class="from-muted absolute inset-x-0 top-0 h-56 bg-linear-to-b from-20% to-transparent"></div>
   </div>
 </section>

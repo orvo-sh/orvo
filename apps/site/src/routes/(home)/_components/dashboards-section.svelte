@@ -2,7 +2,7 @@
   import AiMonitoringScreenshot from '$lib/assets/dashboard-ai-llm-monitoring-screenshot.png';
   import ApiMonitoringScreenshot from '$lib/assets/dashboard-api-monitoring-screenshot.png';
   import InfrastructureMonitoringScreenshot from '$lib/assets/dashboard-infrastructure-monitoring-screenshot.png';
-  import { PixelBackground } from '@repo/components/ui/pixel-background';
+  import Scribble from '$lib/crayon/scribble.svelte';
   import { IconArrowRight } from '@tabler/icons-svelte';
 
   const dashboards = [
@@ -30,9 +30,9 @@
 <section
   id="dashboards"
   aria-labelledby="dashboards-heading"
-  class="overflow-hidden py-14 md:py-20"
+  class="relative overflow-hidden py-14 md:py-20"
 >
-  <div class="mx-auto flex w-full max-w-6xl flex-col gap-10 px-3 md:gap-12 md:px-6">
+  <div class="relative mx-auto flex w-full max-w-6xl flex-col gap-10 px-3 md:gap-12 md:px-6">
     <div class="space-y-3 text-center">
       <h2
         id="dashboards-heading"
@@ -56,19 +56,24 @@
     </div>
 
     <div class="dashboard-showcase relative">
-      <PixelBackground
-        colorScale={[0.5, 0.72, 1]}
-        class="dashboard-pixels text-yellow-500"
-        density={0.8}
-        maxOpacity={0.55}
-        valleyOffset={-1}
-        vShapeIntensity={0}
-        fadeStart={-1}
-        fadeEnd={0}
+      <!-- Coloured in behind the screenshots. -->
+      <Scribble
+        size={[760, 520]}
+        color="color-mix(in oklab, var(--color-crayon-1) 72%, white)"
+        w={46}
+        seed={2}
+        class="absolute top-[24%] -left-[11%] w-[64%]"
+      />
+      <Scribble
+        size={[760, 520]}
+        color="color-mix(in oklab, var(--color-crayon-2) 72%, white)"
+        w={46}
+        seed={6}
+        class="absolute -top-[13%] -right-[4%] w-[59%]"
       />
       {#each dashboards as dashboard (dashboard.position)}
         <figure
-          class="dashboard-preview border-foreground/20 bg-card absolute overflow-hidden rounded-xl border"
+          class="dashboard-preview border-foreground/20 bg-card absolute overflow-hidden rounded-xl border shadow-[0_18px_50px_-22px_rgba(16,23,34,0.3)]"
           class:preview-api={dashboard.position === 'api'}
           class:preview-infrastructure={dashboard.position === 'infrastructure'}
           class:preview-ai={dashboard.position === 'ai'}
@@ -97,12 +102,6 @@
 
   .dashboard-preview {
     width: 62%;
-  }
-
-  :global(.dashboard-pixels) {
-    inset-inline: -15%;
-    width: 130%;
-    mask-image: radial-gradient(ellipse at center, black 35%, transparent 72%);
   }
 
   .preview-api {
