@@ -57,7 +57,43 @@ const getServiceGraphQuery = () => ({
   run: async () => ({ success: true as const, data: null }),
 });
 
+const emptyValues = () => ({
+  run: async () => ({
+    success: true as const,
+    data: { values: [] as never[] },
+  }),
+});
+const getAlertMetricOptionsQuery = emptyValues;
+const getContainerNameSuggestionsQuery = emptyValues;
+const getTraceFilterValueSuggestionsQuery = emptyValues;
+const getTracesQuery = () => ({
+  run: async () => ({
+    success: true as const,
+    data: { traces: [], nextCursor: null },
+  }),
+});
+const listMcpConnectionsQuery = async () => ({
+  success: true as const,
+  data: {
+    connections: [
+      {
+        id: "mcp_1",
+        name: "Claude Code",
+        connectedAt: "2026-11-24T09:12:00.000Z",
+      },
+      { id: "mcp_2", name: "Cursor", connectedAt: "2026-11-19T14:40:00.000Z" },
+    ],
+  },
+});
+const revokeMcpConnectionCommand = noopCommand;
+
 export {
+  getContainerNameSuggestionsQuery,
+  getAlertMetricOptionsQuery,
+  getTraceFilterValueSuggestionsQuery,
+  getTracesQuery,
+  listMcpConnectionsQuery,
+  revokeMcpConnectionCommand,
   completeScoutNavigation,
   createAgentEnrollmentCommand,
   createAlertRuleDraftCommand,

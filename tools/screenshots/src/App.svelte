@@ -18,22 +18,40 @@
   import TraceScene from "./scenes/trace-scene.svelte";
   import ScoutScene from "./scenes/scout-scene.svelte";
   import ServiceMapScene from "./scenes/service-map-scene.svelte";
+  import TraceSpanScene from "./scenes/trace-span-scene.svelte";
+  import AlertRuleScene from "./scenes/alert-rule-scene.svelte";
+  import TracesPage from "@app/routes/(dashboard)/a/[app_id]/traces/+page.svelte";
+  import SettingsLayout from "@app/routes/(dashboard)/a/[app_id]/settings/+layout.svelte";
+  import McpSettingsPage from "@app/routes/(dashboard)/a/[app_id]/settings/integrations/mcp/+page.svelte";
   import { dashboards } from "./fixtures/dashboards";
   import {
     alertsData,
     deploymentDetailData,
     deploymentsListData,
+    dailyHeartbeatData,
     heartbeatDetailData,
     hostsData,
     incidentDetailData,
     metricsDetailData,
+    metricsErrorRateData,
     metricsLayoutData,
     overviewData,
+    slowTracesData,
   } from "./fixtures/product-fixtures";
 
   const params = new URLSearchParams(window.location.search);
   const scene = params.get("scene");
-  const docsScene = scene?.endsWith("-docs") || params.get("docs") === "1";
+  const docsScene =
+    scene?.endsWith("-docs") ||
+    [
+      "metrics-errors",
+      "trace-span",
+      "traces-slow",
+      "alert-rule",
+      "heartbeat-daily",
+      "mcp-settings",
+    ].includes(scene ?? "") ||
+    params.get("docs") === "1";
   const dashboard =
     dashboards.find((d) => d.slug === params.get("dashboard")) ?? dashboards[0];
 
@@ -53,6 +71,12 @@
     "deployments-docs": "Deployments",
     "deployment-detail-docs": "v2.14.3 · Deployments",
     "scout-chat": "Scout investigation",
+    "metrics-errors": "$request.error_rate · Metrics",
+    "trace-span": "Cartlane checkout trace",
+    "traces-slow": "Traces",
+    "alert-rule": "High checkout error rate · Alerts",
+    "heartbeat-daily": "Nightly billing sync · Heartbeats",
+    "mcp-settings": "MCP",
   };
   const pageTitle = (scene && titles[scene]) || dashboard.name;
 </script>
@@ -111,6 +135,22 @@
       <DeploymentsPage data={deploymentsListData as never} />
     {:else if scene === "deployment-detail-docs"}
       <DeploymentDetailPage data={deploymentDetailData as never} />
+    {:else if scene === "metrics-errors"}
+      <MetricsLayout
+        data={{ ...metricsLayoutData, aggregation: "avg" } as never}
+      >
+        <MetricDetailPage data={metricsErrorRateData as never} />
+      </MetricsLayout>
+    {:else if scene === "heartbeat-daily"}
+      <HeartbeatDetailPage data={dailyHeartbeatData as never} />
+    {:else if scene === "trace-span"}
+      <TraceSpanScene />
+    {:else if scene === "traces-slow"}
+      <TracesPage data={slowTracesData as never} />
+    {:else if scene === "alert-rule"}
+      <AlertRuleScene />
+    {:else if scene === "mcp-settings"}
+      <SettingsLayout><McpSettingsPage /></SettingsLayout>
     {:else if scene === "scout-chat"}
       <ScoutScene />
     {:else if scene === "trace" || scene === "trace-docs" || scene === "scout-docs"}
@@ -127,7 +167,7 @@
       >
         {#snippet actions()}
           <div
-            class="flex gap-1 rounded-lg border bg-secondary p-0.75"
+            class="bg-secondary flex gap-1 rounded-lg border p-0.75"
             role="group"
             aria-label="Time range"
           >

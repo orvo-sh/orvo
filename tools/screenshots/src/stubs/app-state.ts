@@ -34,6 +34,18 @@ const resolvePathname = () => {
       return "/a/app_orvo/deployments";
     case "deployment-detail-docs":
       return "/a/app_orvo/deployments/dep_v2_14_3";
+    case "metrics-errors":
+      return "/a/app_orvo/metrics/%24request.error_rate";
+    case "trace-span":
+      return "/a/app_orvo/traces/cartlane-checkout";
+    case "traces-slow":
+      return "/a/app_orvo/traces";
+    case "alert-rule":
+      return "/a/app_orvo/alerts/alrt_checkout_err";
+    case "heartbeat-daily":
+      return "/a/app_orvo/heartbeats/hb_billing_sync";
+    case "mcp-settings":
+      return "/a/app_orvo/settings/integrations/mcp";
     case "scout-chat":
       return "/a/app_orvo/chat";
     default:
@@ -45,6 +57,8 @@ const resolveParams = (): Record<string, string> => {
   const params: Record<string, string> = { app_id: "app_orvo" };
   if (scene === "metrics-docs") {
     params.metric_name = "%24request.duration";
+  } else if (scene === "metrics-errors") {
+    params.metric_name = "%24request.error_rate";
   } else if (scene === "heartbeats-docs") {
     params.heartbeat_monitor_id = "hb_billing_sync";
   } else if (scene === "incidents-docs") {
@@ -59,18 +73,27 @@ const traceLikeScene =
   scene === "trace" ||
   scene === "trace-docs" ||
   scene === "scout-docs" ||
-  scene === "scout-chat";
+  scene === "scout-chat" ||
+  scene === "trace-span" ||
+  scene === "traces-slow";
 
 const monitoringScene =
   scene === "hosts-docs" ||
   scene === "heartbeats-docs" ||
   scene === "deployments-docs" ||
   scene === "deployment-detail-docs" ||
-  scene === "alerts-docs";
+  scene === "alerts-docs" ||
+  scene === "alert-rule" ||
+  scene === "heartbeat-daily" ||
+  scene === "mcp-settings";
 
 const page = {
   params: resolveParams(),
-  url: new URL(resolvePathname(), window.location.origin),
+  // Settings show the server address, so that scene uses the hosted origin.
+  url: new URL(
+    resolvePathname(),
+    scene === "mcp-settings" ? "https://app.orvo.sh" : window.location.origin,
+  ),
   state: {},
   data: {
     apps: [{ id: "app_orvo", name: "Cartlane", logo: cartlaneLogo }],

@@ -11,7 +11,7 @@ export type ScreenshotClip = {
 
 export type ScreenshotEntry = {
   id: string;
-  group: "landing" | "docs";
+  group: "landing" | "product" | "docs";
   url: string;
   output: string;
   viewport: { width: number; height: number };
@@ -78,6 +78,25 @@ const unionBounds = async (locators: Locator[], padding: number): Promise<Screen
   };
 };
 
+const productShot = (
+  id: string,
+  scene: string,
+  heading: string,
+  viewport: ScreenshotEntry["viewport"],
+): ScreenshotEntry => ({
+  id: `product-${id}`,
+  group: "product",
+  url: `/?scene=${scene}`,
+  output: sitePath(`src/lib/assets/product/${id}.webp`),
+  viewport,
+  waitMs: 900,
+  prepare: async (page) => {
+    await expect(
+      page.getByRole("heading", { name: heading, exact: true }).first(),
+    ).toBeVisible();
+  },
+});
+
 export const manifest: ScreenshotEntry[] = [
   // Landing page PNGs
   dashboardLanding("api-monitoring", "API monitoring", 7),
@@ -119,6 +138,32 @@ export const manifest: ScreenshotEntry[] = [
       await expect(page.getByText("Payments is running out of database connections", { exact: true })).toBeVisible();
     },
   },
+
+  // Product landing pages
+  productShot("traces-span", "trace-span", "POST /v1/checkout", {
+    width: 1520,
+    height: 900,
+  }),
+  productShot("traces-slow", "traces-slow", "Traces", {
+    width: 1520,
+    height: 760,
+  }),
+  productShot("metrics", "metrics-errors", "Metrics", {
+    width: 1440,
+    height: 720,
+  }),
+  productShot("alert-rule", "alert-rule", "High checkout error rate", {
+    width: 1440,
+    height: 860,
+  }),
+  productShot("heartbeat", "heartbeat-daily", "Nightly billing sync", {
+    width: 1440,
+    height: 860,
+  }),
+  productShot("mcp-settings", "mcp-settings", "MCP", {
+    width: 1440,
+    height: 860,
+  }),
 
   // Product docs WebPs
   {
