@@ -6,7 +6,7 @@
   "compatibility_date": "2026-07-04",
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "binding": "ASSETS", "directory": ".svelte-kit/cloudflare" },
-  "r2_buckets": [{ "binding": "STATUS_BUCKET", "bucket_name": "orvo-status" }],
+  "r2_buckets": [{ "binding": "STATUS_BUCKET", "bucket_name": "orvo-status", "jurisdiction": "eu" }],
   "vars": {
     "STATUS_PAGES_DOMAIN": "orvo.page",
     "STATUS_HOST_ALIASES": "",
