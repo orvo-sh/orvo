@@ -20,7 +20,7 @@ export const load = (async ({ locals, params, parent }) => {
 
   if (!ruleResult.success) {
     error(
-      ruleResult.error === "Alert rule not found." ? 404 : 500,
+      ruleResult.code === "not_found" ? 404 : 500,
       ruleResult.error,
     );
   }

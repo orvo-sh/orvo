@@ -42,7 +42,7 @@ export const load = (async ({ locals, params, parent }) => {
 
   if (!monitorResult.success) {
     error(
-      monitorResult.error === "Uptime monitor not found." ? 404 : 500,
+      monitorResult.code === "not_found" ? 404 : 500,
       monitorResult.error,
     );
   }

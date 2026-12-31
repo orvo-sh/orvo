@@ -27,7 +27,7 @@ const createGetDashboard =
             isNull(dashboard.deletedAt),
           ),
         );
-      if (!row) return err("Dashboard not found.");
+      if (!row) return err("Dashboard not found.", "not_found");
       return ok({
         dashboard: { ...row, ...dashboardDefinitionSchema.parse(row) },
       });

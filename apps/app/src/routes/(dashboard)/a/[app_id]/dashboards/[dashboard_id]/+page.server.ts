@@ -7,6 +7,6 @@ export const load = (async ({ params, locals, parent }) => {
     { appId: currentApp.id },
   );
   if (!result.success)
-    error(result.error === "Dashboard not found." ? 404 : 500, result.error);
+    error(result.code === "not_found" ? 404 : 500, result.error);
   return { dashboard: result.data.dashboard, appId: currentApp.id };
 }) satisfies PageServerLoad;

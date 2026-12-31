@@ -23,7 +23,7 @@ export const load = (async ({ locals, params, url }) => {
 
   if (!deploymentRes.success) {
     error(
-      deploymentRes.error === "Deployment not found." ? 404 : 500,
+      deploymentRes.code === "not_found" ? 404 : 500,
       deploymentRes.error,
     );
   }

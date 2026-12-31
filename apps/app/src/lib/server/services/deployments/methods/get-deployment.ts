@@ -28,7 +28,7 @@ const createGetDeployment =
       });
 
       if (!row) {
-        return err("Deployment not found.");
+        return err("Deployment not found.", "not_found");
       }
 
       const windowStart = new Date(row.deployedAt.getTime() - 30 * 60_000);

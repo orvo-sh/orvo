@@ -126,7 +126,7 @@ const createGetStatusPage =
           domains: { orderBy: [asc(statusPageDomain.createdAt)] },
         },
       });
-      if (!page) return err("Status page not found.");
+      if (!page) return err("Status page not found.", "not_found");
 
       const monitors = await db.query.uptimeMonitor.findMany({
         columns: { id: true, name: true, status: true, pausedAt: true },

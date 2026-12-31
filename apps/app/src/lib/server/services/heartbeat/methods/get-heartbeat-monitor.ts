@@ -39,7 +39,7 @@ const createGetHeartbeatMonitor = ({
     });
 
     if (!monitor) {
-      return err("Heartbeat monitor not found.");
+      return err("Heartbeat monitor not found.", "not_found");
     }
 
     const links = await db.query.heartbeatMonitorDestination.findMany({

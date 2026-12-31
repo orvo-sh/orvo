@@ -32,7 +32,7 @@ const createGetUptimeMonitor =
       });
       return monitor
         ? ok({ monitor: shapeUptimeMonitor(monitor) })
-        : err("Uptime monitor not found.");
+        : err("Uptime monitor not found.", "not_found");
     } catch (error) {
       recordError(error);
       logger.error("Failed to load uptime monitor", error as Error);

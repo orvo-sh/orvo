@@ -38,7 +38,7 @@ const createGetIncidentDetail = ({
     });
 
     if (!row) {
-      return err("Incident not found.");
+      return err("Incident not found.", "not_found");
     }
 
     const [events, deliveries] = await Promise.all([
