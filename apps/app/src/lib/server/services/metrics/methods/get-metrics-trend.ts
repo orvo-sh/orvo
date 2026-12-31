@@ -58,7 +58,10 @@ const createGetMetricsTrend =
       return ok({ total: current, trend });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to compute metric trend", error as Error);
+      logger.error(
+        "getMetricsTrend: failed to compute metric trend",
+        error as Error,
+      );
       return err("Failed to compute metric trend.");
     }
   };

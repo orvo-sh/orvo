@@ -240,7 +240,10 @@ const createGetServiceGraph =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to fetch service graph", error as Error);
+      logger.error(
+        "getServiceGraph: failed to fetch service graph",
+        error as Error,
+      );
       return err("Failed to fetch service graph.");
     }
   };

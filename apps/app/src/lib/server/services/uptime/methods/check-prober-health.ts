@@ -93,7 +93,10 @@ const createCheckProberHealth = ({
       return ok({ silent: [...silentRegions] });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to check uptime prober health", error as Error);
+      logger.error(
+        "checkProberHealth: failed to check uptime prober health",
+        error as Error,
+      );
       return err("Failed to check uptime prober health.");
     }
   };

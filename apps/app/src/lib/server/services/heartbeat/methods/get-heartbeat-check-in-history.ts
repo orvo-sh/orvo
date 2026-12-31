@@ -196,7 +196,10 @@ const createGetHeartbeatCheckInHistory =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to load heartbeat history", error as Error);
+      logger.error(
+        "getHeartbeatCheckInHistory: failed to load heartbeat history",
+        error as Error,
+      );
       return err("Failed to load heartbeat history.");
     }
   };

@@ -60,7 +60,10 @@ const createGetTracesTrend =
       return ok({ total: current, trend });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to compute trace trend", error as Error);
+      logger.error(
+        "getTracesTrend: failed to compute trace trend",
+        error as Error,
+      );
       return err("Failed to compute trace trend.");
     }
   };

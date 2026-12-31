@@ -104,7 +104,7 @@ const createGetLogVolume =
       return ok({ buckets });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to fetch log volume", error as Error);
+      logger.error("getLogVolume: failed to fetch log volume", error as Error);
       return err("Failed to fetch log volume.");
     }
   };

@@ -70,7 +70,10 @@ const createCreateStatusPagePost =
       return ok({ id });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to create status page post", error as Error);
+      logger.error(
+        "createStatusPagePost: failed to create status page post",
+        error as Error,
+      );
       return err("Failed to create the post.");
     }
   };

@@ -8,16 +8,12 @@ import { createQueryBindings } from "../../shared/query-builders";
 import { resolveTimeFilter } from "../../shared/time-filter";
 import { getTotalLogsInputSchema } from "../schema";
 
-const createGetLogsTrend = ({
-  clickhouse,
-  logger,
-}: {
-  clickhouse: ClickHouse;
-  logger: Logger;
-}) => async (
-  input: z.input<typeof getTotalLogsInputSchema>,
-  context: { appId: string },
-) => {
+const createGetLogsTrend =
+  ({ clickhouse, logger }: { clickhouse: ClickHouse; logger: Logger }) =>
+  async (
+    input: z.input<typeof getTotalLogsInputSchema>,
+    context: { appId: string },
+  ) => {
     const validated = getTotalLogsInputSchema.safeParse(input);
     if (!validated.success) {
       return err(validated.error.message);
@@ -64,7 +60,7 @@ const createGetLogsTrend = ({
       return ok({ total: current, trend });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to compute log trend", error as Error);
+      logger.error("getLogsTrend: failed to compute log trend", error as Error);
       return err("Failed to compute log trend.");
     }
   };

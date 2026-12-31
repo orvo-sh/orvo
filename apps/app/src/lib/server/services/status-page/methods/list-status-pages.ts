@@ -39,7 +39,10 @@ const createListStatusPages =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to load status pages", error as Error);
+      logger.error(
+        "listStatusPages: failed to load status pages",
+        error as Error,
+      );
       return err("Failed to load status pages.");
     }
   };

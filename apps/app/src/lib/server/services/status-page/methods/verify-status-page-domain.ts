@@ -31,7 +31,10 @@ const createVerifyStatusPageDomain =
       return ok({ status });
     } catch (error) {
       recordError(error);
-      deps.logger.error("Failed to verify status page domain", error as Error);
+      deps.logger.error(
+        "verifyStatusPageDomain: failed to verify status page domain",
+        error as Error,
+      );
       return err("Couldn't check the domain right now. Try again in a minute.");
     }
   };

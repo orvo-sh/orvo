@@ -103,7 +103,10 @@ const createGetLogServiceVolume =
       return ok({ services });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to fetch service volume", error as Error);
+      logger.error(
+        "getLogServiceVolume: failed to fetch service volume",
+        error as Error,
+      );
       return err("Failed to fetch service volume.");
     }
   };

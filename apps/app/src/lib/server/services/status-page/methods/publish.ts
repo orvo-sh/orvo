@@ -294,7 +294,10 @@ const createPublishStatusPages =
       return ok({ published, unpublished, failed });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to publish status pages", error as Error);
+      logger.error(
+        "publishStatusPages: failed to publish status pages",
+        error as Error,
+      );
       return err("Failed to publish status pages.");
     }
   };

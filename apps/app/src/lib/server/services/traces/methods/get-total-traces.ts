@@ -36,7 +36,10 @@ const createGetTotalTraces =
       return ok({ total: Number(rows[0]?.total ?? 0) });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to fetch total traces", error as Error);
+      logger.error(
+        "getTotalTraces: failed to fetch total traces",
+        error as Error,
+      );
       return err("Failed to fetch total traces.");
     }
   };

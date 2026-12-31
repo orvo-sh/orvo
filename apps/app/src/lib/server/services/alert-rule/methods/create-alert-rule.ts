@@ -143,7 +143,10 @@ const createCreateAlertRule =
       return ok({ id });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to create alert rule", error as Error);
+      logger.error(
+        "createAlertRule: failed to create alert rule",
+        error as Error,
+      );
       return err("Failed to create alert rule.");
     }
   };

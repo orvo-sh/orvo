@@ -64,7 +64,10 @@ const createAddStatusPageDomain =
       return ok({ id });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to add status page domain", error as Error);
+      logger.error(
+        "addStatusPageDomain: failed to add status page domain",
+        error as Error,
+      );
       return err("Failed to add the domain.");
     }
   };

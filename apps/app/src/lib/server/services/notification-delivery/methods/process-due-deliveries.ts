@@ -160,7 +160,7 @@ const createProcessDueDeliveries =
     } catch (error) {
       recordError(error);
       logger.error(
-        "Failed to process due notification deliveries",
+        "processDueDeliveries: failed to process due notification deliveries",
         error as Error,
       );
       throw error;

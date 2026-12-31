@@ -36,7 +36,10 @@ const createCreateStatusPage =
       return ok({ id });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to create status page", error as Error);
+      logger.error(
+        "createStatusPage: failed to create status page",
+        error as Error,
+      );
       return err("Failed to create status page.");
     }
   };

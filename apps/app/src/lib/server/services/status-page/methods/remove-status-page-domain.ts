@@ -44,7 +44,10 @@ const createRemoveStatusPageDomain =
       return ok({ id: domain.id });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to remove status page domain", error as Error);
+      logger.error(
+        "removeStatusPageDomain: failed to remove status page domain",
+        error as Error,
+      );
       return err("Failed to remove the domain. Try again.");
     }
   };

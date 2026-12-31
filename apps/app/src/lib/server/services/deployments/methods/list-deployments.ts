@@ -114,7 +114,10 @@ const createListDeployments =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to list deployments", error as Error);
+      logger.error(
+        "listDeployments: failed to list deployments",
+        error as Error,
+      );
       return err("Failed to load deployments.");
     }
   };

@@ -12,16 +12,12 @@ import {
   type RawFilterValueRow,
 } from "./shared";
 
-const createGetLogFilterValueSuggestions = ({
-  clickhouse,
-  logger,
-}: {
-  clickhouse: ClickHouse;
-  logger: Logger;
-}) => async (
-  input: z.input<typeof getLogFilterValueSuggestionsInputSchema>,
-  context: { appId: string },
-) => {
+const createGetLogFilterValueSuggestions =
+  ({ clickhouse, logger }: { clickhouse: ClickHouse; logger: Logger }) =>
+  async (
+    input: z.input<typeof getLogFilterValueSuggestionsInputSchema>,
+    context: { appId: string },
+  ) => {
     const validated = getLogFilterValueSuggestionsInputSchema.safeParse(input);
     if (!validated.success) {
       return err(validated.error.message);
@@ -57,7 +53,10 @@ const createGetLogFilterValueSuggestions = ({
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to fetch log filter values", error as Error);
+      logger.error(
+        "getLogFilterValueSuggestions: failed to fetch log filter values",
+        error as Error,
+      );
       return err("Failed to fetch log filter values.");
     }
   };

@@ -94,7 +94,10 @@ const createGetMetricCatalog =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to fetch metric catalog", error as Error);
+      logger.error(
+        "getMetricCatalog: failed to fetch metric catalog",
+        error as Error,
+      );
       return err("Failed to fetch metric catalog.");
     }
   };

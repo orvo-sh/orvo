@@ -118,7 +118,10 @@ const createEvaluateDueMonitors =
       return ok({ updated, newlyMissed });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to evaluate heartbeat monitors", error as Error);
+      logger.error(
+        "evaluateDueMonitors: failed to evaluate heartbeat monitors",
+        error as Error,
+      );
       return err("Failed to evaluate heartbeat monitors.");
     }
   };

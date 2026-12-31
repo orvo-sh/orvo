@@ -67,7 +67,10 @@ const createResolveIncident =
       return ok(undefined);
     } catch (error) {
       recordError(error);
-      logger.error("Failed to resolve incident", error as Error);
+      logger.error(
+        "resolveIncident: failed to resolve incident",
+        error as Error,
+      );
       return err("Failed to resolve incident.");
     }
   };

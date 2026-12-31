@@ -46,7 +46,10 @@ const createListNotificationDestinations =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to load notification destinations", error as Error);
+      logger.error(
+        "listNotificationDestinations: failed to load notification destinations",
+        error as Error,
+      );
       return err("Failed to load notification destinations.");
     }
   };

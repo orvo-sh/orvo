@@ -36,7 +36,10 @@ const createGetTotalMetrics =
       return ok({ total: Number(rows[0]?.total ?? 0) });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to fetch total metrics", error as Error);
+      logger.error(
+        "getTotalMetrics: failed to fetch total metrics",
+        error as Error,
+      );
       return err("Failed to fetch total metrics.");
     }
   };

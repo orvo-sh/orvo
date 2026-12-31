@@ -93,7 +93,7 @@ const createGetStatusPage =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to load status page", error as Error);
+      logger.error("getStatusPage: failed to load status page", error as Error);
       return err("Failed to load status page.");
     }
   };

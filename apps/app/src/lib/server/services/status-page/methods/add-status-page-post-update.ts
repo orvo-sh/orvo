@@ -56,7 +56,10 @@ const createAddStatusPagePostUpdate =
       return ok({ id: post.id });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to add status page post update", error as Error);
+      logger.error(
+        "addStatusPagePostUpdate: failed to add status page post update",
+        error as Error,
+      );
       return err("Failed to add the update.");
     }
   };

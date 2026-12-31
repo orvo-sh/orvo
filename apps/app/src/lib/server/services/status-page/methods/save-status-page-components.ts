@@ -91,7 +91,10 @@ const createSaveStatusPageComponents =
       return ok({ count: components.length });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to save status page components", error as Error);
+      logger.error(
+        "saveStatusPageComponents: failed to save status page components",
+        error as Error,
+      );
       return err("Failed to save components.");
     }
   };

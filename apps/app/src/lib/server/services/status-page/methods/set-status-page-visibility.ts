@@ -51,7 +51,10 @@ const createSetStatusPageVisibility =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to change status page visibility", error as Error);
+      logger.error(
+        "setStatusPageVisibility: failed to change status page visibility",
+        error as Error,
+      );
       return err("Failed to change status page visibility.");
     }
   };

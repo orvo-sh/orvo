@@ -80,7 +80,10 @@ const createCreateTestDelivery =
       return attempt;
     } catch (error) {
       recordError(error);
-      logger.error("Failed to create test delivery", error as Error);
+      logger.error(
+        "createTestDelivery: failed to create test delivery",
+        error as Error,
+      );
       throw error;
     }
   };

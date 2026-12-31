@@ -74,7 +74,10 @@ const createGetOrganizationAccessState =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to check billing access", error as Error);
+      logger.error(
+        "getOrganizationAccessState: failed to check billing access",
+        error as Error,
+      );
       return err("Failed to check billing access.");
     }
   };

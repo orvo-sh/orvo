@@ -39,7 +39,10 @@ const createUpdateStatusPage =
       return ok({ id });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to update status page", error as Error);
+      logger.error(
+        "updateStatusPage: failed to update status page",
+        error as Error,
+      );
       return err("Failed to update status page.");
     }
   };

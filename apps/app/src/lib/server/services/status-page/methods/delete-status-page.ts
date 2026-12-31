@@ -64,7 +64,10 @@ const createDeleteStatusPage =
       return ok({ id: page.id });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to delete status page", error as Error);
+      logger.error(
+        "deleteStatusPage: failed to delete status page",
+        error as Error,
+      );
       return err("Failed to delete status page. Try again.");
     }
   };

@@ -108,7 +108,7 @@ const createCreateApp =
       }
 
       recordError(error);
-      logger.error("Failed to create app", error as Error);
+      logger.error("createApp: failed to create app", error as Error);
       return err("Failed to create app.");
     }
   };
