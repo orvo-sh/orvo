@@ -18,8 +18,9 @@ const config = {
     csp: {
       directives: {
         'default-src': ['none'],
-        'style-src': ['unsafe-inline'],
+        'style-src': ['self', 'unsafe-inline'],
         'img-src': ['https:', 'data:'],
+        'font-src': ['self'],
         'base-uri': ['none'],
         'form-action': ['none'],
         'frame-ancestors': ['none']

@@ -14,6 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.2.8",
     "@repo/storage": "workspace:*",
     "@repo/uptime-core": "workspace:*"
   },

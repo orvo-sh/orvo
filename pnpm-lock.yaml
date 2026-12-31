@@ -347,6 +347,9 @@ importers:
 
   apps/status:
     dependencies:
+      '@fontsource-variable/geist':
+        specifier: ^5.2.8
+        version: 5.2.9
       '@repo/storage':
         specifier: workspace:*
         version: link:../../packages/storage
