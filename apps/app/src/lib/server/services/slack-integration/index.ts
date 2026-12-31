@@ -1,4 +1,3 @@
-import { createTestIntegration } from "./methods/test-integration";
 import { Instrument } from "$lib/instrumentation";
 import type { IncidentService } from "$lib/server/services/incident";
 import type { ChatService } from "$lib/server/services/chat";
@@ -22,7 +21,6 @@ import { updateSlackChannelInputSchema } from "./schema";
 
 @Instrument({ prefix: "slackIntegration" })
 class SlackIntegrationService {
-  private testIntegrationMethod: ReturnType<typeof createTestIntegration>;
   private createConnectUrlMethod: ReturnType<typeof createCreateConnectUrl>;
   private completeOauthMethod: ReturnType<typeof createCompleteOauth>;
   private getIntegrationMethod: ReturnType<typeof createGetIntegration>;
@@ -59,10 +57,6 @@ class SlackIntegrationService {
       origin: string;
     };
   }) {
-    this.testIntegrationMethod = createTestIntegration({
-      db,
-      notificationDeliveryService,
-    });
     const childLogger = logger.child("SlackIntegrationService");
     this.createConnectUrlMethod = createCreateConnectUrl({
       db,
@@ -143,10 +137,6 @@ class SlackIntegrationService {
     context: { appId: string; userId: string },
   ) {
     return this.updateChannelMethod(input, context);
-  }
-
-  async testIntegration(context: { appId: string }) {
-    return this.testIntegrationMethod(context);
   }
 
   async disconnectIntegration(context: { appId: string }) {

@@ -5,7 +5,6 @@ import { MAX_UPLOAD_FILE_SIZE_BYTES } from "$lib/constants";
 import { createAuth } from "$lib/server/auth";
 import { AgentService } from "$lib/server/services/agent";
 import { AlertRuleService } from "$lib/server/services/alert-rule";
-import { AlertWebhookDestinationService } from "$lib/server/services/alert-webhook-destination";
 import { AppService } from "$lib/server/services/app";
 import { AppSearchService } from "$lib/server/services/app-search";
 import { DashboardService } from "$lib/server/services/dashboard";
@@ -154,12 +153,6 @@ const createServerContainer = (logger: Logger) => {
     notificationDeliveryService,
   );
   const alertRuleService = new AlertRuleService(db, logger, clickhouse);
-  const alertWebhookDestinationService = new AlertWebhookDestinationService(
-    db,
-    logger,
-    encryption,
-    notificationDeliveryService,
-  );
   const dashboardService = new DashboardService(db, clickhouse, logger, {
     panelCache: getInfrastructure().panelCache,
     runPanelQuery: getInfrastructure().runPanelQuery,
@@ -210,12 +203,7 @@ const createServerContainer = (logger: Logger) => {
     clickhouse,
   });
   const invitationService = new InvitationService(db);
-  const onboardingService = new OnboardingService(
-    db,
-    ingestionKeyService,
-    { otlpBaseUrl: config.ingestInternalUrl || config.ingestBaseUrl },
-    logger,
-  );
+  const onboardingService = new OnboardingService(db, logger);
   const chatUsageService = new ChatUsageService({
     db,
     logger,
@@ -334,7 +322,6 @@ const createServerContainer = (logger: Logger) => {
     appService,
     invitationService,
     alertRuleService,
-    alertWebhookDestinationService,
     heartbeatService,
     uptimeService,
     statusPageService,

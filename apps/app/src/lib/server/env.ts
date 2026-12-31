@@ -185,7 +185,6 @@ const parseServerEnv = (source: EnvSource = env) => {
     clickhouseUrl: source.CLICKHOUSE_URL,
     origin,
     ingestBaseUrl,
-    ingestInternalUrl: source.INGEST_INTERNAL_URL || undefined,
     encryptionSecret,
     authSecret,
     resendApiKey: source.RESEND_API_KEY,

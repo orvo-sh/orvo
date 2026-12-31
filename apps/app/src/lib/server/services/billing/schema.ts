@@ -15,9 +15,6 @@ const completeBillingFlowInputSchema = createBillingPortalInputSchema
     returnPath: true,
   })
   .extend({ paymentMethodUpdated: z.boolean().default(false) });
-const updateBillingEmailInputSchema = z.object({
-  billingEmail: z.string().trim().email().max(255),
-});
 const updateOverageSettingsInputSchema = z.object({
   ingestOverageEnabled: z.boolean(),
   ingestOverageBudgetCents: z.number().int().min(100).max(1_000_000).nullable(),
@@ -35,6 +32,5 @@ export {
   getBillingStateInputSchema,
   sendUsageThresholdNoticeInputSchema,
   startFreeTrialInputSchema,
-  updateBillingEmailInputSchema,
   updateOverageSettingsInputSchema,
 };
