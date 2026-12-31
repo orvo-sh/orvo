@@ -24,16 +24,16 @@ const updateOverageSettingsInputSchema = z.object({
   scoutOverageEnabled: z.boolean(),
   scoutOverageBudgetCents: z.number().int().min(100).max(1_000_000).nullable(),
 });
-const queueBillingNotificationInputSchema = z.object({
-  kind: z.string().trim().min(1).max(64),
-  payload: z.record(z.string(), z.string()),
+const sendUsageThresholdNoticeInputSchema = z.object({
+  organizationId: z.string().min(1),
+  threshold: z.union([z.literal(70), z.literal(85), z.literal(100)]),
 });
 
 export {
   completeBillingFlowInputSchema,
   createBillingPortalInputSchema,
   getBillingStateInputSchema,
-  queueBillingNotificationInputSchema,
+  sendUsageThresholdNoticeInputSchema,
   startFreeTrialInputSchema,
   updateBillingEmailInputSchema,
   updateOverageSettingsInputSchema,

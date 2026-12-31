@@ -2,10 +2,12 @@ import { createHash } from "node:crypto";
 import { recordError } from "$lib/instrumentation";
 import type { Email, EmailInput } from "$lib/server/email";
 import type { DB } from "@repo/db";
-import { billingEmail, member, subscription, user } from "@repo/db/schema";
+import { billingEmail, subscription } from "@repo/db/schema";
 import type { Logger } from "@repo/logger";
 import { genId } from "@repo/utils";
 import { and, eq, like, sql } from "drizzle-orm";
+
+import { escapeHtml, formatEmailDate, getBillingEmailAudience } from "./shared";
 
 const getBillingNotice = (
   current: {
@@ -163,24 +165,10 @@ const createSendBillingNotices =
             })))
         )
           continue;
-        const app = await db.query.app.findFirst({
-          where: (app, { eq }) => eq(app.organizationId, organization.id),
-        });
-        const billingUrl = new URL(
-          app ? `/a/${app.id}/settings/billing` : "/organizations/plan",
-          appBaseUrl,
-        ).toString();
-        const owners = await db
-          .select({ id: user.id, email: user.email })
-          .from(member)
-          .innerJoin(user, eq(user.id, member.userId))
-          .where(
-            and(
-              eq(member.organizationId, organization.id),
-              eq(member.role, "owner"),
-              eq(user.emailVerified, true),
-            ),
-          );
+        const { owners, billingUrl } = await getBillingEmailAudience(
+          { db, appBaseUrl },
+          organization.id,
+        );
         for (const owner of owners) {
           await db
             .insert(billingEmail)
@@ -211,21 +199,10 @@ const createSendBillingNotices =
               where: eq(subscription.id, current.id),
             });
             if (!latest || getBillingNotice(latest)?.key !== notice.key) return;
-            const escape = (value: string) =>
-              value
-                .replaceAll("&", "&amp;")
-                .replaceAll('"', "&quot;")
-                .replaceAll("<", "&lt;")
-                .replaceAll(">", "&gt;");
             const props = {
-              organizationName: escape(organization.name),
-              billingUrl: escape(billingUrl),
-              deadline:
-                notice.deadline.toLocaleString("en-GB", {
-                  timeZone: "UTC",
-                  dateStyle: "long",
-                  timeStyle: "short",
-                }) + " UTC",
+              organizationName: escapeHtml(organization.name),
+              billingUrl: escapeHtml(billingUrl),
+              deadline: formatEmailDate(notice.deadline),
             };
             await email.sendEmail({
               to: owner.email,

@@ -177,6 +177,33 @@ function renderBillingTrialWillEndEmail(input: RenderBillingTrialWillEndInput): 
 `;
 }
 
+type RenderBillingUsageThresholdInput = {
+	billingUrl: string;
+	consequence: string;
+	included: string;
+	organizationName: string;
+	periodEnd: string;
+	threshold: string;
+	used: string;
+};
+
+function renderBillingUsageThresholdEmail(input: RenderBillingUsageThresholdInput): string {
+	return `<!doctype html>
+<html>
+  <body>
+    <h1>${input.organizationName} has used ${input.threshold}% of its included telemetry</h1>
+    <p>
+      You have sent ${input.used} of the ${input.included} included in this billing period,
+      which ends on ${input.periodEnd}.
+    </p>
+    <p>${input.consequence}</p>
+    <p><a href="${input.billingUrl}">Review usage and overage settings</a></p>
+    <p>The Orvo team</p>
+  </body>
+</html>
+`;
+}
+
 type RenderDestinationTestInput = {
 	appName: string;
 	destinationName: string;
@@ -444,6 +471,7 @@ const templates = {
 	"billing-trial-expired": renderBillingTrialExpiredEmail,
 	"billing-trial-started": renderBillingTrialStartedEmail,
 	"billing-trial-will-end": renderBillingTrialWillEndEmail,
+	"billing-usage-threshold": renderBillingUsageThresholdEmail,
 	"destination-test": renderDestinationTestEmail,
 	"heartbeat-missed": renderHeartbeatMissedEmail,
 	"heartbeat-recovered": renderHeartbeatRecoveredEmail,
@@ -466,6 +494,7 @@ type TemplateMap = {
 	"billing-trial-expired": RenderBillingTrialExpiredInput;
 	"billing-trial-started": RenderBillingTrialStartedInput;
 	"billing-trial-will-end": RenderBillingTrialWillEndInput;
+	"billing-usage-threshold": RenderBillingUsageThresholdInput;
 	"destination-test": RenderDestinationTestInput;
 	"heartbeat-missed": RenderHeartbeatMissedInput;
 	"heartbeat-recovered": RenderHeartbeatRecoveredInput;
@@ -504,6 +533,8 @@ const renderTemplate = (input: Template): string => {
 			return renderBillingTrialStartedEmail(input.props);
 		case "billing-trial-will-end":
 			return renderBillingTrialWillEndEmail(input.props);
+		case "billing-usage-threshold":
+			return renderBillingUsageThresholdEmail(input.props);
 		case "destination-test":
 			return renderDestinationTestEmail(input.props);
 		case "heartbeat-missed":
@@ -538,6 +569,7 @@ export {
 	renderBillingTrialExpiredEmail,
 	renderBillingTrialStartedEmail,
 	renderBillingTrialWillEndEmail,
+	renderBillingUsageThresholdEmail,
 	renderDestinationTestEmail,
 	renderHeartbeatMissedEmail,
 	renderHeartbeatRecoveredEmail,
@@ -562,6 +594,7 @@ export type {
 	RenderBillingTrialExpiredInput,
 	RenderBillingTrialStartedInput,
 	RenderBillingTrialWillEndInput,
+	RenderBillingUsageThresholdInput,
 	RenderDestinationTestInput,
 	RenderHeartbeatMissedInput,
 	RenderHeartbeatRecoveredInput,
