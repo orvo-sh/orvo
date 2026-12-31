@@ -166,9 +166,7 @@
       </div>
 
       <div class="min-h-0 overflow-auto">
-        {#if data.error}
-          <div class="px-3 py-8 text-sm text-destructive">{data.error}</div>
-        {:else if data.catalog.length === 0}
+        {#if data.catalog.length === 0}
           <div class="px-3 py-8 text-sm text-muted-foreground">
             {search
               ? "No metrics match this search yet."

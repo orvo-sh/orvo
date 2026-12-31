@@ -46,18 +46,11 @@
 
   let { data } = $props();
 
-  const destinations = $derived(
-    data.destinationsResult.success
-      ? data.destinationsResult.data.destinations
-      : [],
-  );
+  const destinations = $derived(data.destinations);
   const defaultRecipients = $derived(
     data.defaultRecipientsResult.success
       ? data.defaultRecipientsResult.data.recipients
       : [],
-  );
-  const loadError = $derived(
-    data.destinationsResult.success ? "" : data.destinationsResult.error,
   );
   const slackIntegration = $derived(
     data.slackIntegrationResult.success
@@ -366,9 +359,7 @@
     </p>
   {/if}
 
-  {#if loadError}
-    <p class="text-sm text-destructive" role="alert">{loadError}</p>
-  {:else if destinations.length === 0}
+  {#if destinations.length === 0}
     <div
       class="flex flex-col items-center pt-[5%] text-sm text-muted-foreground"
     >
