@@ -127,6 +127,7 @@ describe("Slack integration helpers", () => {
       } as never,
       { app: { name: "Production" } },
       "destination.test",
+      "ntdl_1",
     );
 
     expect(result).toMatchObject({

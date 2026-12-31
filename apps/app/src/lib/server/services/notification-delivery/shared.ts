@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Email, EmailInput } from "$lib/server/email";
 import { recordError } from "$lib/instrumentation";
 import {
@@ -54,10 +55,7 @@ const buildEmailContent = (
     };
   }
 
-  if (
-    eventType === "heartbeat.missed" ||
-    eventType === "heartbeat.recovered"
-  ) {
+  if (eventType === "heartbeat.missed" || eventType === "heartbeat.recovered") {
     if (!heartbeat?.name || !app?.name) {
       return null;
     }
@@ -197,7 +195,9 @@ const buildEmailContent = (
         | undefined;
       const deploymentLabel = recentDeployment?.version
         ? [
-            recentDeployment.service ? escapeHtml(recentDeployment.service) : "",
+            recentDeployment.service
+              ? escapeHtml(recentDeployment.service)
+              : "",
             escapeHtml(recentDeployment.version),
             recentDeployment.environment
               ? `(${escapeHtml(recentDeployment.environment)})`
@@ -272,10 +272,13 @@ const buildEmailContent = (
 const sendEmailContent = async (
   email: Email,
   recipient: string,
-  content: Omit<EmailInput, "to" | "from">,
+  content: Omit<EmailInput, "to" | "from" | "idempotencyKey">,
+  deliveryId: string,
 ) =>
   email.sendEmail({
     to: recipient,
+    // A retry repeats the whole delivery; the provider drops repeats of this key.
+    idempotencyKey: `notification-${deliveryId}-${createHash("sha256").update(recipient).digest("hex").slice(0, 16)}`,
     ...content,
   } as EmailInput);
 
@@ -303,6 +306,7 @@ const createSendToDestination =
     destination: typeof notificationDestination.$inferSelect,
     payload: Record<string, unknown>,
     eventType: (typeof notificationEventType.enumValues)[number],
+    deliveryId: string,
   ) => {
     if (destination.kind === "slack") {
       try {
@@ -346,9 +350,15 @@ const createSendToDestination =
     if (destination.kind === "webhook") {
       try {
         const headers = destination.webhookHeadersEncrypted
-          ? (JSON.parse(encryption.decrypt(destination.webhookHeadersEncrypted)) as Array<{ key: string; value: string }>)
+          ? (JSON.parse(
+              encryption.decrypt(destination.webhookHeadersEncrypted),
+            ) as Array<{ key: string; value: string }>)
           : [];
-        const status = await sendWebhook(destination.webhookUrl ?? "", headers, payload);
+        const status = await sendWebhook(
+          destination.webhookUrl ?? "",
+          headers,
+          payload,
+        );
         const success = status >= 200 && status < 300;
         return {
           success,
@@ -357,14 +367,21 @@ const createSendToDestination =
             ? null
             : status >= 300 && status < 400
               ? "Webhook redirects are not supported. Use the final URL."
-              : status ? `Webhook returned HTTP ${status}.` : "Webhook request failed.",
+              : status
+                ? `Webhook returned HTTP ${status}.`
+                : "Webhook request failed.",
         };
       } catch (error) {
-        const safeError = error instanceof WebhookDeliveryError
-          ? error
-          : new WebhookDeliveryError("Webhook request failed.");
+        const safeError =
+          error instanceof WebhookDeliveryError
+            ? error
+            : new WebhookDeliveryError("Webhook request failed.");
         recordError(safeError);
-        return { success: false as const, httpStatus: null, errorMessage: safeError.message };
+        return {
+          success: false as const,
+          httpStatus: null,
+          errorMessage: safeError.message,
+        };
       }
     }
 
@@ -394,25 +411,31 @@ const createSendToDestination =
       };
     }
 
-    try {
-      for (const recipient of recipients) {
-        await sendEmailContent(email, recipient, emailContent);
+    // One rejected address must not keep the others from being notified.
+    let failure: unknown;
+    for (const recipient of recipients) {
+      try {
+        await sendEmailContent(email, recipient, emailContent, deliveryId);
+      } catch (error) {
+        recordError(error);
+        failure ??= error;
       }
+    }
 
-      return {
-        success: true as const,
-        httpStatus: null,
-        errorMessage: null,
-      };
-    } catch (error) {
-      recordError(error);
+    if (failure) {
       return {
         success: false as const,
         httpStatus: null,
         errorMessage:
-          error instanceof Error ? error.message : "Email request failed.",
+          failure instanceof Error ? failure.message : "Email request failed.",
       };
     }
+
+    return {
+      success: true as const,
+      httpStatus: null,
+      errorMessage: null,
+    };
   };
 
 export { createSendToDestination, deliveryRetryMinutes };

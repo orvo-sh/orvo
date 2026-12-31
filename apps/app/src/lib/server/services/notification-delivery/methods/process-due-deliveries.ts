@@ -19,6 +19,7 @@ const createProcessDueDeliveries =
       destination: typeof notificationDestination.$inferSelect,
       payload: Record<string, unknown>,
       eventType: typeof notificationDelivery.$inferSelect.eventType,
+      deliveryId: string,
     ) => Promise<{
       success: boolean;
       httpStatus: number | null;
@@ -84,6 +85,7 @@ const createProcessDueDeliveries =
           destination,
           delivery.payload,
           delivery.eventType,
+          delivery.id,
         );
 
         if (result.success) {
