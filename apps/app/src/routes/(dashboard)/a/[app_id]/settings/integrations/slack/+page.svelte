@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settleCommand } from "$lib/utils/settle-command";
   import { track } from "@repo/analytics";
   import { onMount } from "svelte";
   import { invalidateAll } from "$app/navigation";
@@ -23,7 +24,7 @@
 
   const disconnect = async () => {
     disconnecting = true;
-    const result = await disconnectSlackIntegrationCommand({});
+    const result = await settleCommand(disconnectSlackIntegrationCommand({}));
     disconnecting = false;
 
     if (!result.success) {

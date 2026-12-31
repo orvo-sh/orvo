@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settleCommand } from "$lib/utils/settle-command";
   import { invalidateAll, replaceState } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { createNowStore } from "$lib/stores/now";
@@ -37,9 +38,12 @@
   const timeAgo = (date: Date, now: number) => {
     const seconds = Math.max(0, (now - new Date(date).getTime()) / 1000);
     if (seconds < 60) return "just now";
-    if (seconds < 3600) return relativeTime.format(-Math.floor(seconds / 60), "minute");
-    if (seconds < 86400) return relativeTime.format(-Math.floor(seconds / 3600), "hour");
-    if (seconds < 604800) return relativeTime.format(-Math.floor(seconds / 86400), "day");
+    if (seconds < 3600)
+      return relativeTime.format(-Math.floor(seconds / 60), "minute");
+    if (seconds < 86400)
+      return relativeTime.format(-Math.floor(seconds / 3600), "hour");
+    if (seconds < 604800)
+      return relativeTime.format(-Math.floor(seconds / 86400), "day");
     return relativeTime.format(-Math.floor(seconds / 604800), "week");
   };
 
@@ -62,7 +66,9 @@
         // Start the clipboard write during the click, including in Safari.
         await navigator.clipboard.write([
           new ClipboardItem({
-            "text/plain": fetchKey().then((value) => new Blob([value], { type: "text/plain" })),
+            "text/plain": fetchKey().then(
+              (value) => new Blob([value], { type: "text/plain" }),
+            ),
           }),
         ]);
       } else {
@@ -110,9 +116,11 @@
 
     creating = true;
 
-    const result = await createIngestionKeyCommand({
-      name: name.trim(),
-    });
+    const result = await settleCommand(
+      createIngestionKeyCommand({
+        name: name.trim(),
+      }),
+    );
 
     if (!result.success) {
       error = result.error;
@@ -130,7 +138,7 @@
   const revokeKey = async (id: string) => {
     revokingId = id;
 
-    const result = await revokeIngestionKeyCommand({ id });
+    const result = await settleCommand(revokeIngestionKeyCommand({ id }));
 
     if (!result.success) {
       revokingId = "";
@@ -163,7 +171,7 @@
       No ingestion keys yet.
     </div>
   {:else}
-    <Card.Root class="shadow-xs gap-0 divide-y rounded-xl p-0">
+    <Card.Root class="gap-0 divide-y rounded-xl p-0 shadow-xs">
       {#each keys as key (key.id)}
         <div class="flex items-center gap-2 px-2 py-2">
           <div
@@ -172,14 +180,22 @@
             <div class="flex flex-wrap items-center gap-2 text-sm font-medium">
               {key.name}
             </div>
-            <div class="flex flex-wrap gap-0.75 gap-y-1 text-[0.8rem] text-muted-foreground">
+            <div
+              class="flex flex-wrap gap-0.75 gap-y-1 text-[0.8rem] text-muted-foreground"
+            >
               Created
-              <time class="font-medium text-secondary-foreground" title={new Date(key.createdAt).toLocaleString()}>
+              <time
+                class="font-medium text-secondary-foreground"
+                title={new Date(key.createdAt).toLocaleString()}
+              >
                 {timeAgo(key.createdAt, $nowStore)}.
               </time>
               {#if key.lastUsedAt}
                 Last used
-                <time class="font-medium text-secondary-foreground" title={new Date(key.lastUsedAt).toLocaleString()}>
+                <time
+                  class="font-medium text-secondary-foreground"
+                  title={new Date(key.lastUsedAt).toLocaleString()}
+                >
                   {timeAgo(key.lastUsedAt, $nowStore)}.
                 </time>
               {:else}

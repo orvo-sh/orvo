@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settleCommand } from "$lib/utils/settle-command";
   import { invalidateAll } from "$app/navigation";
   import { deleteHeartbeatMonitorCommand } from "$lib/api/heartbeats.remote";
   import * as AlertDialog from "@repo/components/ui/alert-dialog";
@@ -21,7 +22,9 @@
   } = $props();
 
   const submit = async () => {
-    const result = await deleteHeartbeatMonitorCommand(heartbeatMonitor.id);
+    const result = await settleCommand(
+      deleteHeartbeatMonitorCommand(heartbeatMonitor.id),
+    );
 
     if (!result.success) {
       toast.error(result.error);
