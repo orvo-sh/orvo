@@ -20,6 +20,7 @@
 <SocialImage />
 
 <article class="docs-content prose max-w-4xl px-3 [&_h1,&_h2,&_h3,&_h4,&_h5]:font-medium">
+  <!-- eslint-disable-next-line svelte/no-at-html-tags -- rendered from checked-in Markdown -->
   {@html data.content}
 </article>
 

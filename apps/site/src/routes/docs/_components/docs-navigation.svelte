@@ -1,5 +1,7 @@
 <script lang="ts">
   import { afterNavigate } from '$app/navigation';
+  import { resolve } from '$app/paths';
+  import type { Pathname } from '$app/types';
   import { page } from '$app/state';
   import type { DocLink } from '$lib/server/docs';
   import { Button } from '@repo/components/ui/button';
@@ -129,7 +131,7 @@
   <li>
     <div class="flex items-center not-md:gap-2.5">
       <a
-        href={item.href}
+        href={resolve(item.href as Pathname)}
         aria-current={pathname === item.href ? 'page' : undefined}
         class:text-primary!={pathname === item.href}
         class:text-foreground!={pathname !== item.href && isActiveBranch(item.href)}
