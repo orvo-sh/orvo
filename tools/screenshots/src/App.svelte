@@ -16,6 +16,7 @@
   import DeploymentDetailPage from '@app/routes/(dashboard)/a/[app_id]/deployments/[deployment_id]/+page.svelte';
   import LogsScene from './scenes/logs-scene.svelte';
   import TraceScene from './scenes/trace-scene.svelte';
+  import { fastApiTrace } from './fixtures/trace-fixture';
   import ScoutScene from './scenes/scout-scene.svelte';
   import ServiceMapScene from './scenes/service-map-scene.svelte';
   import { dashboards } from './fixtures/dashboards';
@@ -41,6 +42,7 @@
     'logs-docs': 'Cartlane logs',
     trace: 'Cartlane checkout trace',
     'trace-docs': 'Cartlane checkout trace',
+    'fastapi-trace-docs': 'FastAPI orders trace',
     'scout-docs': 'Cartlane checkout trace',
     'service-map': 'Service map',
     'service-map-docs': 'Service map',
@@ -112,6 +114,13 @@
       <DeploymentDetailPage data={deploymentDetailData as never} />
     {:else if scene === 'scout-chat'}
       <ScoutScene />
+    {:else if scene === 'fastapi-trace-docs'}
+      <TraceScene
+        showScout={false}
+        selectedSpanId="httpx"
+        title={'GET /orders/{order_id}'}
+        traceSpans={fastApiTrace}
+      />
     {:else if scene === 'trace' || scene === 'trace-docs' || scene === 'scout-docs'}
       <TraceScene
         showScout={scene !== 'trace-docs'}

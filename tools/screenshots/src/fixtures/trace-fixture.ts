@@ -100,6 +100,38 @@ const spans = [
     span_attributes: { 'db.system.name': 'postgresql' }
   })
 ];
+// The FastAPI guide's example request, with timestamps and IDs normalized for capture.
+const fastApiTrace = [
+  span('orders', '', 'GET /orders/{order_id}', 0, 291.01, false, {
+    kind: 2,
+    scope_name: 'opentelemetry.instrumentation.fastapi',
+    span_attributes: {
+      'http.request.method': 'GET',
+      'http.route': '/orders/{order_id}',
+      'http.response.status_code': '200'
+    }
+  }),
+  span('httpx', 'orders', 'GET', 277.98, 12.06, false, {
+    kind: 3,
+    scope_name: 'opentelemetry.instrumentation.httpx',
+    span_attributes: {
+      'http.request.method': 'GET',
+      'url.full': 'http://127.0.0.1:8000/health',
+      'http.response.status_code': '200'
+    }
+  }),
+  span('health', 'httpx', 'GET /health', 289.11, 0.58, false, {
+    kind: 2,
+    scope_name: 'opentelemetry.instrumentation.fastapi',
+    span_attributes: { 'http.route': '/health', 'http.response.status_code': '200' }
+  })
+].map((item) => ({
+  ...item,
+  trace_id: 'fastapi-orders-demo',
+  service_name: 'fastapi-demo',
+  resource_attributes: { 'telemetry.sdk.language': 'python' }
+}));
+
 const diagnosis = `The checkout request failed while confirming payment. I followed the trace through Cartlane’s checkout and payment services.
 
 - The failing operation was \`payments.confirm\`, which requested a PostgreSQL connection.
@@ -130,4 +162,4 @@ Check for idle transactions and move the provider call outside the database tran
 2. Bound provider timeouts and always release connections.
 3. Compare pool wait time with checkout concurrency before increasing the pool size.
 `;
-export { spans, diagnosis };
+export { spans, diagnosis, fastApiTrace };

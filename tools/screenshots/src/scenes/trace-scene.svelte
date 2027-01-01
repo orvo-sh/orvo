@@ -17,22 +17,26 @@
 
   let {
     showScout = true,
-    selectedSpanId = 'stock'
+    selectedSpanId = 'stock',
+    title = 'POST /v1/checkout',
+    traceSpans = spans
   }: {
     showScout?: boolean;
     selectedSpanId?: string;
+    title?: string;
+    traceSpans?: typeof spans;
   } = $props();
 </script>
 
 <div class="flex h-full min-w-0 flex-1 overflow-hidden" data-testid="trace-showcase">
   <PageContainer
-    title="POST /v1/checkout"
+    {title}
     back={{ href: '/a/app_orvo/traces', title: 'Traces' }}
     contentClass="p-0!"
     scout={{} as never}
   >
     <div class="flex min-h-0 flex-1 overflow-hidden" data-testid="hero-waterfall">
-      <SpanWaterfall {spans} {selectedSpanId} onSelectSpan={() => {}} />
+      <SpanWaterfall spans={traceSpans} {selectedSpanId} onSelectSpan={() => {}} />
     </div>
   </PageContainer>
   {#if showScout}

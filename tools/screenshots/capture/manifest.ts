@@ -162,6 +162,20 @@ export const manifest: ScreenshotEntry[] = [
     }
   },
   {
+    id: 'fastapi-trace',
+    group: 'docs',
+    url: '/?scene=fastapi-trace-docs',
+    output: sitePath('static/docs/screenshots/opentelemetry/fastapi-trace.webp'),
+    viewport: { width: 1200, height: 460 },
+    deviceScaleFactor: 2,
+    prepare: async (page) => {
+      await expect(
+        page.getByRole('heading', { name: 'GET /orders/{order_id}', exact: true })
+      ).toBeVisible();
+      await expect(page.getByText('GET /health', { exact: true })).toBeVisible();
+    }
+  },
+  {
     id: 'service-map',
     group: 'docs',
     url: '/?scene=service-map-docs',
