@@ -64,11 +64,11 @@
     <Card.Title>{title}</Card.Title>
 
     <Card.Action class="flex flex-col gap-1 pt-1.5">
-      {#if summaryLabel}<span class="text-right text-xs text-muted-foreground"
+      {#if summaryLabel}<span class="text-right text-sm text-muted-foreground"
           >{summaryLabel}</span
         >{/if}
       <p
-        class="text-right text-base leading-none font-semibold tracking-normal tabular-nums"
+        class="text-right text-sm leading-none font-semibold tracking-normal tabular-nums"
       >
         {summaryValue === null ? "—" : summaryFormatter(summaryValue)}
       </p>
@@ -76,7 +76,7 @@
         <div class="flex items-end gap-0.5">
           <span
             class={cn(
-              "inline-flex items-center gap-1 text-xs font-normal tabular-nums",
+              "inline-flex items-center gap-1 text-sm font-normal tabular-nums",
               trend.change === 0
                 ? "text-muted-foreground"
                 : (trend.reverse ? trend.change < 0 : trend.change > 0)
@@ -89,7 +89,7 @@
             {:else if trend.change < 0}
               <IconTrendingDown class="size-3" />
             {/if}
-            {trend.change >= 0 ? "" : "-"}{Math.abs(trend.change).toFixed(1)}%
+            {Math.abs(trend.change).toFixed(1)}%
             <span class="text-muted-foreground">vs last period</span>
           </span>
         </div>
@@ -113,7 +113,7 @@
           x="timestamp"
           y="value"
           {yDomain}
-          padding={{ top: 10, right: 12, bottom: 4, left: 42 }}
+          padding={{ top: 10, right: 12, bottom: 4, left: 52 }}
           axis={true}
           grid={{ x: false, y: true }}
           tooltipContext={{ mode: "band" }}
@@ -131,14 +131,14 @@
               format: yFormat,
               tickLabelProps: {
                 style:
-                  "font-weight: 600; font-family: var(--font-sans); font-variant-numeric: tabular-nums slashed-zero;",
+                  "font-size: 14px; font-weight: 400; font-family: var(--font-sans); font-variant-numeric: tabular-nums slashed-zero;",
                 textAnchor: "start",
-                dx: -42,
+                dx: -52,
               },
             },
             xAxis: {
               tickLength: 8,
-              tickSpacing: 60,
+              tickSpacing: 90,
               format:
                 xFormat ??
                 (() => {
@@ -149,19 +149,21 @@
                         (1000 * 60 * 60)
                       : 0;
 
-                  if (rangeHours <= 4)
-                    return (d: Date) =>
-                      d.getMinutes().toString().padStart(2, "0");
-
-                  if (rangeHours <= 48)
-                    return (d: Date) =>
-                      d.getHours().toString().padStart(2, "0");
-
-                  return (d: Date) => d.getDate().toString().padStart(2, "0");
+                  return rangeHours <= 48
+                    ? (d: Date) =>
+                        d.toLocaleTimeString("en-GB", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                    : (d: Date) =>
+                        d.toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                        });
                 })(),
               tickLabelProps: {
                 style:
-                  "font-weight: 600; font-family: var(--font-sans); font-variant-numeric: tabular-nums slashed-zero;",
+                  "font-size: 14px; font-weight: 400; font-family: var(--font-sans); font-variant-numeric: tabular-nums slashed-zero;",
                 textAnchor: "middle",
               },
             },
@@ -182,7 +184,7 @@
               />
               <Spline
                 seriesKey={s.key}
-                strokeWidth={2}
+                strokeWidth={1.5}
                 stroke="var(--color-value)"
               />
             {/each}

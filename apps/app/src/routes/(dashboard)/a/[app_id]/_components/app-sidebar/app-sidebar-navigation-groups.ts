@@ -6,8 +6,7 @@ import {
   IconLayoutGrid,
   IconRocket,
   IconServer,
-  IconSparkle,
-  IconSphere2,
+  IconHome,
   IconTelescope,
   IconTerminal2,
   IconTopologyStar,
@@ -36,14 +35,9 @@ const generateAppNavigationGroups = (
       label: "",
       items: [
         {
-          href: `/a/${appId}/overview`,
-          label: "Overview",
-          icon: IconSphere2,
-        },
-        {
-          href: `/a/${appId}/chat`,
-          label: "Scout",
-          icon: IconSparkle,
+          href: `/a/${appId}/home`,
+          label: "Home",
+          icon: IconHome,
         },
         {
           href: `/a/${appId}/dashboards`,

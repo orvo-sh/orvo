@@ -14,20 +14,27 @@ Orvo organizes every app around three sidebar sections—a top-level workspace g
 
 ## Sidebar map
 
-| Section | Area | Powered by | Primary use | Scout / MCP |
-| --- | --- | --- | --- | --- |
-| Workspace | **Overview** | Logs, traces, metrics, incidents | App health summary and up to 3 open incidents | Scout `get_app_overview` · MCP `get_app_overview` |
-| Workspace | [Dashboards](/docs/product/dashboards) | Traces, logs, metrics, incidents, heartbeats | Custom and template multi-panel views; pinned dashboards appear alphabetically below | **Create with Scout**, header **Open Scout** + live editor |
-| Workspace | [Incidents](/docs/product/incidents) | Alerts and heartbeats | Follow, resolve, or dismiss active problems and jump to telemetry | Header **Open Scout** · MCP `list_incidents`, `get_incident` |
-| Workspace | [Scout](/docs/product/scout) | All app telemetry & config | Investigate in plain language and run approval-gated changes | Dedicated chat page & right rail |
-| Workspace | [Service map](/docs/product/service-map) | OTLP traces | Dependency graph of services, databases, queues, and external APIs | Scout & MCP `get_service_graph` |
-| Telemetry | [Logs](/docs/product/logs) | OTLP logs | Volume histogram, structured filtering, and trace-linked log details | Header **Open Scout** (on selected log) · MCP `search_logs`, `get_log` |
-| Telemetry | [Traces](/docs/product/traces) | OTLP traces | Request/job list, span waterfall, attributes, events, and links | Header **Open Scout** (on trace detail) · MCP `search_traces`, `get_trace` |
-| Telemetry | [Metrics](/docs/product/metrics) | OTLP metrics + `$request.*` spans | Numeric time series, aggregations, and deployment markers | Header **Open Scout** (on selected metric) · MCP `query_metrics` |
-| Monitoring | [Hosts](/docs/product/hosts) | Orvo Agent (`host_metrics`) | Linux server CPU, memory, disk, load, and reporting status | Query `system.*` metrics via `query_metrics` |
-| Monitoring | [Heartbeats](/docs/product/heartbeats) | HTTP `GET`/`POST` check-ins | Cron jobs, workers, and scheduled task monitoring | Header **Open Scout** · MCP `list_heartbeat_monitors`, `get_heartbeat_monitor` |
-| Monitoring | [Deployments](/docs/product/deployments) | GitHub Action or `POST /v1/deployments` | Release history, before/after comparison, and chart pins | Header **Open Scout** · Scout `list_deployments`, `get_deployment_impact` |
-| Monitoring | [Alerts](/docs/product/alerts) | OTLP metrics + `$request.*` spans | Threshold rules over rolling windows with email, Slack, and webhook delivery | **Create with Scout**, header **Open Scout** + live editor · MCP `list_alert_rules`, `get_alert_rule` |
+| Section    | Area                                     | Powered by                                               | Primary use                                                                                           | Scout / MCP                                                                                           |
+| ---------- | ---------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Workspace  | **Home**                                 | Traces, incidents, deployments, your Scout conversations | Ask Scout, follow up to 3 open incidents, resume conversations, and review error rate and p95 latency | Scout composer, conversation history · MCP `get_app_overview`                                         |
+| Workspace  | [Dashboards](/docs/product/dashboards)   | Traces, logs, metrics, incidents, heartbeats             | Custom and template multi-panel views; pinned dashboards appear alphabetically below                  | **Create with Scout**, header **Open Scout** + live editor                                            |
+| Workspace  | [Incidents](/docs/product/incidents)     | Alerts and heartbeats                                    | Follow, resolve, or dismiss active problems and jump to telemetry                                     | Header **Open Scout** · MCP `list_incidents`, `get_incident`                                          |
+| Workspace  | [Service map](/docs/product/service-map) | OTLP traces                                              | Dependency graph of services, databases, queues, and external APIs                                    | Scout & MCP `get_service_graph`                                                                       |
+| Telemetry  | [Logs](/docs/product/logs)               | OTLP logs                                                | Volume histogram, structured filtering, and trace-linked log details                                  | Header **Open Scout** (on selected log) · MCP `search_logs`, `get_log`                                |
+| Telemetry  | [Traces](/docs/product/traces)           | OTLP traces                                              | Request/job list, span waterfall, attributes, events, and links                                       | Header **Open Scout** (on trace detail) · MCP `search_traces`, `get_trace`                            |
+| Telemetry  | [Metrics](/docs/product/metrics)         | OTLP metrics + `$request.*` spans                        | Numeric time series, aggregations, and deployment markers                                             | Header **Open Scout** (on selected metric) · MCP `query_metrics`                                      |
+| Monitoring | [Hosts](/docs/product/hosts)             | Orvo Agent (`host_metrics`)                              | Linux server CPU, memory, disk, load, and reporting status                                            | Query `system.*` metrics via `query_metrics`                                                          |
+| Monitoring | [Heartbeats](/docs/product/heartbeats)   | HTTP `GET`/`POST` check-ins                              | Cron jobs, workers, and scheduled task monitoring                                                     | Header **Open Scout** · MCP `list_heartbeat_monitors`, `get_heartbeat_monitor`                        |
+| Monitoring | [Deployments](/docs/product/deployments) | GitHub Action or `POST /v1/deployments`                  | Release history, before/after comparison, and chart pins                                              | Header **Open Scout** · Scout `list_deployments`, `get_deployment_impact`                             |
+| Monitoring | [Alerts](/docs/product/alerts)           | OTLP metrics + `$request.*` spans                        | Threshold rules over rolling windows with email, Slack, and webhook delivery                          | **Create with Scout**, header **Open Scout** + live editor · MCP `list_alert_rules`, `get_alert_rule` |
+
+## Home
+
+Home combines the app health summary with [Scout](/docs/product/scout). Send a question or attachment, choose a suggestion based on current incidents, deployments, and traces, or resume one of your three most recent conversations. The **Conversations** button opens the full history. Conversations are private to the signed-in user and scoped to the selected app.
+
+**Health** charts error rate and p95 latency for the selected time range (the last hour by default), compares them with the previous period, and shows deployment pins. Click a pin to open the deployment; use **More home actions → Deployment markers** to toggle pins. An app with no telemetry shows setup instructions. An app with no recent traces shows an empty health state.
+
+Home lives at `/home`; existing `/overview` links redirect to it, and `/chat` redirects to Home. Conversation links under `/chat/<id>` continue to work and lead back to Home.
 
 ## Shared controls and navigation
 

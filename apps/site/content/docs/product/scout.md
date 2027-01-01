@@ -14,30 +14,30 @@ next: opentelemetry/overview
 
 ## Where to open Scout
 
-| Entry point | How it opens & what it does |
-| --- | --- |
-| **Scout** sidebar link | Opens the dedicated full-page Scout workspace (`/chat`) with conversation history. |
-| Header sparkle button (**Open Scout**) | Opens the collapsible right rail (`420px` on desktop) and resumes an existing thread for that record or starts a new one with page context. |
-| **Create with Scout** | Available on [Dashboards](/docs/product/dashboards) and [Alerts](/docs/product/alerts); creates a draft and opens the rail connected to the live editor. |
-| **Find (`F`)** | Bottom Scout row runs natural-language navigation across pages, records, and filtered Logs, Traces, or Deployments views. |
-| **Ask Scout** in Slack | Interactive button on Slack alert notifications to investigate an open incident directly from Slack. |
+| Entry point                            | How it opens & what it does                                                                                                                                                                                                         |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Home** sidebar link                  | Opens Home (`/home`) with the Scout composer, suggested investigation, recent conversations, and the **Conversations** history button. Sending a message opens the full-page conversation; existing `/chat` links redirect to Home. |
+| Header sparkle button (**Open Scout**) | Opens the collapsible right rail (`420px` on desktop) and resumes an existing thread for that record or starts a new one with page context.                                                                                         |
+| **Create with Scout**                  | Available on [Dashboards](/docs/product/dashboards) and [Alerts](/docs/product/alerts); creates a draft and opens the rail connected to the live editor.                                                                            |
+| **Find (`F`)**                         | Bottom Scout row runs natural-language navigation across pages, records, and filtered Logs, Traces, or Deployments views.                                                                                                           |
+| **Ask Scout** in Slack                 | Interactive button on Slack alert notifications to investigate an open incident directly from Slack.                                                                                                                                |
 
 ### Supported page contexts
 
 The header sparkle button (**Open Scout**) appears on routes that pass record or selection context:
 
-| Page | Context passed automatically |
-| --- | --- |
-| [Logs](/docs/product/logs) *(when a row is selected)* | Selected log ID, message preview, `serviceName`, and `severity`. |
-| [Traces](/docs/product/traces) *(detail page)* | `traceId` and root span name. |
-| [Metrics](/docs/product/metrics) *(when a metric is selected)* | Selected `metricName`. |
-| [Incidents](/docs/product/incidents) *(detail page)* | Incident ID, title, `severity`, and `status`. |
-| [Heartbeats](/docs/product/heartbeats) *(detail page)* | Monitor ID, name, current status, expected interval, grace period, last check-in, and open incident count. |
-| [Deployments](/docs/product/deployments) *(detail page)* | Deployment ID, `service`, `environment`, `version`, `status`, `commitSha`, and `deployedAt`. |
-| [Dashboards](/docs/product/dashboards) *(detail page)* | Dashboard ID, name, panel count, time range, editing state, and live dashboard editor tools. |
-| [Alerts](/docs/product/alerts) *(rule editor)* | Rule ID, condition fields, draft state, and live rule editor tools. |
+| Page                                                           | Context passed automatically                                                                               |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [Logs](/docs/product/logs) _(when a row is selected)_          | Selected log ID, message preview, `serviceName`, and `severity`.                                           |
+| [Traces](/docs/product/traces) _(detail page)_                 | `traceId` and root span name.                                                                              |
+| [Metrics](/docs/product/metrics) _(when a metric is selected)_ | Selected `metricName`.                                                                                     |
+| [Incidents](/docs/product/incidents) _(detail page)_           | Incident ID, title, `severity`, and `status`.                                                              |
+| [Heartbeats](/docs/product/heartbeats) _(detail page)_         | Monitor ID, name, current status, expected interval, grace period, last check-in, and open incident count. |
+| [Deployments](/docs/product/deployments) _(detail page)_       | Deployment ID, `service`, `environment`, `version`, `status`, `commitSha`, and `deployedAt`.               |
+| [Dashboards](/docs/product/dashboards) _(detail page)_         | Dashboard ID, name, panel count, time range, editing state, and live dashboard editor tools.               |
+| [Alerts](/docs/product/alerts) _(rule editor)_                 | Rule ID, condition fields, draft state, and live rule editor tools.                                        |
 
-List pages (without a selected record), **Overview**, **Service map**, and **Hosts** do not render the header sparkle button—open **Scout** from the sidebar or press `F` instead.
+List pages (without a selected record), **Home**, **Service map**, and **Hosts** do not render the header sparkle button—use the Scout composer on **Home** or press `F` instead.
 
 <figure>
   <img src="/docs/screenshots/product/scout-checkout.webp" alt="Scout right rail investigating a failed Cartlane checkout alongside the trace waterfall" loading="lazy" />
@@ -66,7 +66,7 @@ Scout runs inside Orvo and Slack with live browser editors and approval-gated wr
 
 ## Troubleshooting
 
-- **No sparkle button in the page header.** Select a log row or metric, open a detail page, or open **Scout** directly from the sidebar.
+- **No sparkle button in the page header.** Select a log row or metric, open a detail page, or ask Scout from **Home**.
 - **"This organization has used its Scout credits for the current billing period."** Enable Scout overage billing in organization settings or wait for the next billing cycle.
 - **"Tool output budget reached. Use narrower filters or answer from the evidence already collected."** Narrow your prompt to a specific service, environment, or shorter time window.
 - **"Too many Scout requests. Try again in a minute."** **Find** natural-language navigation allows up to 10 requests every 60 seconds.

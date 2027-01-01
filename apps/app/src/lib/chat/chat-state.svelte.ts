@@ -58,6 +58,8 @@ class ChatState {
   sessions = new SvelteMap<string, ChatSession>();
   sessionAccess = new SvelteMap<string, number>();
   sessionSequence = 0;
+  // The conversation Home is handing its message to, while navigating there.
+  handoffChatId: string | null = null;
   ruleEditor: ReturnType<typeof createRuleEditorController> | null = null;
 
   constructor(appId: string) {
@@ -225,6 +227,7 @@ class ChatState {
     }
 
     let session = this.activeSession;
+    const isNew = !session;
     if (!session) {
       const result = await createChatCommand({
         ...(this.context ? { context: this.context } : {}),
@@ -250,19 +253,6 @@ class ChatState {
       this.pruneSessions();
       this.threads = [thread, ...this.threads];
       this.activeChatId = thread.id;
-
-      if (browser && page.url.pathname.endsWith("/chat")) {
-        await goto(
-          resolve("/(dashboard)/a/[app_id]/chat/[chat_id]", {
-            app_id: this.appId,
-            chat_id: thread.id,
-          }),
-          {
-            replaceState: true,
-            keepFocus: true,
-          },
-        );
-      }
     }
 
     this.touchSession(session.thread.id);
@@ -272,6 +262,22 @@ class ChatState {
         this.error =
           error instanceof Error ? error.message : "Failed to send message.";
       });
+
+    // Navigate once the message is in the conversation, so the page opens on it
+    // rather than on the empty state.
+    if (isNew && browser && page.url.pathname.endsWith("/home")) {
+      this.handoffChatId = session.thread.id;
+      try {
+        await goto(
+          resolve("/(dashboard)/a/[app_id]/chat/[chat_id]", {
+            app_id: this.appId,
+            chat_id: session.thread.id,
+          }),
+        );
+      } finally {
+        this.handoffChatId = null;
+      }
+    }
     return true;
   };
 

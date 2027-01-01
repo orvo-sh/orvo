@@ -14,7 +14,7 @@ Trigger a few HTTP requests against your instrumented service, wait ~5 seconds f
 
 ## Verification checklist
 
-1. **Overview & ingestion key:** The **Start sending telemetry** onboarding banner on **Overview** disappears once telemetry arrives, and **Settings → Ingestion keys** updates the key's **Last used** timestamp.
+1. **Home & ingestion key:** The **Start sending telemetry** onboarding banner on **Home** disappears once telemetry arrives, and **Settings → Ingestion keys** updates the key's **Last used** timestamp.
 2. **Traces (`Telemetry → Traces`):** Open a request row and confirm:
    - The root span is `Kind: Server` with `http.request.method` (or `http.method`), a templated `http.route` (such as `/orders/:id` rather than raw IDs), and numeric `http.response.status_code` (or `http.status_code`).
    - **Service** matches `service.name`, **Environment** matches `deployment.environment.name` (falling back to `deployment.environment`), and `service.version` is present in **Resource attributes** if configured.

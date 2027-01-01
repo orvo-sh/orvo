@@ -106,7 +106,7 @@ test("an owner deletes an app, then the last app, from app General settings", as
   await expect(dialog.getByTestId("confirm-delete-app")).toBeDisabled();
   await dialog.getByTestId("delete-app-name").fill(app.name);
   await dialog.getByTestId("confirm-delete-app").click();
-  await expect(page).toHaveURL(new RegExp(`/a/${sibling.id}/overview$`));
+  await expect(page).toHaveURL(new RegExp(`/a/${sibling.id}/home$`));
   expect(
     await db.query.app.findFirst({ where: ({ id }, { eq }) => eq(id, app.id) }),
   ).toBeUndefined();

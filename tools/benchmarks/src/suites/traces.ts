@@ -46,7 +46,6 @@ type Method =
   | 'getTraceMetrics'
   | 'getTraceServiceSummary'
   | 'getTraceSummary'
-  | 'getTracesTrend'
   | 'getTotalTraces';
 
 type Scenario = {
@@ -531,12 +530,6 @@ const fixtureScenarios = (): Scenario[] => {
       method: 'getTraceSummary',
       input: { time: fxTime, services: ['checkout'], statusCodes: [0, 2] }
     },
-    {
-      name: 'fx traces trend',
-      appId: FX,
-      method: 'getTracesTrend',
-      input: { time: range('2026-11-19T10:05:00.000Z', fxEnd) }
-    },
     { name: 'fx total traces', appId: FX, method: 'getTotalTraces', input: { time: fxTime } }
   ];
 };
@@ -591,12 +584,6 @@ const benchScenarios = (): Scenario[] => [
     name: 'bench trace summary 24h',
     appId: BENCH,
     method: 'getTraceSummary',
-    input: { time: bench24h }
-  },
-  {
-    name: 'bench traces trend 24h',
-    appId: BENCH,
-    method: 'getTracesTrend',
     input: { time: bench24h }
   }
 ];

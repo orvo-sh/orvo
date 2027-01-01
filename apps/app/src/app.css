@@ -120,3 +120,23 @@
   --dashboard-series-lime: oklch(0.78 0.16 135);
   --dashboard-series-orange: oklch(0.77 0.16 45);
 }
+
+/* Home <-> conversation: the composer travels while the page fades around it. */
+::view-transition-group(scout-composer) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(scout-composer),
+::view-transition-new(scout-composer) {
+  animation-duration: 200ms;
+  animation-timing-function: ease-out;
+}
+
+/* Follow the box as it resizes instead of keeping each snapshot's ratio. */
+::view-transition-old(scout-composer),
+::view-transition-new(scout-composer) {
+  height: 100%;
+}

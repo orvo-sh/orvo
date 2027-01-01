@@ -10,6 +10,7 @@ Orvo is a tool for technical users. Make the next action, the current state, and
 
 ## Hierarchy, controls, and copy
 
+- Use one readable font size throughout app screens: `text-sm` (14px). No tiny labels, metadata, helper text, or chart ticks, and no oversized headings or metric values. Establish hierarchy through weight, color, spacing, and grouping, not changes in font size. The one exception is the Home greeting, which is `text-lg`.
 - Prefer one obvious primary action. Move lower-frequency row actions into the existing overflow menu, but keep meaningful state visible. Dashboards is the example: Pin lives in the menu; a muted pin beside the title says it's already pinned. Don't make users open a menu just to learn the current state.
 - Use compact controls, real field labels rather than section-sized labels, sentence case, and icons that carry meaning. A plain Save or Send invite usually doesn't need an icon. For nested pages, use the shared breadcrumb and a spaced chevron icon, not a literal greater-than character.
 - Don't narrate the UI. A label, field, and clear action are usually enough. Skip dialog descriptions and section introductions that only restate the title. Explain consequences, constraints, and unfamiliar choices. When a field needs help, use the shared muted `FieldDescription` with the filled info icon; don't add bare tiny helper text.

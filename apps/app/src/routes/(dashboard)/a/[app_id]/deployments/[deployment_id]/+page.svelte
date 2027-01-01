@@ -18,7 +18,7 @@
   } from "@tabler/icons-svelte";
   import { untrack } from "svelte";
   import PageContainer from "../../_components/page-container/page-container.svelte";
-  import ChartCard from "../../overview/_components/chart-card.svelte";
+  import ChartCard from "../../home/_components/chart-card.svelte";
   import DeploymentAuthor from "../_components/deployment-author.svelte";
   import DeploymentStatusBadge from "../_components/deployment-status-badge.svelte";
 

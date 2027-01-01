@@ -7,7 +7,6 @@ import { createGetAlertMetricOptions } from "./methods/get-alert-metric-options"
 import { createGetContainerNameSuggestions } from "./methods/get-container-name-suggestions";
 import { createGetMetricCatalog } from "./methods/get-metric-catalog";
 import { createGetMetricsExplorer } from "./methods/get-metrics-explorer";
-import { createGetMetricsTrend } from "./methods/get-metrics-trend";
 import { createGetTotalMetrics } from "./methods/get-total-metrics";
 import {
   getAlertMetricOptionsInputSchema,
@@ -27,7 +26,6 @@ class MetricsService {
     typeof createGetContainerNameSuggestions
   >;
   private getTotalMetricsMethod: ReturnType<typeof createGetTotalMetrics>;
-  private getMetricsTrendMethod: ReturnType<typeof createGetMetricsTrend>;
   private getMetricCatalogMethod: ReturnType<typeof createGetMetricCatalog>;
   private getMetricsExplorerMethod: ReturnType<typeof createGetMetricsExplorer>;
 
@@ -42,10 +40,6 @@ class MetricsService {
       logger: this.logger,
     });
     this.getTotalMetricsMethod = createGetTotalMetrics({
-      clickhouse,
-      logger: this.logger,
-    });
-    this.getMetricsTrendMethod = createGetMetricsTrend({
       clickhouse,
       logger: this.logger,
     });
@@ -64,13 +58,6 @@ class MetricsService {
     context: { appId: string },
   ) {
     return this.getTotalMetricsMethod(input, context);
-  }
-
-  async getMetricsTrend(
-    input: z.input<typeof getTotalMetricsInputSchema>,
-    context: { appId: string },
-  ) {
-    return this.getMetricsTrendMethod(input, context);
   }
 
   async getAlertMetricOptions(

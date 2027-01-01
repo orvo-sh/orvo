@@ -15,8 +15,8 @@ Orvo accepts standard OpenTelemetry signals over **OTLP HTTP**. You do not need 
 ## Prerequisites
 
 - An Orvo organization and app.
-- Your app's ingestion key from **Overview → Start sending telemetry → Copy ingestion key** or **Settings → Ingestion keys** (new apps start with a provisioned **Default key**).
-- Prefer an AI coding assistant to wire up your repository? Use **Set up with agent** in the Overview onboarding card, which provides Orvo's setup instructions at `https://orvo.sh/SKILL.md`.
+- Your app's ingestion key from **Home → Start sending telemetry → Copy ingestion key** or **Settings → Ingestion keys** (new apps start with a provisioned **Default key**).
+- Prefer an AI coding assistant to wire up your repository? Use **Set up with agent** in the Home onboarding card, which provides Orvo's setup instructions at `https://orvo.sh/SKILL.md`.
 
 ## Ingest contract at a glance
 

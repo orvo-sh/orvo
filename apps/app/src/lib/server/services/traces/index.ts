@@ -5,7 +5,6 @@ import { z } from "zod";
 
 import { createGetServiceGraph } from "./methods/get-service-graph";
 import { createGetTotalTraces } from "./methods/get-total-traces";
-import { createGetTracesTrend } from "./methods/get-traces-trend";
 import { createGetTrace } from "./methods/get-trace";
 import { createGetTraceFilterAttributes } from "./methods/get-trace-filter-attributes";
 import { createGetTraceFilterValueSuggestions } from "./methods/get-trace-filter-value-suggestions";
@@ -28,7 +27,6 @@ import {
 class TracesService {
   private logger: Logger;
   private getTotalTracesMethod: ReturnType<typeof createGetTotalTraces>;
-  private getTracesTrendMethod: ReturnType<typeof createGetTracesTrend>;
   private getTracesMethod: ReturnType<typeof createGetTraces>;
   private getTraceFilterAttributesMethod: ReturnType<
     typeof createGetTraceFilterAttributes
@@ -47,10 +45,6 @@ class TracesService {
   constructor(clickhouse: ClickHouse, logger: Logger) {
     this.logger = logger.child("TracesService");
     this.getTotalTracesMethod = createGetTotalTraces({
-      clickhouse,
-      logger: this.logger,
-    });
-    this.getTracesTrendMethod = createGetTracesTrend({
       clickhouse,
       logger: this.logger,
     });
@@ -94,13 +88,6 @@ class TracesService {
     context: { appId: string },
   ) {
     return this.getTotalTracesMethod(input, context);
-  }
-
-  async getTracesTrend(
-    input: z.input<typeof getTotalTracesInputSchema>,
-    context: { appId: string },
-  ) {
-    return this.getTracesTrendMethod(input, context);
   }
 
   async getTraces(

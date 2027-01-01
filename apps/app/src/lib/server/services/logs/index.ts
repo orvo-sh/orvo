@@ -10,7 +10,6 @@ import { createGetLogServiceSummary } from "./methods/get-log-service-summary";
 import { createGetLogServiceVolume } from "./methods/get-log-service-volume";
 import { createGetLogVolume } from "./methods/get-log-volume";
 import { createGetLogs } from "./methods/get-logs";
-import { createGetLogsTrend } from "./methods/get-logs-trend";
 import { createGetTotalLogs } from "./methods/get-total-logs";
 import {
   getLogByIdInputSchema,
@@ -28,7 +27,6 @@ class LogsService {
   private getLogByIdMethod: ReturnType<typeof createGetLogById>;
   private getLogsMethod: ReturnType<typeof createGetLogs>;
   private getTotalLogsMethod: ReturnType<typeof createGetTotalLogs>;
-  private getLogsTrendMethod: ReturnType<typeof createGetLogsTrend>;
   private getLogVolumeMethod: ReturnType<typeof createGetLogVolume>;
   private getLogServiceVolumeMethod: ReturnType<
     typeof createGetLogServiceVolume
@@ -54,10 +52,6 @@ class LogsService {
       logger: this.logger,
     });
     this.getTotalLogsMethod = createGetTotalLogs({
-      clickhouse,
-      logger: this.logger,
-    });
-    this.getLogsTrendMethod = createGetLogsTrend({
       clickhouse,
       logger: this.logger,
     });
@@ -103,13 +97,6 @@ class LogsService {
     context: { appId: string },
   ) {
     return this.getTotalLogsMethod(input, context);
-  }
-
-  async getLogsTrend(
-    input: z.input<typeof getTotalLogsInputSchema>,
-    context: { appId: string },
-  ) {
-    return this.getLogsTrendMethod(input, context);
   }
 
   async getLogVolume(
