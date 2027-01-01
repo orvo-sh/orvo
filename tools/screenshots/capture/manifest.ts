@@ -301,13 +301,13 @@ export const manifest: ScreenshotEntry[] = [
   {
     id: 'deployment-marker-hover',
     group: 'docs',
-    url: '/?scene=overview-marker-docs',
+    url: '/?scene=home-marker-docs',
     output: sitePath('static/docs/screenshots/product/deployment-marker-hover.webp'),
     viewport: { width: 1440, height: 900 },
     waitMs: 900,
     skipMouseReset: true,
     prepare: async (page) => {
-      await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
       const pin = page.getByRole('link', { name: 'Inspect deployment v2.14.3' }).first();
       await expect(pin).toBeVisible();
       await pin.focus();

@@ -5,7 +5,7 @@
   import AppSidebar from '@app/routes/(dashboard)/a/[app_id]/_components/app-sidebar/app-sidebar.svelte';
   import PageContainer from '@app/routes/(dashboard)/a/[app_id]/_components/page-container/page-container.svelte';
   import DashboardGrid from '@app/routes/(dashboard)/a/[app_id]/dashboards/_components/dashboard-grid.svelte';
-  import OverviewPage from '@app/routes/(dashboard)/a/[app_id]/overview/+page.svelte';
+  import HomePage from '@app/routes/(dashboard)/a/[app_id]/home/+page.svelte';
   import MetricsLayout from '@app/routes/(dashboard)/a/[app_id]/metrics/+layout.svelte';
   import MetricDetailPage from '@app/routes/(dashboard)/a/[app_id]/metrics/[metric_name]/+page.svelte';
   import AlertsPage from '@app/routes/(dashboard)/a/[app_id]/alerts/+page.svelte';
@@ -28,7 +28,7 @@
     incidentDetailData,
     metricsDetailData,
     metricsLayoutData,
-    overviewData
+    homeData
   } from './fixtures/product-fixtures';
 
   const params = new URLSearchParams(window.location.search);
@@ -37,7 +37,7 @@
   const dashboard = dashboards.find((d) => d.slug === params.get('dashboard')) ?? dashboards[0];
 
   const titles: Record<string, string> = {
-    'overview-marker-docs': 'Overview',
+    'home-marker-docs': 'Home',
     'logs-docs': 'Cartlane logs',
     trace: 'Cartlane checkout trace',
     'trace-docs': 'Cartlane checkout trace',
@@ -88,8 +88,8 @@
     }}
   />
   <Sidebar.Inset class="h-dvh min-w-0 overflow-hidden">
-    {#if scene === 'overview-marker-docs'}
-      <OverviewPage data={overviewData as never} />
+    {#if scene === 'home-marker-docs'}
+      <HomePage data={homeData as never} />
     {:else if scene === 'service-map' || scene === 'service-map-docs'}
       <ServiceMapScene />
     {:else if scene === 'logs-docs'}

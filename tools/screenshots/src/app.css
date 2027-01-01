@@ -1,3 +1,8 @@
 @import '../../../apps/app/src/app.css';
 
 @source './**/*.{svelte,ts}';
+
+/* Geist Mono isn't bundled, so don't let macOS fall back to Courier where it isn't installed. */
+@theme inline {
+  --font-mono: 'Geist Mono', Menlo, monospace;
+}

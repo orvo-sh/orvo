@@ -24,6 +24,11 @@ export default defineConfig({
         find: '$env/dynamic/public',
         replacement: fromHere('./src/stubs/env-public.ts')
       },
+      // Home's composer needs a live chat session; no capture shows it.
+      {
+        find: '$lib/chat/chat-composer.svelte',
+        replacement: fromHere('./src/stubs/empty.svelte')
+      },
       { find: '$lib/chat', replacement: fromHere('./src/stubs/chat.ts') },
       {
         find: '$lib/left-rail',

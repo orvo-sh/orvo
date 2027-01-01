@@ -42,6 +42,7 @@ const getDeploymentComparisonQuery = () => ({
 
 const noopCommand = async () => ({ success: true as const });
 const createAlertRuleDraftCommand = noopCommand;
+const createDashboardCommand = noopCommand;
 const deleteAlertRuleCommand = noopCommand;
 const setAlertRuleEnabledCommand = noopCommand;
 const createHeartbeatMonitorCommand = noopCommand;
@@ -62,6 +63,7 @@ export {
   createAgentEnrollmentCommand,
   createAlertRuleDraftCommand,
   createBillingPortalCommand,
+  createDashboardCommand,
   createHeartbeatMonitorCommand,
   deleteAlertRuleCommand,
   deleteHeartbeatMonitorCommand,

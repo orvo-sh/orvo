@@ -221,17 +221,17 @@ const deploymentDetailData = {
   }
 };
 
-// Overview scene places v2.14.3 ~22 minutes into the 1h window (37% from left)
+// Home scene places v2.14.3 ~13 minutes into the 1h window (22% from left)
 // so the hovered marker popover opens cleanly to the right over the inflection.
-const overviewDeployDate = minsAgo(37);
-const overviewMarker: DeploymentMarker = {
+const homeDeployDate = minsAgo(47);
+const homeMarker: DeploymentMarker = {
   ...v2143Marker,
-  deployedAt: overviewDeployDate
+  deployedAt: homeDeployDate
 };
 
-const overviewBuckets = Array.from({ length: 60 }, (_, index) => {
+const homeBuckets = Array.from({ length: 60 }, (_, index) => {
   const startAtUtc = isoMinsAgo(60 - index);
-  const afterDeploy = index >= 23;
+  const afterDeploy = index >= 13;
   const wave = ((index * 11) % 7) - 3;
   const errorRate = afterDeploy
     ? Math.max(0.016, 0.0238 + wave * 0.0014)
@@ -239,24 +239,25 @@ const overviewBuckets = Array.from({ length: 60 }, (_, index) => {
   const p95LatencyMs = afterDeploy ? Math.max(320, 418 + wave * 12) : Math.max(140, 192 + wave * 7);
   return {
     startAtUtc,
+    total: 2140,
+    errors: Math.round(2140 * errorRate),
     errorRate,
     p95LatencyMs
   };
 });
 
-const overviewData = {
-  time: '1h' as const,
+const homeData = {
+  time: { kind: 'preset' as const, preset: 'last_hour' as const },
+  loadedAt: minsAgo(0),
+  dashboards: [],
   hasReceivedFirstSignal: true,
   ingestionKey: null,
-  logTrend: { total: 482_940, trend: 14.2 },
-  traceTrend: { total: 128_410, trend: -2.4 },
-  metricsTrend: { total: 1_942_080, trend: 3.1 },
   traceMetrics: {
-    summary: { errorRate: 0.0238, p95LatencyMs: 418 },
-    baselineSummary: { errorRate: 0.0042, p95LatencyMs: 192 },
-    buckets: overviewBuckets
+    summary: { total: 128_410, errorRate: 0.0238, p95LatencyMs: 418 },
+    baselineSummary: { total: 131_570, errorRate: 0.0042, p95LatencyMs: 192 },
+    buckets: homeBuckets
   },
-  deploymentMarkers: [overviewMarker],
+  deploymentMarkers: [homeMarker],
   incidents: [
     {
       id: 'inc_checkout_err',
@@ -267,32 +268,12 @@ const overviewData = {
       entityName: null,
       sourceType: 'alert' as const,
       title: 'High checkout error rate',
-      rule: {
-        id: 'alrt_checkout_err',
-        name: 'High checkout error rate',
-        metricName: '$request.error_rate'
-      }
+      metricName: '$request.error_rate'
     }
   ],
-  servicesNeedingAttention: [
-    {
-      name: 'payments-service',
-      total: 42_180,
-      errors: 1004,
-      errorRate: 0.0238,
-      p95LatencyMs: 418,
-      severity: 'critical' as const,
-      buckets: overviewBuckets.slice(-24).map((b) => Math.round(b.errorRate * 1000))
-    },
-    {
-      name: 'checkout-api',
-      total: 52_840,
-      errors: 486,
-      errorRate: 0.0092,
-      p95LatencyMs: 284,
-      severity: 'warning' as const,
-      buckets: overviewBuckets.slice(-24).map((_, i) => 12 + (i % 5) * 3)
-    }
+  services: [
+    { name: 'payments-service', total: 42_180, errorRate: 0.0238, p95LatencyMs: 418 },
+    { name: 'checkout-api', total: 52_840, errorRate: 0.0092, p95LatencyMs: 284 }
   ]
 };
 
@@ -472,117 +453,112 @@ const metricsDetailData = {
 };
 
 const alertsData = {
-  alertRulesResult: {
-    success: true as const,
-    data: {
-      rules: [
-        {
-          id: 'alrt_checkout_err',
-          name: 'High checkout error rate',
-          comparator: 'gt',
-          threshold: 2,
-          windowMinutes: 5,
-          renotifyMinutes: 15,
-          isEnabled: true,
-          isDraft: false,
-          lastEvaluationStatus: 'firing',
-          metricType: 'gauge',
-          metricIsMonotonic: false,
-          metricName: '$request.error_rate',
-          metricAggregation: 'avg',
-          metricUnit: '%',
-          lastTriggeredAt: minsAgo(3),
-          openIncident: {
-            id: 'inc_checkout_err',
-            openedAt: minsAgo(3),
-            lastObservedValue: 2.38
-          },
-          openIncidentCount: 1,
-          destinationCount: 2
-        },
-        {
-          id: 'alrt_slow_p95',
-          name: 'Slow payments latency',
-          comparator: 'gt',
-          threshold: 500,
-          windowMinutes: 15,
-          renotifyMinutes: 30,
-          isEnabled: true,
-          isDraft: false,
-          lastEvaluationStatus: 'ok',
-          metricType: 'histogram',
-          metricIsMonotonic: false,
-          metricName: '$request.duration',
-          metricAggregation: 'p95',
-          metricUnit: 'ms',
-          lastTriggeredAt: minsAgo(60 * 26),
-          openIncident: null,
-          openIncidentCount: 0,
-          destinationCount: 2
-        },
-        {
-          id: 'alrt_container_cpu',
-          name: 'Container CPU saturation',
-          comparator: 'gt',
-          threshold: 0.85,
-          windowMinutes: 10,
-          renotifyMinutes: 30,
-          isEnabled: true,
-          isDraft: false,
-          lastEvaluationStatus: 'ok',
-          metricType: 'gauge',
-          metricIsMonotonic: false,
-          metricName: 'container.cpu.utilization',
-          metricAggregation: 'avg',
-          metricUnit: '1',
-          lastTriggeredAt: null,
-          openIncident: null,
-          openIncidentCount: 0,
-          destinationCount: 1
-        },
-        {
-          id: 'alrt_mem_pressure',
-          name: 'High host memory utilization',
-          comparator: 'gt',
-          threshold: 0.85,
-          windowMinutes: 10,
-          renotifyMinutes: null,
-          isEnabled: true,
-          isDraft: false,
-          lastEvaluationStatus: 'ok',
-          metricType: 'gauge',
-          metricIsMonotonic: false,
-          metricName: 'system.memory.utilization',
-          metricAggregation: 'avg',
-          metricUnit: '1',
-          lastTriggeredAt: null,
-          openIncident: null,
-          openIncidentCount: 0,
-          destinationCount: 1
-        },
-        {
-          id: 'alrt_staging_err',
-          name: 'Staging API error spike',
-          comparator: 'gt',
-          threshold: 10,
-          windowMinutes: 15,
-          renotifyMinutes: null,
-          isEnabled: false,
-          isDraft: false,
-          lastEvaluationStatus: 'ok',
-          metricType: 'gauge',
-          metricIsMonotonic: false,
-          metricName: '$request.error_rate',
-          metricAggregation: 'avg',
-          metricUnit: '%',
-          lastTriggeredAt: null,
-          openIncident: null,
-          openIncidentCount: 0,
-          destinationCount: 1
-        }
-      ]
+  rules: [
+    {
+      id: 'alrt_checkout_err',
+      name: 'High checkout error rate',
+      comparator: 'gt',
+      threshold: 2,
+      windowMinutes: 5,
+      renotifyMinutes: 15,
+      isEnabled: true,
+      isDraft: false,
+      lastEvaluationStatus: 'firing',
+      metricType: 'gauge',
+      metricIsMonotonic: false,
+      metricName: '$request.error_rate',
+      metricAggregation: 'avg',
+      metricUnit: '%',
+      lastTriggeredAt: minsAgo(3),
+      openIncident: {
+        id: 'inc_checkout_err',
+        openedAt: minsAgo(3),
+        lastObservedValue: 2.38
+      },
+      openIncidentCount: 1,
+      destinationCount: 2
+    },
+    {
+      id: 'alrt_slow_p95',
+      name: 'Slow payments latency',
+      comparator: 'gt',
+      threshold: 500,
+      windowMinutes: 15,
+      renotifyMinutes: 30,
+      isEnabled: true,
+      isDraft: false,
+      lastEvaluationStatus: 'ok',
+      metricType: 'histogram',
+      metricIsMonotonic: false,
+      metricName: '$request.duration',
+      metricAggregation: 'p95',
+      metricUnit: 'ms',
+      lastTriggeredAt: minsAgo(60 * 26),
+      openIncident: null,
+      openIncidentCount: 0,
+      destinationCount: 2
+    },
+    {
+      id: 'alrt_container_cpu',
+      name: 'Container CPU saturation',
+      comparator: 'gt',
+      threshold: 0.85,
+      windowMinutes: 10,
+      renotifyMinutes: 30,
+      isEnabled: true,
+      isDraft: false,
+      lastEvaluationStatus: 'ok',
+      metricType: 'gauge',
+      metricIsMonotonic: false,
+      metricName: 'container.cpu.utilization',
+      metricAggregation: 'avg',
+      metricUnit: '1',
+      lastTriggeredAt: null,
+      openIncident: null,
+      openIncidentCount: 0,
+      destinationCount: 1
+    },
+    {
+      id: 'alrt_mem_pressure',
+      name: 'High host memory utilization',
+      comparator: 'gt',
+      threshold: 0.85,
+      windowMinutes: 10,
+      renotifyMinutes: null,
+      isEnabled: true,
+      isDraft: false,
+      lastEvaluationStatus: 'ok',
+      metricType: 'gauge',
+      metricIsMonotonic: false,
+      metricName: 'system.memory.utilization',
+      metricAggregation: 'avg',
+      metricUnit: '1',
+      lastTriggeredAt: null,
+      openIncident: null,
+      openIncidentCount: 0,
+      destinationCount: 1
+    },
+    {
+      id: 'alrt_staging_err',
+      name: 'Staging API error spike',
+      comparator: 'gt',
+      threshold: 10,
+      windowMinutes: 15,
+      renotifyMinutes: null,
+      isEnabled: false,
+      isDraft: false,
+      lastEvaluationStatus: 'ok',
+      metricType: 'gauge',
+      metricIsMonotonic: false,
+      metricName: '$request.error_rate',
+      metricAggregation: 'avg',
+      metricUnit: '%',
+      lastTriggeredAt: null,
+      openIncident: null,
+      openIncidentCount: 0,
+      destinationCount: 1
     }
-  }
+  ]
 };
 
 const heartbeatDestinations = [
@@ -861,5 +837,5 @@ export {
   incidentDetailData,
   metricsDetailData,
   metricsLayoutData,
-  overviewData
+  homeData
 };

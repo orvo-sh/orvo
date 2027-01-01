@@ -30,7 +30,7 @@ The retry path holds connections open after a timeout. Logs show \`connection po
 <div class="flex h-full min-w-0 flex-1 overflow-hidden" data-testid="scout-showcase">
   <PageContainer
     title="Investigating checkout failures"
-    back={{ href: '/a/app_orvo/chat', title: 'Scout' }}
+    back={{ href: '/a/app_orvo/home', title: 'Chat' }}
     contentClass="relative flex min-h-0 flex-1 flex-col overflow-hidden p-0!"
   >
     {#snippet actions()}
