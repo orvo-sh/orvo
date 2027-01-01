@@ -34,9 +34,7 @@ export const GET: RequestHandler = () => {
         .at(-1)
     },
     ...publishedPosts,
-    ...docs
-      .filter(({ key }) => /^[^/]+\/[^/]+$/.test(key))
-      .map(({ key, updated }) => ({ path: '/docs/' + key, updated })),
+    ...docs.map(({ key, updated }) => ({ path: '/docs/' + key, updated })),
     ...legalDocuments
       .filter(({ draft }) => !draft)
       .map(({ slug, updated }) => ({ path: '/legal/' + slug, updated }))
