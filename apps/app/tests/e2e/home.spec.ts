@@ -84,7 +84,10 @@ test("Home uses app-scoped records and keeps incident, deployment and conversati
     await clickhouse.close();
   }
 
-  await page.goto(`/a/${current.id}/home`, { timeout: 30_000 });
+  // The first visit also waits for the dev server to compile Home.
+  await page.goto(`/a/${current.id}/home`, { timeout: 60_000 });
+  // Menus and the composer need the hydrated client.
+  await page.waitForLoadState("networkidle");
   await expect(
     page.getByRole("heading", { name: "Home", exact: true }),
   ).toBeVisible();
@@ -102,6 +105,7 @@ test("Home uses app-scoped records and keeps incident, deployment and conversati
   await page.getByRole("menuitem", { name: "View all incidents" }).click();
   await expect(page).toHaveURL(new RegExp(`/a/${current.id}/incidents$`));
   await page.goBack();
+  await page.waitForLoadState("networkidle");
   const health = page.getByRole("region", {
     name: "Health",
     exact: true,
@@ -124,7 +128,7 @@ test("Home uses app-scoped records and keeps incident, deployment and conversati
   await expect(
     page.getByText("Find the slow checkout span", { exact: true }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Home", exact: true }).last().click();
+  await page.getByRole("link", { name: "Chat", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/a/${current.id}/home$`));
   await incidents.getByRole("link", { name: /Home incident 1/ }).click();
   await expect(page).toHaveURL(new RegExp(`/incidents/${incidentIds[0]}$`));
@@ -153,11 +157,15 @@ test("Home creates a real conversation, uploads attachments and submits to Scout
   test.setTimeout(120_000);
   const current = await createLogsTestApp();
   await page.goto(`/a/${current.id}/home`, { timeout: 30_000 });
+  // Menus and the composer need the hydrated client.
+  await page.waitForLoadState("networkidle");
   await expect(
     page.getByText("Start sending telemetry", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("No conversations yet", { exact: true }),
+    page
+      .getByRole("region", { name: "Recent conversations" })
+      .getByText("No conversations yet", { exact: true }),
   ).toBeVisible();
   await page
     .getByRole("textbox", { name: "Message Scout" })
