@@ -1,62 +1,39 @@
 ---
 title: Python
-seoTitle: OpenTelemetry Python setup guide
-description: Export Python traces, metrics, and correlated logs to Orvo via opentelemetry-instrument or the OTLP HTTP SDK.
-updated: 2026-12-31
+seoTitle: OpenTelemetry for Python scripts and applications
+description: Export Python spans, metrics, and correlated logging from a standalone script, or use Python's zero-code instrumentors.
+updated: 2027-01-01
 order: 4
-previous: opentelemetry/go
-next: opentelemetry/java
 ---
 
-# Python
+# OpenTelemetry for Python
 
-Instrument Python services either with zero-code `opentelemetry-instrument` auto-instrumentation or explicitly with the `opentelemetry-exporter-otlp-proto-http` SDK.
+Use the Python SDK for standalone scripts, CLIs, and workers. If an OpenTelemetry instrumentor exists for a server, database driver, or HTTP client, you can also use the zero-code launcher to initialize it.
 
-## Configure environment variables
+<!-- otel:framework-links -->
+
+## Install and configure
+
+Use Python 3.10 or later in a virtual environment.
 
 ```sh
-OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
-OTEL_EXPORTER_OTLP_ENDPOINT=https://ingest.orvo.sh
-OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer YOUR_INGESTION_KEY"
-OTEL_SERVICE_NAME=checkout-api
-OTEL_RESOURCE_ATTRIBUTES="deployment.environment.name=production,service.version=9f82c1a4e7b6d5c3a2f1098e7d6c5b4a3f2e1d0c"
+pip install opentelemetry-sdk opentelemetry-exporter-otlp-proto-http opentelemetry-instrumentation-logging
 ```
 
-## Option 1: Zero-code auto-instrumentation (recommended)
+<!-- otel:otlp-env -->
 
-Install the distro, HTTP/protobuf exporter, and framework packages detected in your environment:
+## Run a framework-free script
 
-```bash
-pip install opentelemetry-distro opentelemetry-exporter-otlp-proto-http
-opentelemetry-bootstrap -a install
-```
-
-Enable Python `logging` export and run your server under `opentelemetry-instrument`:
-
-```bash
-export OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true
-opentelemetry-instrument --logs_exporter otlp uvicorn app:app --host 0.0.0.0 --port 8000
-```
-
-## Option 2: Programmatic SDK setup
-
-Install the SDK and HTTP/protobuf exporter:
-
-```bash
-pip install opentelemetry-sdk opentelemetry-exporter-otlp-proto-http
-```
-
-Initialize traces, metrics, and Python `logging` correlation with a shared `Resource` and `atexit` shutdown:
+Create `job.py`. The three SDK providers share a resource with `OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES`. The logging handler attaches trace and span IDs while an active span is in context.
 
 ```python
-import atexit
 import logging
-from opentelemetry import metrics, trace
-from opentelemetry._logs import set_logger_provider
+
 from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
 from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
-from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler
+from opentelemetry.instrumentation.logging.handler import LoggingHandler
+from opentelemetry.sdk._logs import LoggerProvider
 from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
@@ -65,46 +42,51 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
 resource = Resource.create({})
-
-tracer_provider = TracerProvider(resource=resource)
-tracer_provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
-trace.set_tracer_provider(tracer_provider)
-
-meter_provider = MeterProvider(
+traces = TracerProvider(resource=resource)
+traces.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
+metrics = MeterProvider(
     resource=resource,
     metric_readers=[PeriodicExportingMetricReader(OTLPMetricExporter())],
 )
-metrics.set_meter_provider(meter_provider)
+logs = LoggerProvider(resource=resource)
+logs.add_log_record_processor(BatchLogRecordProcessor(OTLPLogExporter()))
 
-logger_provider = LoggerProvider(resource=resource)
-logger_provider.add_log_record_processor(BatchLogRecordProcessor(OTLPLogExporter()))
-set_logger_provider(logger_provider)
+logger = logging.getLogger("billing")
+logger.setLevel(logging.INFO)
+logger.addHandler(LoggingHandler(logger_provider=logs))
+completed = metrics.get_meter("billing").create_counter("billing.jobs.completed")
 
-handler = LoggingHandler(level=logging.INFO, logger_provider=logger_provider)
-logging.getLogger().addHandler(handler)
-logging.getLogger().setLevel(logging.INFO)
-
-
-def shutdown_telemetry() -> None:
-    tracer_provider.shutdown()
-    meter_provider.shutdown()
-    logger_provider.shutdown()
-
-
-atexit.register(shutdown_telemetry)
+try:
+    with traces.get_tracer("billing").start_as_current_span("billing.reconcile"):
+        completed.add(1)
+        logger.info("Reconciliation completed")
+finally:
+    for provider in (traces, metrics, logs):
+        provider.shutdown()
 ```
 
-Passing `{}` to `Resource.create({})` automatically merges `OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES` from your environment.
+Run `python job.py`.
 
-## Troubleshooting
+<!-- otel:verify-traces -->
 
-- **gRPC connection errors on port `4317`.** Install `opentelemetry-exporter-otlp-proto-http` (not only `opentelemetry-exporter-otlp-proto-grpc`) and keep `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`.
-- **Gunicorn or Celery workers stop exporting after fork.** Initialize OpenTelemetry in a `post_fork` / `worker_process_init` hook rather than before `fork()`.
-- **Short-lived scripts exit empty.** Ensure `atexit.register(shutdown_telemetry)` runs (or call `shutdown_telemetry()` explicitly) before exit.
-- **Log messages appear without a `Trace` link.** Emit logs through Python's `logging` module inside an active span with `LoggingHandler` attached rather than bare `print()`.
+Check **Metrics** for `billing.jobs.completed` and **Logs** for the reconciliation message. Open the message's **Trace** link to find `billing.reconcile`.
 
-## Next steps
+## Use zero-code instrumentation for supported libraries
 
-- [Verify your setup](/docs/getting-started/verify-your-setup): Check Python framework spans, logs, and `$request.*` metrics.
-- [Logs](/docs/product/logs): Filter Python `status` severities and follow `Trace` links.
-- [Metrics](/docs/product/metrics): Explore explicit-bucket histograms and `$request.duration`.
+Install your application first, then install the distro and detected instrumentation. For repeatable deployments, specify the instrumentors you use in your dependencies rather than rerunning bootstrap at startup.
+
+```sh
+pip install opentelemetry-distro opentelemetry-exporter-otlp-proto-http
+opentelemetry-bootstrap -a install
+OTEL_LOGS_EXPORTER=otlp opentelemetry-instrument python your_app.py
+```
+
+Use either the launcher or programmatic provider registration in a process. If you register providers yourself and libraries use the global APIs, set the tracer, meter, and logger providers before instrumenting clients. Use W3C propagation when serializing work across a process or broker boundary.
+
+## Deploy and troubleshoot
+
+- Initialize the SDK in the serving worker when using process forking. See [Celery](/docs/opentelemetry/python/celery) for an explicit post-fork setup.
+- Verify with a single process first. If spans appear and logs are missing, check that the Python `logging` handler is attached, the logger's level admits the records, and its exporter is enabled.
+- Allow SDK shutdown to finish in short scripts and give long-running workers time to drain before terminating them.
+
+See the [Python instrumentation reference](https://opentelemetry.io/docs/languages/python/instrumentation/) and [Collector setup](/docs/opentelemetry/collector).

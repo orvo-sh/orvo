@@ -1,112 +1,93 @@
 ---
 title: Rust
-seoTitle: OpenTelemetry Rust setup guide
-description: Export Rust traces, metrics, and tracing logs to Orvo over OTLP HTTP/protobuf.
-updated: 2026-12-31
+seoTitle: OpenTelemetry for Rust applications and CLIs
+description: Use the Rust OpenTelemetry SDK to export spans, counters, and structured tracing events over OTLP HTTP.
+updated: 2027-01-01
 order: 7
-previous: opentelemetry/dotnet
-next: opentelemetry/collector
 ---
 
-# Rust
+# OpenTelemetry for Rust
 
-Instrument Rust applications using `opentelemetry-otlp` with the `http-proto` and `reqwest-client` features alongside `opentelemetry-appender-tracing`.
+Use the Rust OpenTelemetry SDK for spans and metrics, and a `tracing` subscriber layer to bridge structured events to OpenTelemetry logs. This standalone example sends all three signals from a short-lived program.
 
-## Add dependencies (`Cargo.toml`)
+<!-- otel:framework-links -->
 
-Enable `http-proto` and `reqwest-client` explicitly on `opentelemetry-otlp` so the exporter sends OTLP HTTP/protobuf rather than gRPC:
+## Install and configure
+
+Use Rust 1.91 or newer. Run `cargo new orvo-worker` and `cd orvo-worker` if you need a project. Add these entries under `[dependencies]` in `Cargo.toml`.
 
 ```toml
-[dependencies]
-opentelemetry = "0.29"
-opentelemetry_sdk = { version = "0.29", features = ["rt-tokio"] }
-opentelemetry-otlp = { version = "0.29", features = ["http-proto", "reqwest-client", "trace", "metrics", "logs"] }
-opentelemetry-appender-tracing = "0.29"
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+opentelemetry = "0.33"
+opentelemetry_sdk = "0.33"
+opentelemetry-otlp = { version = "0.33", features = ["reqwest-rustls"] }
+opentelemetry-appender-tracing = "0.33"
 tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["registry"] }
+tracing-subscriber = "0.3"
 ```
 
-## Configure environment variables
+<!-- otel:otlp-env -->
 
-```sh
-OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
-OTEL_EXPORTER_OTLP_ENDPOINT=https://ingest.orvo.sh
-OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer YOUR_INGESTION_KEY"
-OTEL_SERVICE_NAME=checkout-api
-OTEL_RESOURCE_ATTRIBUTES="deployment.environment.name=production,service.version=9f82c1a4e7b6d5c3a2f1098e7d6c5b4a3f2e1d0c"
-```
+## Run a standalone job
 
-## Initialize providers and shut down cleanly
-
-Build a shared `Resource` (which reads `OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES`), create the HTTP exporters, attach `OpenTelemetryTracingBridge` to `tracing_subscriber`, and flush all three providers on shutdown:
+Replace `src/main.rs`. The HTTP exporters use the crate's default blocking HTTP transport with TLS enabled. This example holds an OpenTelemetry context during synchronous work, so the log bridge can pick up the trace and span IDs.
 
 ```rust
-use opentelemetry::global;
+use opentelemetry::{trace::{TraceContextExt, Tracer, TracerProvider}, Context};
 use opentelemetry_appender_tracing::layer::OpenTelemetryTracingBridge;
 use opentelemetry_otlp::{LogExporter, MetricExporter, SpanExporter};
 use opentelemetry_sdk::{
-    logs::SdkLoggerProvider,
-    metrics::SdkMeterProvider,
-    trace::SdkTracerProvider,
-    Resource,
+    logs::SdkLoggerProvider, metrics::SdkMeterProvider, trace::SdkTracerProvider, Resource,
 };
 use tracing_subscriber::prelude::*;
 
-fn init_telemetry() -> Result<(SdkTracerProvider, SdkMeterProvider, SdkLoggerProvider), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let resource = Resource::builder().build();
-
-    let span_exporter = SpanExporter::builder().with_http().build()?;
-    let tracer_provider = SdkTracerProvider::builder()
+    let traces = SdkTracerProvider::builder()
         .with_resource(resource.clone())
-        .with_batch_exporter(span_exporter)
+        .with_batch_exporter(SpanExporter::builder().with_http().build()?)
         .build();
-    global::set_tracer_provider(tracer_provider.clone());
-
-    let metric_exporter = MetricExporter::builder().with_http().build()?;
-    let meter_provider = SdkMeterProvider::builder()
+    let metrics = SdkMeterProvider::builder()
         .with_resource(resource.clone())
-        .with_periodic_exporter(metric_exporter)
+        .with_periodic_exporter(MetricExporter::builder().with_http().build()?)
         .build();
-    global::set_meter_provider(meter_provider.clone());
-
-    let log_exporter = LogExporter::builder().with_http().build()?;
-    let logger_provider = SdkLoggerProvider::builder()
+    let logs = SdkLoggerProvider::builder()
         .with_resource(resource)
-        .with_batch_exporter(log_exporter)
+        .with_batch_exporter(LogExporter::builder().with_http().build()?)
         .build();
 
     tracing_subscriber::registry()
-        .with(OpenTelemetryTracingBridge::new(&logger_provider))
+        .with(OpenTelemetryTracingBridge::new(&logs))
         .init();
 
-    Ok((tracer_provider, meter_provider, logger_provider))
-}
+    let completed = opentelemetry::metrics::MeterProvider::meter(&metrics, "billing")
+        .u64_counter("billing.jobs.completed")
+        .build();
+    {
+        let span = traces.tracer("billing").start("billing.reconcile");
+        let context = Context::current_with_span(span);
+        let _guard = context.attach();
+        completed.add(1, &[]);
+        tracing::info!("Reconciliation completed");
+    }
 
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let (tracer_provider, meter_provider, logger_provider) = init_telemetry()?;
-
-    tracing::info!(service = "checkout-api", "service started");
-
-    // Flush batch exporters before the Tokio runtime shuts down.
-    let _ = tracer_provider.shutdown();
-    let _ = meter_provider.shutdown();
-    let _ = logger_provider.shutdown();
+    traces.shutdown()?;
+    metrics.shutdown()?;
+    logs.shutdown()?;
     Ok(())
 }
 ```
 
-To bridge `tracing` spans into OpenTelemetry trace spans as well, add `tracing-opentelemetry` to your subscriber layer and register `global::set_text_map_propagator(TraceContextPropagator::new())`.
+Run `cargo run`.
 
-## Troubleshooting
+<!-- otel:verify-traces -->
 
-- **Missing `with_http()` method.** Confirm `opentelemetry-otlp` enables both `http-proto` and `reqwest-client` (or `reqwest-blocking-client` outside async runtimes).
-- **`401 invalid_ingestion_key`.** Check `OTEL_EXPORTER_OTLP_HEADERS` uses `Authorization=Bearer YOUR_INGESTION_KEY` (with a space after `Bearer` and no extra quotes inside the header value).
-- **Nothing appears after short runs.** Call `.shutdown()` on each provider before `main` returns and before the Tokio runtime exits.
+Check **Metrics** for `billing.jobs.completed` and **Logs** for the reconciliation message. Open its **Trace** link to inspect `billing.reconcile`.
 
-## Next steps
+## Instrument an existing program
 
-- [Verify your setup](/docs/getting-started/verify-your-setup): Confirm Rust spans, logs, and metrics in Orvo.
-- [OpenTelemetry Collector](/docs/opentelemetry/collector): Offload retries and batching to a local Collector.
-- [Traces](/docs/product/traces): Inspect spans and runtime icons in Orvo.
+- If your application already creates spans through `tracing`, add a compatible `tracing-opentelemetry` layer alongside the log bridge. The log bridge alone exports events. For correlation with an async tracing span, configure compatible context bridging instead of holding an attached OpenTelemetry context guard across an `.await`.
+- Add W3C context propagation at inbound and outbound boundaries. For async application spans, use instrumentation that enters the span when a future is polled.
+- Initialize each provider once. Shut providers down after draining work, and do so before stopping any runtime an exporter relies on.
+- For `401` responses, check the bearer header. For failed TLS connections, check your transport feature and the CA roots in the runtime environment.
+
+See the [Rust OTLP exporter reference](https://docs.rs/opentelemetry-otlp/latest/opentelemetry_otlp/) and [Collector setup](/docs/opentelemetry/collector).

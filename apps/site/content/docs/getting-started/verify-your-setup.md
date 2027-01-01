@@ -2,7 +2,7 @@
 title: Verify your setup
 seoTitle: Verify your OpenTelemetry setup
 description: Confirm ingestion, OpenTelemetry resource conventions, trace correlation, and error responses in Orvo.
-updated: 2026-12-31
+updated: 2027-01-01
 order: 3
 previous: getting-started/send-your-first-telemetry
 next: getting-started/your-first-investigation
@@ -36,8 +36,8 @@ Trigger a few HTTP requests against your instrumented service, wait ~5 seconds f
 | `503 queue_unavailable` | Ingest buffer queue is temporarily saturated or shutting down. | Rely on OTel SDK exponential retry backoff. |
 | Connection refused on port `4317` | Exporter defaulted to OTLP gRPC (`4317`). | Set `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` and `https://ingest.orvo.sh`, or send gRPC to an [OpenTelemetry Collector](/docs/opentelemetry/collector). |
 | Traces arrive, logs are missing | `console.log` / stdout is not bridged to OTLP logs, or worker exited before flushing. | Configure a logger bridge (Pino, Winston, `slog`, Python `logging`, etc.) and call `shutdown()` on exit. |
-| Metric returns `202` but is missing | Metric used `ExponentialHistogram` or `Summary`. | Configure your SDK to emit `Sum`, `Gauge`, or explicit-bucket `Histogram`. |
-| Records missing immediately after `202` | Event timestamps are older than your retention window (`30` days on Pro). | Fix system clock skew or replay timestamps within retention; expired records drop on flush. |
+| Metric returns `200` but is missing | Metric used `ExponentialHistogram` or `Summary`. | Configure your SDK to emit `Sum`, `Gauge`, or explicit-bucket `Histogram`. |
+| Records missing immediately after `200` | Event timestamps are older than your retention window (`30` days on Pro). | Fix system clock skew or replay timestamps within retention; expired records drop on flush. |
 
 ## Next steps
 

@@ -2,7 +2,7 @@
 title: Logs
 seoTitle: Log management and search
 description: Search production logs with the severity histogram, structured filters, live polling, and trace links.
-updated: 2026-12-31
+updated: 2027-01-01
 order: 2
 previous: product/overview
 next: product/traces
@@ -14,7 +14,7 @@ The **Logs** page under **Telemetry → Logs** shows log volume by severity and 
 
 ## What data it needs
 
-Orvo ingests logs over OTLP HTTP at `POST /v1/logs` (`application/x-protobuf` or `application/json`, optional `gzip`, up to 10 MiB per request, returning `202 Accepted`).
+Orvo ingests logs over OTLP HTTP at `POST /v1/logs` (`application/x-protobuf` or `application/json`, optional `gzip`, up to 10 MiB per request, returning `200 OK`).
 
 The Logs UI reads these OpenTelemetry fields:
 

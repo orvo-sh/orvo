@@ -1,84 +1,81 @@
 ---
 title: .NET
-seoTitle: OpenTelemetry .NET setup guide
-description: Configure OpenTelemetry .NET traces, metrics, and ILogger logs to export to Orvo over OTLP HTTP/protobuf.
-updated: 2026-12-31
+seoTitle: OpenTelemetry for .NET workers and console apps
+description: Export ActivitySource spans, Meter instruments, and ILogger logs from a framework-free .NET application over OTLP HTTP.
+updated: 2027-01-01
 order: 6
-previous: opentelemetry/java
-next: opentelemetry/rust
 ---
 
-# .NET
+# OpenTelemetry for .NET
 
-Instrument ASP.NET Core and worker services with the official OpenTelemetry .NET SDK configured for **OTLP HTTP/protobuf**.
+Use `ActivitySource` for spans, `Meter` for metrics, and `ILogger` for logs. Register your sources with the OpenTelemetry SDK so it listens to those instruments and exports their data.
 
-:::info
-The OpenTelemetry .NET `OtlpExporter` defaults to **`grpc`** (`port 4317`). Orvo ingest accepts **OTLP HTTP only**, so you must set `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` (or `OtlpExportProtocol.HttpProtobuf` in code).
-:::
+<!-- otel:framework-links -->
 
-## Install packages
+## Install and configure
 
-```bash
-dotnet add package OpenTelemetry.Extensions.Hosting
-dotnet add package OpenTelemetry.Exporter.OpenTelemetryProtocol
-dotnet add package OpenTelemetry.Instrumentation.AspNetCore
-dotnet add package OpenTelemetry.Instrumentation.Http
-```
-
-## Configure environment variables
+Use a supported .NET SDK. This example uses .NET 10.
 
 ```sh
-OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
-OTEL_EXPORTER_OTLP_ENDPOINT=https://ingest.orvo.sh
-OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer YOUR_INGESTION_KEY"
-OTEL_SERVICE_NAME=checkout-api
-OTEL_RESOURCE_ATTRIBUTES="deployment.environment.name=production,service.version=9f82c1a4e7b6d5c3a2f1098e7d6c5b4a3f2e1d0c"
+dotnet new console -o orvo-worker
+cd orvo-worker
+dotnet add package Microsoft.Extensions.Hosting
+dotnet add package OpenTelemetry.Extensions.Hosting
+dotnet add package OpenTelemetry.Exporter.OpenTelemetryProtocol
 ```
 
-## Wire traces, metrics, and `ILogger` in `Program.cs`
+<!-- otel:otlp-env -->
+
+## Run a standalone job
+
+Replace `Program.cs`. `UseOtlpExporter()` configures all three signals in one place from the process environment.
 
 ```csharp
-using OpenTelemetry.Logs;
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using OpenTelemetry;
 using OpenTelemetry.Metrics;
-using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 
-var builder = WebApplication.CreateBuilder(args);
+using var source = new ActivitySource("Billing");
+using var meter = new Meter("Billing");
+var completed = meter.CreateCounter<long>("billing.jobs.completed");
 
+var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddOpenTelemetry()
-    .ConfigureResource(resource => resource
-        .AddEnvironmentVariableDetector())
-    .WithTracing(tracing => tracing
-        .AddAspNetCoreInstrumentation()
-        .AddHttpClientInstrumentation()
-        .AddOtlpExporter())
-    .WithMetrics(metrics => metrics
-        .AddAspNetCoreInstrumentation()
-        .AddHttpClientInstrumentation()
-        .AddOtlpExporter());
+    .WithTracing(tracing => tracing.AddSource("Billing"))
+    .WithMetrics(metrics => metrics.AddMeter("Billing"))
+    .UseOtlpExporter();
 
-builder.Logging.AddOpenTelemetry(logging =>
+using var host = builder.Build();
+await host.StartAsync();
+try
 {
-    logging.IncludeFormattedMessage = true;
-    logging.IncludeScopes = true;
-    logging.AddOtlpExporter();
-});
-
-var app = builder.Build();
-app.MapGet("/health", () => Results.Ok(new { ok = true }));
-app.Run();
+    using var span = source.StartActivity("billing.reconcile");
+    completed.Add(1);
+    host.Services.GetRequiredService<ILoggerFactory>()
+        .CreateLogger("Billing").LogInformation("Reconciliation completed");
+}
+finally
+{
+    await host.StopAsync();
+}
 ```
 
-`IncludeFormattedMessage = true` ensures Orvo's [Logs](/docs/product/logs) table displays the rendered log message instead of an unformatted template, while active `Activity` trace and span IDs attach automatically.
+Run `dotnet run`. The host disposes the telemetry providers on exit.
 
-## Troubleshooting
+<!-- otel:verify-traces -->
 
-- **Exports fail with gRPC / HTTP2 errors.** Confirm `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` is set in `launchSettings.json`, Docker env, or your host environment (or pass `options.Protocol = OtlpExportProtocol.HttpProtobuf` in `AddOtlpExporter`).
-- **Logs show raw `{OrderId}` placeholders.** Set `logging.IncludeFormattedMessage = true` inside `AddOpenTelemetry`.
-- **Missing custom histograms.** Use explicit-bucket histograms; Orvo drops `ExponentialHistogram` metrics.
+Check **Metrics** for the completed-jobs counter. In **Logs** look for the reconciliation message and open its trace. A span that comes back as `null` usually means that the source has no listener or the span wasn't sampled. Ensure `AddSource` uses the name you passed to `ActivitySource`.
 
-## Next steps
+## Deploy and troubleshoot
 
-- [Verify your setup](/docs/getting-started/verify-your-setup): Confirm ASP.NET Core spans, .NET runtime icons, and `ILogger` logs.
-- [Traces](/docs/product/traces): Inspect `Server` and `HttpClient` spans across services.
-- [Metrics](/docs/product/metrics): Monitor `$request.duration` and ASP.NET Core metrics.
+- Add `OpenTelemetry.Instrumentation.Http` for outgoing `HttpClient` calls and register `AddHttpClientInstrumentation()` on the trace builder. Other clients may require separate libraries.
+- Apply `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` in the actual process environment. The default protocol may be gRPC. If the host can only send gRPC, use a [Collector](/docs/opentelemetry/collector).
+- Keep the host and its providers alive while work is in progress. Respect cancellation and let the host dispose providers before process exit.
+- The .NET zero-code agent is another setup option when you can control process startup. Use one pipeline for each signal and instrumentation source.
+
+See the [.NET OpenTelemetry overview](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/observability-with-otel).

@@ -2,7 +2,7 @@
 title: Telemetry
 seoTitle: 'Telemetry signals: logs, metrics, and traces'
 description: How Orvo organizes apps, OpenTelemetry signals, derived metrics, host agents, deployments, and heartbeats.
-updated: 2026-12-31
+updated: 2027-01-01
 order: 1
 previous: getting-started/self-hosting
 next: concepts/services
@@ -26,8 +26,8 @@ Orvo isolates every workspace by **Organization → App → Ingestion key**, the
 
 ## OTLP HTTP contract
 
-- **HTTP only:** `POST /v1/traces`, `/v1/logs`, and `/v1/metrics` accept `application/x-protobuf` (default) or `application/json` with optional `gzip` compression (up to 4 layers), up to **`10 MiB`** raw and per decompressed layer, returning `202 Accepted` and flushing in ~`5` seconds. Direct gRPC is not supported—use the [OpenTelemetry Collector](/docs/opentelemetry/collector) to bridge gRPC-emitting runtimes.
-- **Metric type support:** Orvo stores `Sum`, `Gauge`, and explicit-bucket `Histogram` metrics. `ExponentialHistogram` and `Summary` instruments are currently ignored at ingest (still returning `202 Accepted`).
+- **HTTP only:** `POST /v1/traces`, `/v1/logs`, and `/v1/metrics` accept `application/x-protobuf` (default) or `application/json` with optional `gzip` compression (up to 4 layers), up to **`10 MiB`** raw and per decompressed layer, returning `200 OK` and flushing in ~`5` seconds. Direct gRPC is not supported—use the [OpenTelemetry Collector](/docs/opentelemetry/collector) to bridge gRPC-emitting runtimes.
+- **Metric type support:** Orvo stores `Sum`, `Gauge`, and explicit-bucket `Histogram` metrics. `ExponentialHistogram` and `Summary` instruments are currently ignored at ingest (still returning `200 OK`).
 
 ## Apps vs. services
 

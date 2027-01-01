@@ -1,154 +1,89 @@
 ---
 title: Go
-seoTitle: OpenTelemetry Go setup guide
-description: Export Go traces, metrics, and slog logs to Orvo over OTLP HTTP with context propagation and clean shutdown.
-updated: 2026-12-31
+seoTitle: OpenTelemetry for Go applications and workers
+description: Configure Go OTLP traces, metrics, and slog logs in a standalone worker, with W3C context propagation and clean shutdown.
+updated: 2027-01-01
 order: 3
-previous: opentelemetry/nodejs
-next: opentelemetry/python
 ---
 
-# Go
+# OpenTelemetry for Go
 
-Instrument Go services using the official OpenTelemetry Go SDK (`otlptracehttp`, `otlpmetrichttp`, `otlploghttp`) and the `otelslog` bridge for trace-correlated structured logging.
+The OpenTelemetry Go SDK works in a worker, CLI, or HTTP service. Configure a shared resource for traces, metrics, and structured logs, then pass the active Go context through the work you want to observe.
 
-## Install packages
+<!-- otel:framework-links -->
 
-```bash
-go get \
-  go.opentelemetry.io/otel \
-  go.opentelemetry.io/otel/sdk \
-  go.opentelemetry.io/otel/sdk/metric \
-  go.opentelemetry.io/otel/sdk/log \
-  go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp \
-  go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp \
-  go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp \
-  go.opentelemetry.io/otel/log/global \
-  go.opentelemetry.io/contrib/bridges/otelslog
-```
+## Install and configure
 
-For HTTP middleware and client propagation, also add `go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp`.
+Use a current Go release (1.26 or newer). If you already have a Go module, skip `go mod init`.
 
-## Configure environment variables
+<!-- otel:go-install -->
 
-```sh
-OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
-OTEL_EXPORTER_OTLP_ENDPOINT=https://ingest.orvo.sh
-OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer YOUR_INGESTION_KEY"
-OTEL_SERVICE_NAME=checkout-api
-OTEL_RESOURCE_ATTRIBUTES="deployment.environment.name=production,service.version=9f82c1a4e7b6d5c3a2f1098e7d6c5b4a3f2e1d0c"
-```
+<!-- otel:otlp-env -->
 
-## Initialize traces, metrics, and logs
+## Initialize the providers
 
-Create an `initTelemetry` helper that loads environment variables (`resource.WithFromEnv()`), registers the W3C propagator, configures all three OTLP HTTP providers, and returns a `shutdown` function to flush on exit:
+Save as `telemetry.go`. The three exporters use OTLP HTTP. `resource.Default()` reads service and resource attributes from the environment.
+
+<!-- otel:go-sdk -->
+
+## Run a framework-free worker
+
+Save as `main.go`.
 
 ```go
 package main
 
 import (
-	"context"
-	"errors"
-	"log/slog"
-	"os"
-	"os/signal"
-	"syscall"
-	"time"
+    "context"
+    "log"
+    "time"
 
-	"go.opentelemetry.io/contrib/bridges/otelslog"
-	"go.opentelemetry.io/otel"
-	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp"
-	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"
-	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
-	"go.opentelemetry.io/otel/log/global"
-	"go.opentelemetry.io/otel/propagation"
-	sdklog "go.opentelemetry.io/otel/sdk/log"
-	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
-	"go.opentelemetry.io/otel/sdk/resource"
-	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+    "go.opentelemetry.io/contrib/bridges/otelslog"
+    "go.opentelemetry.io/otel"
 )
 
-func initTelemetry(ctx context.Context) (func(context.Context) error, error) {
-	res, err := resource.New(ctx,
-		resource.WithFromEnv(),
-		resource.WithProcessRuntimeDescription(),
-		resource.WithTelemetrySDK(),
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	traceExp, err := otlptracehttp.New(ctx)
-	if err != nil {
-		return nil, err
-	}
-	tp := sdktrace.NewTracerProvider(
-		sdktrace.WithBatcher(traceExp),
-		sdktrace.WithResource(res),
-	)
-
-	metricExp, err := otlpmetrichttp.New(ctx)
-	if err != nil {
-		return nil, err
-	}
-	mp := sdkmetric.NewMeterProvider(
-		sdkmetric.WithReader(sdkmetric.NewPeriodicReader(metricExp)),
-		sdkmetric.WithResource(res),
-	)
-
-	logExp, err := otlploghttp.New(ctx)
-	if err != nil {
-		return nil, err
-	}
-	lp := sdklog.NewLoggerProvider(
-		sdklog.WithProcessor(sdklog.NewBatchProcessor(logExp)),
-		sdklog.WithResource(res),
-	)
-
-	otel.SetTracerProvider(tp)
-	otel.SetMeterProvider(mp)
-	global.SetLoggerProvider(lp)
-	otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator(
-		propagation.TraceContext{},
-		propagation.Baggage{},
-	))
-
-	shutdown := func(ctx context.Context) error {
-		return errors.Join(tp.Shutdown(ctx), mp.Shutdown(ctx), lp.Shutdown(ctx))
-	}
-	return shutdown, nil
+func main() {
+    if err := run(); err != nil {
+        log.Fatal(err)
+    }
 }
 
-func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
+func run() error {
+    ctx := context.Background()
+    shutdown, err := startTelemetry(ctx)
+    if err != nil {
+        return err
+    }
+    defer func() {
+        if err := shutdown(); err != nil {
+            log.Print(err)
+        }
+    }()
 
-	shutdown, err := initTelemetry(ctx)
-	if err != nil {
-		panic(err)
-	}
-	defer func() {
-		flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		_ = shutdown(flushCtx)
-	}()
+    jobs, err := otel.Meter("jobs").Int64Counter("jobs.completed")
+    if err != nil {
+        return err
+    }
 
-	logger := slog.New(otelslog.NewHandler("checkout-api"))
-	logger.InfoContext(ctx, "service started")
+    ctx, span := otel.Tracer("jobs").Start(ctx, "jobs.reconcile")
+    defer span.End()
+
+    time.Sleep(50 * time.Millisecond)
+    jobs.Add(ctx, 1)
+    otelslog.NewLogger("jobs").InfoContext(ctx, "Reconciliation completed")
+    return nil
 }
 ```
 
-Pass `r.Context()` to `logger.InfoContext(ctx, ...)` and outgoing `http.NewRequestWithContext(ctx, ...)` calls so logs and downstream spans inherit the active trace.
+Run `go run .`. This process sends its final batches before returning.
 
-## Troubleshooting
+<!-- otel:verify-traces -->
 
-- **Logs do not link to traces.** Always pass the request `ctx` (`logger.InfoContext(r.Context(), ...)`) rather than `context.Background()`.
-- **Worker exits without sending telemetry.** Defer `shutdown(flushCtx)` on the main goroutine with a fresh timeout context after signal cancellation.
-- **No services or edges in Service map.** Wrap handlers and outbound `http.Client` transports with `otelhttp` so `Server` and `Client` spans and W3C `traceparent` headers are emitted.
-- **Dropped histograms.** Use explicit-bucket histograms (`Sum`, `Gauge`, `Histogram`); Orvo drops `ExponentialHistogram` metrics.
+Open `jobs.reconcile`, check for `jobs.completed` in **Metrics**, and open the reconciliation message in **Logs**. Its trace link depends on passing the span's context to `InfoContext`.
 
-## Next steps
+## Instrument an existing program
 
-- [Verify your setup](/docs/getting-started/verify-your-setup): Confirm `Server` spans, Go runtime icons, and `slog` logs in Orvo.
-- [Traces](/docs/product/traces): Filter by `service.name`, `dependency.name`, and `trace.duration`.
-- [Service map](/docs/product/service-map): Inspect cross-service calls connected by `otelhttp`.
+- For a custom listener, choose the [standard library HTTP guide](/docs/opentelemetry/go/net-http). For jobs consumed from a queue, extract the message's trace headers with the configured propagator and start a consumer span.
+- Pass `ctx` to database and HTTP calls. Use the appropriate driver instrumentation or a custom span around work that has no instrumentor.
+- Call shutdown on a fresh context after finishing work. A canceled request or signal context can cancel the final export.
+- Use explicit-bucket histograms and stable service names. See [OpenTelemetry Go instrumentation](https://opentelemetry.io/docs/languages/go/instrumentation/) and the [Collector guide](/docs/opentelemetry/collector).

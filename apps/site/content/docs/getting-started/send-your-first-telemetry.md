@@ -2,7 +2,7 @@
 title: Send your first telemetry
 seoTitle: Send OpenTelemetry data over OTLP HTTP
 description: Send OTLP HTTP traces, logs, and metrics to Orvo from curl or a Node.js quickstart.
-updated: 2026-12-31
+updated: 2027-01-01
 order: 2
 previous: getting-started/introduction
 next: getting-started/verify-your-setup
@@ -27,7 +27,7 @@ Orvo accepts standard OpenTelemetry signals over **OTLP HTTP**. You do not need 
 | Authentication | `Authorization: Bearer YOUR_INGESTION_KEY` |
 | Content types | `application/x-protobuf` (default if omitted) or `application/json`; optional `Content-Encoding: gzip` (up to 4 layers) |
 | Max payload size | `10 MiB` (enforced on both raw request body and each decompressed layer) |
-| Success response | `202 Accepted` (records are flushed to storage in ~`5` seconds) |
+| Success response | `200 OK` (records are flushed to storage in ~`5` seconds) |
 
 ## Quick connectivity check with curl
 
@@ -57,7 +57,7 @@ curl -i -X POST "https://ingest.orvo.sh/v1/logs" \
   }'
 ```
 
-Expect `HTTP/2 202`. Within a few seconds, the record appears under **Telemetry → Logs**.
+Expect `HTTP/2 200`. Within a few seconds, the record appears under **Telemetry → Logs**.
 
 ## Standard environment variables
 

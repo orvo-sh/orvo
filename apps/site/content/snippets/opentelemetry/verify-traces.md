@@ -1,0 +1,1 @@
+In Orvo, open **Telemetry → Traces**, select a recent time range, and filter by `service.name={{service}}`. Give the exporter time to flush, or stop a local example gracefully. Open the trace and compare the duration of the root span and its children. See [Verify your setup](/docs/getting-started/verify-your-setup) for ingestion errors and other missing-signal checks.

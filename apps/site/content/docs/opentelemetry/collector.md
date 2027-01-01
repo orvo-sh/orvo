@@ -2,74 +2,82 @@
 title: Collector
 seoTitle: OpenTelemetry Collector setup guide
 description: Bridge gRPC and HTTP telemetry through the OpenTelemetry Collector to Orvo's OTLP HTTP ingest.
-updated: 2026-12-31
+updated: 2027-01-01
 order: 8
-previous: opentelemetry/rust
 next: guides/investigate-a-production-incident
 ---
 
 # OpenTelemetry Collector
 
-Use the OpenTelemetry Collector when you want centralized batching, tail/head filtering, or resource enrichment—or when applications only speak **OTLP gRPC (`4317`)** and need a local bridge into Orvo's **OTLP HTTP** ingest (`otlphttp/orvo`).
+Use the OpenTelemetry Collector for centralized batching, sampling, and resource enrichment, or when applications export OTLP gRPC and need a bridge to Orvo’s OTLP HTTP ingest.
 
 ## Collector configuration
 
-Point your apps at the local Collector (`localhost:4317` for gRPC or `localhost:4318` for HTTP) and export to Orvo with `otlphttp/orvo`:
+Point your apps at the local Collector (`localhost:4317` for gRPC or `localhost:4318` for HTTP). The configuration below uses loopback receivers for local development. In a container, bind to the appropriate private interface and restrict access to trusted senders.
 
 ```yaml
 receivers:
   otlp:
     protocols:
       grpc:
-        endpoint: 0.0.0.0:4317
+        endpoint: 127.0.0.1:4317
       http:
-        endpoint: 0.0.0.0:4318
+        endpoint: 127.0.0.1:4318
 
 processors:
   memory_limiter:
     check_interval: 5s
     limit_mib: 512
     spike_limit_mib: 128
-  batch:
-    send_batch_size: 1024
-    send_batch_max_size: 2048
-    timeout: 5s
 
 exporters:
-  otlphttp/orvo:
+  otlp_http/orvo:
     endpoint: https://ingest.orvo.sh
     compression: gzip
     headers:
       Authorization: "Bearer ${env:ORVO_INGESTION_KEY}"
+    sending_queue:
+      enabled: true
+      sizer: bytes
+      queue_size: 33554432
+      batch:
+        enabled: true
+        min_size: 131072
+        max_size: 8388608
+        flush_timeout: 1s
 
 service:
   pipelines:
     traces:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
-      exporters: [otlphttp/orvo]
+      processors: [memory_limiter]
+      exporters: [otlp_http/orvo]
     logs:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
-      exporters: [otlphttp/orvo]
+      processors: [memory_limiter]
+      exporters: [otlp_http/orvo]
     metrics:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
-      exporters: [otlphttp/orvo]
+      processors: [memory_limiter]
+      exporters: [otlp_http/orvo]
 ```
+
+Save the configuration as `otel-collector.yaml`, export your app's key as `ORVO_INGESTION_KEY`, and start a current Collector distribution with the OTLP receiver and HTTP exporter, for example `otelcol --config=otel-collector.yaml` with Collector 0.167 or newer. Keep the Orvo key on the Collector and configure application authentication separately if your Collector requires it. In deployed environments, use TLS for OTLP across network boundaries.
 
 ## Notes on receivers, batches, and host metrics
 
-- **Payload limits (`10 MiB`):** Keep `batch.send_batch_max_size` reasonable so neither the compressed gzip body nor the decompressed protobuf payload exceeds `10 MiB` (`413 payload_too_large`).
+- **Payload limits (`10 MiB`):** The exporter queue batches by encoded bytes and targets at most 8 MiB. An individual oversized record still needs to be limited at the source.
 - **Supported metric types:** Orvo ingests `Sum`, `Gauge`, and explicit-bucket `Histogram` metrics. `ExponentialHistogram` and `Summary` metrics are ignored at ingest.
 - **Collector `hostmetrics` vs. Orvo Hosts:** If you add a `hostmetrics` receiver to the Collector, its `system.*` series appear in **Telemetry → Metrics** (and can be plotted in **Custom dashboards**). The **Monitoring → Hosts** inventory specifically tracks Linux servers enrolled with [Orvo Agent](/docs/product/hosts).
 - **Resource enrichment:** When sharing one Collector across multiple services or environments, preserve each upstream service's `service.name`, `deployment.environment.name`, and `service.version` rather than overwriting them globally.
 
 ## Troubleshooting
 
-- **`401` from `otlphttp/orvo`.** Verify `ORVO_INGESTION_KEY` is exported in the Collector environment and the header keeps the `"Bearer ..."` prefix.
-- **`413 payload_too_large`.** Lower `send_batch_max_size` in the `batch` processor so each request stays comfortably below `10 MiB` uncompressed.
+- **`401` from `otlp_http/orvo`.** Verify `ORVO_INGESTION_KEY` is exported in the Collector environment and the header keeps the `"Bearer ..."` prefix.
+- **`413 payload_too_large`.** Lower `sending_queue.batch.max_size` and check for individual records or attributes that exceed the limit.
 - **`503 queue_unavailable`.** Enable or keep the Collector's default `sending_queue` and `retry_on_failure` settings so transient backpressure retries automatically.
+
+See the [Collector batching migration guide](https://opentelemetry.io/blog/2026/collector-batching-migration/) for settings on older deployments.
 
 ## Next steps
 
