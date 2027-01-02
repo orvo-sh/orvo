@@ -3,6 +3,7 @@
   import { resolve } from '$app/paths';
   import { track } from '@repo/analytics';
   import OrvoLogoTrimmed from '$lib/brand/orvo-logo-trimmed.webp';
+  import { DEMO_URL } from '$lib/demo';
   import { products } from '$lib/products';
 
   import { IconExternalLink } from '@tabler/icons-svelte';
@@ -16,7 +17,8 @@
           href: `/product/${slug}` as const,
           external: false as const
         })),
-        { label: 'Pricing', href: '/pricing', external: false }
+        { label: 'Pricing', href: '/pricing', external: false },
+        { label: 'Demo', href: DEMO_URL, external: false, app: true }
       ]
     },
     {
@@ -89,7 +91,9 @@
                       : resolve(item.href)}
                   onclick={item.label === 'Create account'
                     ? () => track('signup_clicked', { placement: 'footer' })
-                    : undefined}
+                    : item.label === 'Demo'
+                      ? () => track('demo_clicked', { placement: 'footer' })
+                      : undefined}
                   target={item.external ? '_blank' : undefined}
                   rel={item.external ? 'noreferrer' : undefined}
                   class="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"

@@ -50,6 +50,11 @@ jobs:
           pnpm --filter @repo/components check-types
           pnpm --filter site build
 
+      - name: Test and build the demo
+        run: |
+          pnpm --filter @orvo/demo test
+          pnpm --filter @orvo/demo build
+
       - name: Lint
         run: pnpm --filter app --filter status --filter @repo/components lint
 

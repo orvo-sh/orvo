@@ -89,4 +89,4 @@
   </div>
 </section>
 
-<CtaSection {placement} />
+<CtaSection {placement} secondary={{ label: 'See full pricing', href: '/pricing' }} />

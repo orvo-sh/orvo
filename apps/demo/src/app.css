@@ -1,0 +1,17 @@
+@import '../../../apps/app/src/app.css';
+
+@source './**/*.{svelte,ts,js}';
+@source '../../../apps/app/src/**/*.{svelte,ts,js}';
+@source '../../../packages/components/src/**/*.{svelte,ts,js}';
+@source '../node_modules/layerchart/**/*.{svelte,js}';
+@source '../node_modules/svelte-streamdown/dist/**/*.{svelte,js}';
+
+/* Settings belong to a signed-in workspace. */
+[data-sidebar='footer'] li:has(> a[href$='/settings']) {
+  display: none;
+}
+
+.demo-workspace {
+  display: flex;
+  flex-direction: row;
+}

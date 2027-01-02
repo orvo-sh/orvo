@@ -1,11 +1,6 @@
 <script lang="ts">
   import { formatDurationNs } from "@repo/utils";
   import type { PageServerData } from "../$types";
-  import TechnologyIcon from "$lib/telemetry/technology-icon.svelte";
-  import {
-    getSpanTechnology,
-    technologyNames,
-  } from "$lib/telemetry/technology";
   import DetailCard, {
     toDetailFieldValue,
     type DetailFieldValue,
@@ -51,7 +46,6 @@
   let { span }: { span: SpanRow } = $props();
 
   const status = $derived(STATUS_META[span.status_code] ?? STATUS_META[0]);
-  const technology = $derived(getSpanTechnology(span));
   const events = $derived(parseJson(span.events_json) as unknown[] | null);
   const links = $derived(parseJson(span.links_json) as unknown[] | null);
 
@@ -128,11 +122,6 @@
   data-testid="span-detail-panel"
   class="relative flex h-full min-h-0 w-full flex-col gap-3 overflow-x-hidden overflow-y-auto bg-background p-3 pt-1"
 >
-  {#if technology}
-    <div class="flex items-center gap-2 py-2 text-xs text-secondary-foreground">
-      <TechnologyIcon {technology} />{technologyNames[technology]}
-    </div>
-  {/if}
   <DetailCard title="Overview" variant="multiple" value={overviewFields} />
   <DetailCard
     title="Span attributes"

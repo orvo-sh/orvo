@@ -35,7 +35,8 @@ A push to `main` runs App Tests before publishing app, ingest, and telemetry-wri
 commit SHA. Publishing images does not deploy production.
 
 The site builds from [`apps/site`](../apps/site), with its shared UI in
-[`packages/components`](../packages/components). The host agent builds from
+[`packages/components`](../packages/components). The interactive demo builds
+from [`apps/demo`](../apps/demo) to static files in `dist`. The host agent builds from
 [`apps/agent`](../apps/agent) and has its own release workflow.
 
 ## Telemetry delivery

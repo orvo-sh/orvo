@@ -32,7 +32,7 @@
   const bent = (...knots: Pt[]): Stroke =>
     knots.slice(1).flatMap((to, i) => line(knots[i]!, to, 5).slice(i ? 1 : 0));
 
-  type Name = ProductSlug | 'pricing' | 'docs' | 'blog';
+  type Name = ProductSlug | 'demo' | 'pricing' | 'docs' | 'blog';
 
   /** One mark for each page in the menu on a 100 x 100 square, painted in order. */
   const marks: Record<Name, Mark[]> = {
@@ -151,6 +151,7 @@
         orange
       )
     ],
+    demo: [{ p: bent([26, 16], [84, 50], [26, 84], [26, 16]), color: tomato, w: 14, fill: true }],
     pricing: [
       {
         p: bent([48, 14], [84, 16], [86, 52], [50, 87], [13, 50], [48, 14]),
