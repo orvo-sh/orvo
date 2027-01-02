@@ -31,8 +31,7 @@
     <p class="text-muted-foreground mt-1.5 max-w-[84%] text-base leading-relaxed">
       Query performance and custom metrics, compare behaviour over time, and spot unexpected
       changes. <a
-        href="/docs/product/metrics"
-        target="_blank"
+        href="/product/metrics-monitoring"
         class="text-foreground inline-flex items-center text-base underline underline-offset-4"
       >
         Explore metrics <IconArrowRight class="ml-1 size-4" aria-hidden="true" />

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { through, toPath, wobble, type Pt } from './geometry';
+  import { beside, evenly, through, toPath, wobble, type Pt } from './geometry';
   import Ink from './ink.svelte';
 
   type Props = {
@@ -9,6 +9,10 @@
     /** Stripe width. */
     w?: number;
     seed?: number;
+    /** Keeps the stripes side by side on steep parts instead of stacking them straight down. */
+    follow?: boolean;
+    /** Gives each of the four stripes a line of its own, for ribbons that split or join. */
+    strands?: Pt[][];
     /** Covers what is behind the ribbon instead of letting it show through the crayon. */
     solid?: boolean;
     /** Colours in everything under this line. */
@@ -21,6 +25,8 @@
     size,
     w = 26,
     seed = 3,
+    follow = false,
+    strands,
     solid = false,
     ground,
     groundColor = 'var(--color-crayon-wash)',
@@ -41,10 +47,18 @@
       color: `var(--color-crayon-${n})`,
       d: toPath(
         wobble(
-          through(
-            knots.map(([x, y]) => [x, y + (i - 1.5) * w * 1.13] as const),
-            10
-          ),
+          strands
+            ? through(evenly(strands[i]!, w * 7), 10)
+            : follow
+              ? // Lines here may run right to left, so the first stripe is always the upper one.
+                beside(
+                  through(evenly(knots, w * 7), 10),
+                  (i - 1.5) * w * 1.13 * (knots[0]![0] > knots.at(-1)![0] ? -1 : 1)
+                )
+              : through(
+                  knots.map(([x, y]) => [x, y + (i - 1.5) * w * 1.13] as const),
+                  10
+                ),
           seed + i,
           w * 0.055
         )
@@ -61,7 +75,9 @@
   <Ink {viewBox} textured={false} style={box}>
     {#if ground}
       <path
-        d="{toPath(wobble(through(ground, 10), seed, 1.5))} V{size[1] + 2} H{ground[0]![0]} Z"
+        d="{toPath(
+          wobble(through(follow || strands ? evenly(ground, w * 7) : ground, 10), seed, 1.5)
+        )} V{size[1] + 2} H{ground[0]![0]} Z"
         fill={groundColor}
       />
     {/if}

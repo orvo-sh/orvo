@@ -1,8 +1,8 @@
 ---
 title: Scout
-seoTitle: Scout AI for incident investigation
-description: Investigate app telemetry, edit dashboards and alert rules live, and run approval-gated operational actions with Scout.
-updated: 2026-12-31
+seoTitle: Use Scout in Orvo
+description: How to use Scout in Orvo: what to ask, where to open it, which actions need your approval, and how credits are counted.
+updated: 2027-01-02
 order: 12
 previous: product/deployments
 next: opentelemetry/overview
@@ -11,6 +11,21 @@ next: opentelemetry/overview
 # Scout
 
 **Scout** is Orvo's built-in investigation and operations assistant, scoped to the current app. Ask questions in plain language, inspect evidence with clickable deep links into traces and deployments, edit dashboards and alert rules live in your browser, and approve operational changes inline.
+
+## What to ask
+
+Scout does best when you name a service, a time, or a record. Opening it from an incident, trace, or deployment gives it that context for you.
+
+| To | Ask |
+| --- | --- |
+| Start on an incident | "What changed in the 30 minutes before this started?" |
+| Check a release | "Did v2.14.3 make payments slower or cause more errors?" |
+| Explain a slow request | "Which span in this trace took the longest, and is that normal?" |
+| Group a pile of errors | "Group the checkout-api errors from the last hour by message." |
+| Look after scheduled jobs | "Which heartbeat monitors missed a check-in this week?" |
+| Set up monitoring | "Create an alert for when checkout p95 goes over a second." |
+
+If an answer is too broad, narrow it to one service, environment, or hour. Scout links to the logs, traces, and deployments it used, so open them to check an answer before you act on it.
 
 ## Where to open Scout
 
@@ -62,7 +77,7 @@ Press `F` on desktop to open **Find** and type a natural-language navigation pro
 
 ## Scout vs MCP
 
-Scout runs inside Orvo and Slack with live browser editors and approval-gated write actions. The [MCP integration](/docs/integrations/mcp) gives external AI assistants read-only OAuth (`mcp:read`) access to **14** organization tools at `https://app.orvo.sh/api/mcp`.
+Scout runs inside Orvo and Slack with live browser editors and approval-gated write actions. The [MCP integration](/docs/integrations/mcp) gives external AI assistants read-only OAuth (`mcp:read`) access to **22** organization tools at `https://app.orvo.sh/api/mcp`.
 
 ## Troubleshooting
 

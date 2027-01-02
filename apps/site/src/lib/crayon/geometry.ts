@@ -101,3 +101,22 @@ export const zigzag = (
     { length: n + 1 },
     (_, i) => [x + (w * i) / n + (i % 2 ? h * slant : 0), i % 2 ? y : y + h] as const
   );
+/** Moves a line sideways by `d`, square to its direction, so stripes keep their width on steep parts. */
+export const beside = (p: Stroke, d: number): Stroke =>
+  p.map(([x, y], i) => {
+    const a = p[Math.max(0, i - 1)]!,
+      b = p[Math.min(p.length - 1, i + 1)]!;
+    const n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [x - ((b[1] - a[1]) / n) * d, y + ((b[0] - a[0]) / n) * d] as const;
+  });
+/** Splits long runs so a curve doesn't loop back where a short run meets a long one. */
+export const evenly = (p: Stroke, longest: number): Stroke =>
+  p.flatMap((to, i) => {
+    if (!i) return [to];
+    const from = p[i - 1]!;
+    const pieces = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / longest);
+    return Array.from({ length: pieces }, (_, k) => {
+      const t = (k + 1) / pieces;
+      return [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t] as const;
+    });
+  });

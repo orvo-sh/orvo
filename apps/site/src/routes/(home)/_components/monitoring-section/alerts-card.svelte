@@ -37,7 +37,7 @@
         ><IconWebhook class="size-3.5 self-center" stroke={2.5} aria-hidden="true" />webhooks</a
       >.
       <a
-        href="/docs/product/alerts"
+        href="/product/alerting"
         class="text-foreground inline-flex items-center text-base underline underline-offset-4"
       >
         Explore alerts <IconArrowRight class="ml-1 size-4" aria-hidden="true" />

@@ -2,7 +2,7 @@
 title: Create useful alerts
 seoTitle: How to create useful monitoring alerts
 description: Configure Orvo threshold alerts on $request.* and OTLP metrics that catch real regressions without paging on noise.
-updated: 2026-12-31
+updated: 2027-01-02
 order: 6
 previous: guides/track-a-deployment
 next: guides/reduce-noisy-alerts
@@ -29,7 +29,8 @@ Create an email, Slack, or webhook destination under **Settings → Notification
 | **Tail latency degradation** | `$request.duration` · `95th percentile (p95)` | Threshold above baseline (e.g., `> 1000 ms`) over `10–15` min, optionally filtered by `operation.name` for critical endpoints. |
 | **Traffic collapse or surge** | `$request.count` · `Events per minute` | `< minimum` or `> spike` over `5–15` min for critical APIs. |
 | **Container CPU saturation** | `container.cpu.utilization` · `Average` | `> 85%` over `10` min (Orvo automatically groups this metric per container and opens separate container incidents). |
-| **Host CPU / memory pressure** | `system.cpu.utilization` or `system.memory.utilization` | Set threshold in `%` (`0–100`; Orvo converts `.utilization` ratios automatically). |
+| **Host CPU pressure** | `system.cpu.utilization` · `Average` | `< 10%` over `10` min, with **Filters** set to `state = idle` and your `host.name`. CPU is reported per state, so low `idle` means a busy host. |
+| **Host memory pressure** | `system.memory.utilization` · `Average` | `> 90%` over `10` min, with **Filters** set to `state = used` and your `host.name`. |
 
 ## 3. Know what threshold alerts do not detect
 

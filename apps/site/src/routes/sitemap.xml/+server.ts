@@ -1,3 +1,4 @@
+import { products } from '$lib/products';
 import { posts } from '$lib/server/blog';
 import { docs } from '$lib/server/docs';
 import { legalDocuments } from '$lib/server/legal';
@@ -18,6 +19,7 @@ const escapeXml = (value: string) =>
 // Bump these when the page's content meaningfully changes. Other pages take `updated` from their front matter.
 const homeUpdated = '2026-12-31';
 const pricingUpdated = '2026-12-31';
+const productsUpdated = '2027-01-02';
 
 export const GET: RequestHandler = () => {
   const publishedPosts = posts
@@ -26,6 +28,7 @@ export const GET: RequestHandler = () => {
   const pages = [
     { path: '/', updated: homeUpdated },
     { path: '/pricing', updated: pricingUpdated },
+    ...products.map(({ slug }) => ({ path: '/product/' + slug, updated: productsUpdated })),
     {
       path: '/blog',
       updated: publishedPosts
