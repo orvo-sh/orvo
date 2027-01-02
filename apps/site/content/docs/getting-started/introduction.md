@@ -2,7 +2,7 @@
 title: Introduction
 seoTitle: Introduction to Orvo observability
 description: Understand Orvo's workspace model, telemetry surfaces, and how the documentation is organized.
-updated: 2026-12-31
+updated: 2027-01-02
 order: 1
 previous: undefined
 next: getting-started/send-your-first-telemetry
@@ -11,6 +11,8 @@ next: getting-started/send-your-first-telemetry
 # Introduction
 
 Orvo is an OpenTelemetry-native observability platform built around how engineers investigate production issues—connecting logs, traces, service maps, metrics, custom dashboards, host health, deployments, heartbeats, alerts, incidents, and AI-assisted debugging in one app.
+
+Want to look around first? [Explore the demo](https://demo.orvo.sh): the real interface on sample data, with no account needed.
 
 ## Workspace hierarchy
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import MenuDoodle from '$lib/crayon/menu-doodle.svelte';
+  import { DEMO_URL } from '$lib/demo';
   import { products } from '$lib/products';
   import { track } from '@repo/analytics';
   import { GitHubIcon } from '@repo/components/icons/github';
@@ -69,6 +70,19 @@
               {/each}
             </ul>
           </NavigationMenu.Content>
+        </NavigationMenu.Item>
+
+        <NavigationMenu.Item>
+          <NavigationMenu.Link>
+            {#snippet child()}
+              <Button
+                href={DEMO_URL}
+                onclick={() => track('demo_clicked', { placement: 'header' })}
+                variant="link"
+                class="text-foreground">Demo</Button
+              >
+            {/snippet}
+          </NavigationMenu.Link>
         </NavigationMenu.Item>
 
         <NavigationMenu.Item>
@@ -184,6 +198,20 @@
             {/each}
           </ul>
           <ul class="mt-3 border-t pt-3">
+            <li>
+              <!-- eslint-disable svelte/no-navigation-without-resolve -- The demo is its own site. -->
+              <a
+                href={DEMO_URL}
+                onclick={() => {
+                  track('demo_clicked', { placement: 'mobile_header' });
+                  closeSheet();
+                }}
+                class="active:bg-accent focus-visible:bg-accent flex h-11 items-center gap-3 rounded-lg px-2 text-base font-medium outline-none"
+              >
+                <MenuDoodle name="demo" class="size-5 shrink-0" />Demo
+              </a>
+              <!-- eslint-enable svelte/no-navigation-without-resolve -->
+            </li>
             {#each pages as { name, href, title } (href)}
               <li>
                 <a

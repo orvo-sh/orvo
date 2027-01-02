@@ -153,6 +153,7 @@ codex mcp login orvo`,
     intro="Connect Claude Code, Codex, or Cursor to Orvo through MCP, so your agent can investigate with real logs, traces, and metrics."
     placement="mcp"
     docs="/docs/integrations/mcp"
+    demo={false}
     seed={15}
     wide={{ knots: wide[3]!, strands: wide, ground: wide[3] }}
     narrow={{ knots: narrow[3]!, strands: narrow, ground: narrow[3] }}

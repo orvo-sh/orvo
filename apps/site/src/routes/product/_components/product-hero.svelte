@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Pt } from '$lib/crayon/geometry';
   import Ribbon from '$lib/crayon/ribbon.svelte';
+  import { DEMO_URL } from '$lib/demo';
   import { track } from '@repo/analytics';
   import { Button } from '@repo/components/ui/button';
   import { IconAsterisk, IconChevronRight } from '@tabler/icons-svelte';
@@ -19,6 +20,8 @@
     /** Names this page in signup analytics. */
     placement: string;
     docs: string;
+    /** Whether the demo shows this product. */
+    demo?: boolean;
     seed?: number;
     /** Ribbons for 1440px and 390px frames. */
     wide: Line;
@@ -33,7 +36,18 @@
     };
     children?: Snippet;
   };
-  let { title, intro, placement, docs, seed = 7, wide, narrow, image, children }: Props = $props();
+  let {
+    title,
+    intro,
+    placement,
+    docs,
+    demo = true,
+    seed = 7,
+    wide,
+    narrow,
+    image,
+    children
+  }: Props = $props();
 </script>
 
 <section
@@ -79,7 +93,19 @@
       >
         Start free trial <IconChevronRight data-slot="button-icon" />
       </Button>
-      <Button variant="outline" size="lg" href={docs}>Read the docs</Button>
+      {#if demo}
+        <Button
+          variant="outline"
+          size="lg"
+          href={DEMO_URL}
+          onclick={() => track('demo_clicked', { placement: `${placement}_hero` })}
+        >
+          Explore the demo
+        </Button>
+      {/if}
+      <Button variant={demo ? 'link' : 'outline'} size="lg" href={docs} class="text-foreground"
+        >Read the docs</Button
+      >
     </div>
     <p class="text-muted-foreground mt-2 flex items-center gap-0.5 text-sm">
       <IconAsterisk class="size-3" aria-hidden="true" /> no card required

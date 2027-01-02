@@ -2,6 +2,7 @@
   import Hand from '$lib/crayon/hand.svelte';
   import type { Pt } from '$lib/crayon/geometry';
   import Ribbon from '$lib/crayon/ribbon.svelte';
+  import { DEMO_URL } from '$lib/demo';
   import { PRO_PLAN } from '$lib/pricing';
   import { track } from '@repo/analytics';
   import { Button } from '@repo/components/ui/button';
@@ -9,7 +10,7 @@
 
   let {
     placement = 'bottom_cta',
-    secondary = { label: 'See full pricing', href: '/pricing' }
+    secondary = { label: 'Explore the demo', href: DEMO_URL }
   }: { placement?: string; secondary?: { label: string; href: string } } = $props();
 
   const wide: Pt[] = [
@@ -75,7 +76,14 @@
           Start free trial
           <IconArrowRight data-slot="button-icon" />
         </Button>
-        <Button href={secondary.href} variant="outline" size="lg">{secondary.label}</Button>
+        <Button
+          href={secondary.href}
+          onclick={secondary.href === DEMO_URL
+            ? () => track('demo_clicked', { placement })
+            : undefined}
+          variant="outline"
+          size="lg">{secondary.label}</Button
+        >
       </div>
     </div>
   </div>

@@ -1,13 +1,10 @@
 <script lang="ts">
   import DashboardTraceScreenshot from '$lib/assets/dashboard-trace-screenshot.png';
   import Ribbon from '$lib/crayon/ribbon.svelte';
+  import { DEMO_URL } from '$lib/demo';
   import { track } from '@repo/analytics';
-  import AgentSetupButton from '@repo/components/ui/agent-setup-button';
   import { Button } from '@repo/components/ui/button';
   import { IconAsterisk, IconChevronRight } from '@tabler/icons-svelte';
-
-  const setupPrompt =
-    'Set up Orvo observability in this project. Read https://orvo.sh/SKILL.md and follow its instructions.';
 
   const heroHighlights = ['No card required', 'Open source', 'OpenTelemetry native'];
 </script>
@@ -105,7 +102,14 @@
           >Start free trial
           <IconChevronRight data-slot="button-icon" />
         </Button>
-        <AgentSetupButton prompt={setupPrompt} />
+        <Button
+          variant="outline"
+          href={DEMO_URL}
+          onclick={() => track('demo_clicked', { placement: 'hero' })}
+          size="lg"
+        >
+          Explore the demo
+        </Button>
       </div>
 
       <p class="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-0.5 gap-y-1 text-sm">

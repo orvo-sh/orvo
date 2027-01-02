@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEMO_URL } from '$lib/demo';
   import { PRO_PLAN } from '$lib/pricing';
   import * as Accordion from '@repo/components/ui/accordion';
 
@@ -7,6 +8,13 @@
       value: 'getting-started',
       question: 'How do I get started with Orvo?',
       answer: `Start a ${PRO_PLAN.trialDays}-day free trial, create an app, and send telemetry from one service using your OTLP endpoint and ingestion key. The setup guides walk you through the first test request.`
+    },
+    {
+      value: 'demo',
+      question: 'Can I try Orvo without signing up?',
+      answer:
+        'Yes. The demo is the real Orvo interface on sample data. Follow an incident from the alert to its cause, or look around on your own. You can open it',
+      link: { label: 'at demo.orvo.sh', href: DEMO_URL }
     },
     {
       value: 'existing-instrumentation',
