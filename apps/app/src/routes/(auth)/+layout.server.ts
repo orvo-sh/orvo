@@ -4,6 +4,12 @@ import type { LayoutServerLoad } from "./$types";
 
 export const load = (async (event) => {
   if (["/forgot-password", "/reset-password"].includes(event.url.pathname)) {
+    if (
+      event.url.pathname === "/forgot-password" &&
+      !event.locals.container.capabilities.email
+    ) {
+      redirect(302, "/sign-in");
+    }
     return;
   }
 

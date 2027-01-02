@@ -210,7 +210,11 @@ beforeAll(async () => {
       clickhouse,
       logger,
       ingestionKeyService,
-      { ingestBaseUrl: "http://localhost" },
+      {
+        appBaseUrl: "http://localhost:5173",
+        selfHosted: false,
+        ingestBaseUrl: "http://localhost",
+      },
     ),
     alertRuleService,
     appService: new AppService({

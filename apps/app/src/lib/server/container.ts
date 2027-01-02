@@ -29,6 +29,7 @@ import { NotificationDeliveryService } from "$lib/server/services/notification-d
 import { NotificationDestinationService } from "$lib/server/services/notification-destination";
 import { OnboardingService } from "$lib/server/services/onboarding";
 import { SlackIntegrationService } from "$lib/server/services/slack-integration";
+import { getNavigationPages } from "$lib/navigation/catalog";
 import { ScoutNavigationService } from "$lib/server/services/scout-navigation";
 import { TracesService } from "$lib/server/services/traces";
 import { UploadService } from "$lib/server/services/upload";
@@ -41,6 +42,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import Stripe from "stripe";
 
 import { Email } from "./email";
+import { getCapabilities } from "./capabilities";
 import { getServerEnv } from "./env";
 import { OrganizationService } from "./services/organization";
 
@@ -71,15 +73,16 @@ const createInfrastructure = () => {
   const stripe = config.stripe
     ? new Stripe(config.stripe.secretKey, { apiVersion: "2026-05-27.dahlia" })
     : null;
-  const email = new Email({
-    resendApiKey: config.resendApiKey,
-    from: config.emailFrom,
-    transport: dev ? "console" : "resend",
-  });
+  const email = config.email
+    ? new Email({
+        ...config.email,
+        transport: config.email.smtpUrl ? "smtp" : dev ? "console" : "resend",
+      })
+    : null;
 
   return {
     config,
-    deployment: config.deployment,
+    capabilities: getCapabilities(config),
     panelCache: new MemoryCache<
       Awaited<ReturnType<ReturnType<typeof createGetPanelData>>>
     >({
@@ -116,7 +119,7 @@ const createBillingService = (
     paymentMethodCache,
   }: ReturnType<typeof createInfrastructure>,
 ) =>
-  stripe && config.stripe
+  stripe && config.stripe && email
     ? new BillingService(db, logger, email, stripe, {
         paymentMethodCache,
         proPriceId: config.stripe.proPriceId,
@@ -155,6 +158,7 @@ const createServices = (logger: Logger) => {
     logger,
     encryption,
     notificationDeliveryService,
+    { emailEnabled: config.email !== null },
   );
   const alertRuleService = new AlertRuleService(db, logger, clickhouse);
   const dashboardService = new DashboardService(db, clickhouse, logger, {
@@ -287,7 +291,7 @@ const createServices = (logger: Logger) => {
 };
 
 const createServerContainer = (logger: Logger) => {
-  const { config, db, clickhouse, storage, stripe, email } =
+  const { capabilities, config, db, clickhouse, storage, stripe, email } =
     getInfrastructure();
   const {
     services,
@@ -299,10 +303,14 @@ const createServerContainer = (logger: Logger) => {
     logger,
     services.ingestionKeyService,
     {
+      appBaseUrl: config.origin,
       ingestBaseUrl: config.ingestBaseUrl,
+      selfHosted: config.deployment.selfHosted,
     },
   );
-  const invitationService = new InvitationService(db);
+  const invitationService = new InvitationService(db, {
+    inviteOnly: config.deployment.inviteOnly,
+  });
   const onboardingService = new OnboardingService(db, logger);
   const uploadService = new UploadService(logger, storage, {
     cdnBaseUrl: config.cdnBaseUrl,
@@ -311,6 +319,7 @@ const createServerContainer = (logger: Logger) => {
   const authService = createAuth(db, logger, email, services.billingService, {
     deleteSoleOrganization: (input, context) =>
       services.organizationService.deleteOrganization(input, context),
+    canSignUp: (input) => invitationService.canSignUp(input),
     secret: config.authSecret,
     baseUrl: config.origin,
     rateLimit: config.authRateLimit,
@@ -334,6 +343,10 @@ const createServerContainer = (logger: Logger) => {
     logger,
     services.metricsService,
   );
+  const deployment = {
+    ingestBaseUrl: config.ingestBaseUrl,
+    selfHosted: config.deployment.selfHosted,
+  };
   const scoutNavigationService = new ScoutNavigationService({
     db,
     logger,
@@ -343,6 +356,7 @@ const createServerContainer = (logger: Logger) => {
     deployments: services.deploymentsService,
     traces: services.tracesService,
     search: appSearchService,
+    pages: getNavigationPages({ capabilities, deployment }),
   });
 
   return {
@@ -350,6 +364,8 @@ const createServerContainer = (logger: Logger) => {
     agentService,
     appSearchService,
     authService,
+    capabilities,
+    deployment,
     invitationService,
     mcpOauthGrantService,
     mcpService,

@@ -12,19 +12,23 @@
   import { trackAgentSetup } from "./agent-setup.remote";
 
   const {
+    ingestEndpoint,
     ingestionKey,
+    selfHosted,
   }: {
+    ingestEndpoint: string;
     ingestionKey: string;
+    selfHosted: boolean;
   } = $props();
-  const ingestEndpoint = "https://ingest.orvo.sh";
-  const setupPrompt = `Set up Orvo observability in this project. Read https://orvo.sh/SKILL.md and follow its instructions.
+  const setupPrompt =
+    $derived(`Set up Orvo observability in this project. Read https://orvo.sh/SKILL.md and follow its instructions.
 
-Use these OpenTelemetry settings for Orvo Cloud:
+Use these OpenTelemetry settings for ${selfHosted ? "this self-hosted Orvo instance" : "Orvo Cloud"}:
 OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
 OTEL_EXPORTER_OTLP_ENDPOINT=${ingestEndpoint}
 OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer YOUR_INGESTION_KEY"
 
-If an Orvo ingestion key is not already configured, prepare the setup with the placeholder. Tell me to click Copy ingestion key on the Orvo Home card or get an available key from Settings → Ingestion keys in the Orvo dashboard. Tell me where to set it in this project's local environment or deployment secrets. Do not ask me to paste the key into this chat. Once a valid key is configured, send a test signal and tell me how to verify it in Orvo.`;
+If an Orvo ingestion key is not already configured, prepare the setup with the placeholder. Tell me to click Copy ingestion key on the Orvo Home card or get an available key from Settings → Ingestion keys in the Orvo dashboard. Tell me where to set it in this project's local environment or deployment secrets. Do not ask me to paste the key into this chat. Once a valid key is configured, send a test signal and tell me how to verify it in Orvo.`);
 
   const trackSetup = (event: "clicked" | "copied") => {
     void trackAgentSetup(event).catch(() => {});

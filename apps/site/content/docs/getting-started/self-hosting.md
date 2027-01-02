@@ -1,8 +1,8 @@
 ---
 title: Self-host Orvo
 seoTitle: Self-host Orvo with Docker Compose
-description: Run Orvo on your own server with Docker Compose, connect your apps, and handle backups and upgrades.
-updated: 2026-12-31
+description: Run Orvo on your own server with one Docker Compose file, then add HTTPS, email, and integrations when you need them.
+updated: 2027-01-02
 order: 5
 previous: getting-started/your-first-investigation
 next: concepts/telemetry
@@ -10,67 +10,25 @@ next: concepts/telemetry
 
 # Self-host Orvo
 
-Run Orvo on your own server with Docker Compose. You get the same dashboard and ingest service as Orvo Cloud, with no subscription or ingest quota, and your telemetry stays in databases you control.
+Run Orvo on your own server with one file and one command. You get the same dashboard and ingest service as Orvo Cloud, with no subscription or ingest quota, and your telemetry stays in databases you control.
 
-:::info
-Self-hosting is experimental. It runs on a single server without high availability, and you manage HTTPS, backups, and disk space yourself.
-:::
+## Start Orvo
 
-## Prerequisites
-
-- Docker Engine or Docker Desktop with **Docker Compose v2**.
-- A [Resend](https://resend.com) account with a verified sender domain. Orvo uses it for email verification, invitations, password resets, and email alerts. SMTP is not supported yet.
-- Persistent disk space for the databases, and somewhere to store backups.
-- For access from other machines, two hostnames and an HTTPS reverse proxy.
-
-## 1. Get the code
+You need Docker Engine or Docker Desktop with **Docker Compose 2.24 or newer**. You do not need to clone the repository or write any configuration.
 
 ```bash
-git clone https://github.com/orvo-sh/orvo.git
-cd orvo
-cp .env.example .env
+mkdir orvo && cd orvo
+curl -fsSLO https://raw.githubusercontent.com/orvo-sh/orvo/main/compose.yaml
+docker compose up -d
 ```
 
-## 2. Fill in your settings
+Open `http://localhost:3000` and create your account. The first account sets up Orvo; after that, people need an invitation from you.
 
-Open `.env` and set every value below:
+Orvo generates its own passwords and encryption keys the first time it starts and keeps them in a Docker volume called `config`.
 
-| Variable | Value |
-| --- | --- |
-| `POSTGRES_PASSWORD` | Generate with `openssl rand -hex 24`. |
-| `CLICKHOUSE_PASSWORD` | Generate a separate one with `openssl rand -hex 24`. |
-| `NATS_PASSWORD` | Generate a separate one with `openssl rand -hex 24`. |
-| `ENCRYPTION_SECRET` | Generate with `openssl rand -hex 32`. Keep it the same across restarts and upgrades. |
-| `BETTER_AUTH_SECRET` | Generate a separate one with `openssl rand -hex 32`. |
-| `ORIGIN` | The dashboard URL you open in a browser. Start with `http://localhost:3000`. |
-| `INGEST_BASE_URL` | The URL your apps send telemetry to. Start with `http://localhost:4318`. |
-| `RESEND_API_KEY` | Your Resend API key. |
-| `EMAIL_FROM` | A sender on your verified domain, in quotes: `"Orvo <alerts@example.com>"`. |
+## Send telemetry
 
-:::info
-Store a copy of `ENCRYPTION_SECRET` somewhere safe. Without it, Orvo cannot read saved credentials such as Slack tokens and webhook headers.
-:::
-
-## 3. Start Orvo
-
-```bash
-docker compose up -d --build
-docker compose ps -a
-```
-
-The first build downloads base images and dependencies, so it takes a while. When it finishes, `migrate` and `queue-provision` should show as exited with code `0`, and the other services should be running.
-
-If something did not start, check its logs:
-
-```bash
-docker compose logs --tail=100 migrate app ingest
-```
-
-## 4. Create your account and send telemetry
-
-1. Open `http://localhost:3000`, sign up, and verify your email.
-2. Create your organization and app, then copy the ingestion key.
-3. Point your OpenTelemetry exporter at your own ingest URL:
+Create an app and follow the setup shown on its home page. It already contains your ingest URL and ingestion key:
 
 ```sh
 OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
@@ -81,60 +39,132 @@ OTEL_SERVICE_NAME=checkout-api
 
 Wherever these docs use `https://ingest.orvo.sh`, use your own ingest URL instead.
 
-## Make it reachable from other machines
+## Change a setting
 
-The dashboard (`3000`) and ingest (`4318`) only listen on `127.0.0.1` by default. To open them up:
+Put settings in a file called `.env` next to `compose.yaml`, then apply them:
 
-1. Put an HTTPS reverse proxy in front of both ports, and make sure it passes on the original host and scheme.
-2. Set `ORIGIN` and `INGEST_BASE_URL` to your public `https://` URLs.
-3. If the proxy runs on another machine, set `APP_BIND_ADDRESS` and `INGEST_BIND_ADDRESS`, and limit access with your firewall.
-4. Run `docker compose up -d` to apply the changes.
+```bash
+docker compose up -d
+```
 
-Anyone who can reach the dashboard can sign up. For a private installation, restrict access at your proxy.
+Orvo only shows features that are set up. **Settings → Features** lists what is on, and shows organization owners which variables turn on the rest.
+
+## Put it on your domain
+
+Point a hostname at your server, open ports `80` and `443`, and add:
+
+```sh
+ORVO_DOMAIN=orvo.example.com
+COMPOSE_PROFILES=https
+```
+
+Orvo gets and renews the HTTPS certificate for you. The dashboard and ingest share the hostname, so your apps send telemetry to `https://orvo.example.com`.
+
+### Use your own proxy or a local network
+
+Leave out the two settings above and set the URLs people and apps will use:
+
+```sh
+ORIGIN=https://orvo.example.com
+INGEST_BASE_URL=https://ingest.example.com
+```
+
+By default the dashboard (`3000`) and ingest (`4318`) only accept connections from the server itself. If your proxy runs on another machine, or you want to open Orvo directly on a trusted network, also set `APP_BIND_ADDRESS=0.0.0.0` and `INGEST_BIND_ADDRESS=0.0.0.0`, and limit access with your firewall. Change the ports with `APP_PORT` and `INGEST_PORT`.
+
+## Invite your team
+
+Go to **Settings → Members** and invite people by email address. Without email set up, Orvo gives you a link to send them yourself.
+
+To let anyone who can reach the dashboard create an account, set `ORVO_ALLOW_SIGNUP=true`.
+
+## Add optional features
+
+| Feature | Variables |
+| --- | --- |
+| Email through any SMTP server | `SMTP_URL`, `EMAIL_FROM` |
+| Email through [Resend](https://resend.com) | `RESEND_API_KEY`, `EMAIL_FROM` |
+| Scout | `OPENAI_API_KEY`, and optionally `OPENAI_MODEL` |
+| File uploads | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `CDN_BASE_URL` |
+| GitHub sign-in | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
+| Slack | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET` |
+
+- **Email** adds address verification, invitation emails, password resets, and email alerts. Example: `SMTP_URL=smtp://user:password@smtp.example.com:587` and `EMAIL_FROM="Orvo <alerts@example.com>"`. Use `smtps://` for port `465`.
+- **Uploads** need storage that browsers can reach and that allows your dashboard's origin through CORS.
+- **GitHub sign-in** uses the callback URL `https://YOUR_ORVO_ORIGIN/api/auth/callback/github`.
+- **Slack** needs a public HTTPS URL. See [Slack](/docs/integrations/slack) for the full setup.
+
+If a feature is only partly configured, Orvo does not start, and the log names the variable that is missing.
+
+Uptime checks and public status pages are available on Orvo Cloud only.
 
 ## Retention and Scout credits
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `SELF_HOSTED_RETENTION_DAYS` | `30` | Days to keep logs, traces, and metrics, from `1` to `3650`. Changes apply to new telemetry only. |
-| `SELF_HOSTED_SCOUT_CREDITS` | `1000` | Scout credits for each organization per calendar month (UTC). `0` turns off new Scout runs. |
+| `SELF_HOSTED_SCOUT_CREDITS` | `1000` | Scout credits for each organization per calendar month (UTC). `0` turns Scout off. |
 
 Scout credits limit how much Scout runs. They are not an exact cap on your OpenAI bill.
 
-## Optional integrations
+## Reset a password without email
 
-Add any of these to `.env`, then run `docker compose up -d app`:
+Run this on the server, then open the link it prints. It works once, for one hour:
 
-| Feature | Variables |
-| --- | --- |
-| Scout | `OPENAI_API_KEY`, `OPENAI_MODEL` |
-| File uploads | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `CDN_BASE_URL` |
-| GitHub sign-in | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
-| Slack | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET` |
-
-Slack needs your public HTTPS URL for its callbacks. See [Slack](/docs/integrations/slack) for the full setup. For uploads, your storage must be reachable from the browser and allow your dashboard's origin through CORS.
+```bash
+docker compose exec app node selfhost/reset-password.mjs you@example.com
+```
 
 ## Back up your data
 
-Postgres holds your accounts and settings, and ClickHouse holds your telemetry. Back up both with their own backup tools, along with your `.env` file and any upload storage. Test a restore before you rely on it.
+Orvo runs on a single server, so backups are your way back from a lost disk. Save three things, and test a restore before you rely on it:
+
+- **Postgres** holds your accounts and settings:
+
+```bash
+docker compose exec -T postgres pg_dump -U orvo -Fc orvo > orvo-postgres.dump
+```
+
+- **ClickHouse** holds your telemetry. Back it up with [ClickHouse's own backup tools](https://clickhouse.com/docs/operations/backup).
+- **The `config` volume** holds your encryption key. Without it, Orvo cannot read saved credentials such as Slack tokens and webhook headers:
+
+```bash
+docker compose cp app:/config ./orvo-config
+```
+
+Keep that folder private, and keep your `.env` file with it.
 
 :::info
-`docker compose down` keeps your data. `docker compose down -v` permanently deletes it, including telemetry still waiting to be written.
+`docker compose down` keeps your data. `docker compose down -v` permanently deletes it, including your encryption key and telemetry still waiting to be written.
 :::
 
 ## Upgrade
 
-Back up first, then pull the new version and rebuild:
+Back up first, then get the newest images:
 
 ```bash
-git pull
-docker compose stop app ingest telemetry-writer
-docker compose build
-docker compose up -d --force-recreate
+docker compose pull
+docker compose up -d
+```
+
+Database migrations run automatically. Going back to an older version may also mean restoring your backup, because migrations are not reversed. To choose when you move between versions, set `ORVO_VERSION` to a release.
+
+### From an installation built from source
+
+If you already run Orvo from a clone of the repository, keep your `.env` file and run `git pull` before the two commands above. Orvo keeps using your existing passwords, keys, and data. New accounts now need an invitation unless you set `ORVO_ALLOW_SIGNUP=true`.
+
+## Fix a start that fails
+
+Check which service stopped and read its log:
+
+```bash
 docker compose ps -a
 ```
 
-Database migrations run automatically. Going back to an older version may also mean restoring your backup, because migrations are not reversed.
+```bash
+docker compose logs --tail=100 init migrate app ingest
+```
+
+`init`, `migrate`, and `queue-provision` are meant to exit with code `0`. Every other service should be running.
 
 ## Next steps
 

@@ -7,6 +7,7 @@
     IconBook2 as BookOpenTextIcon,
     IconSettings as GearSixIcon,
     IconCaretRightFilled,
+    IconMessageCircle,
   } from "@tabler/icons-svelte";
 
   import { generateAppNavigationGroups } from "./app-sidebar-navigation-groups";
@@ -289,20 +290,39 @@
               trialEnd={billingSummary.trialEnd}
             />
           {/if}
-          <AppSidebarUsageCard
-            includedBytes={billingSummary?.includedBytes ?? 0}
-            logsIngestedBytes={billingSummary?.logsIngestedBytes ?? 0}
-            tracesIngestedBytes={billingSummary?.tracesIngestedBytes ?? 0}
-            metricsIngestedBytes={billingSummary?.metricsIngestedBytes ?? 0}
-            chatCreditsUsed={billingSummary?.chatUsage?.usedCredits ?? 0}
-            chatCreditsIncluded={billingSummary?.chatUsage?.includedCredits ??
-              0}
-          />
+          {#if page.data.capabilities.billing}
+            <AppSidebarUsageCard
+              includedBytes={billingSummary?.includedBytes ?? 0}
+              logsIngestedBytes={billingSummary?.logsIngestedBytes ?? 0}
+              tracesIngestedBytes={billingSummary?.tracesIngestedBytes ?? 0}
+              metricsIngestedBytes={billingSummary?.metricsIngestedBytes ?? 0}
+              chatCreditsUsed={billingSummary?.chatUsage?.usedCredits ?? 0}
+              chatCreditsIncluded={billingSummary?.chatUsage?.includedCredits ??
+                0}
+            />{/if}
         {/if}
         <Sidebar.Group>
           <Sidebar.GroupContent>
             <Sidebar.Menu class="gap-0.5">
-              <AppSidebarFeedback {user} />
+              {#if page.data.capabilities.feedback}
+                <AppSidebarFeedback {user} />
+              {:else}
+                <Sidebar.MenuItem>
+                  <Sidebar.MenuButton class="gap-2.5" tooltipContent="Feedback">
+                    {#snippet child({ props })}
+                      <a
+                        href="https://github.com/orvo-sh/orvo/issues"
+                        target="_blank"
+                        rel="noreferrer"
+                        {...props}
+                      >
+                        <IconMessageCircle class="opacity-75" />
+                        <span>Feedback</span>
+                      </a>
+                    {/snippet}
+                  </Sidebar.MenuButton>
+                </Sidebar.MenuItem>
+              {/if}
               <Sidebar.MenuItem>
                 <Sidebar.MenuButton
                   class="gap-2.5"

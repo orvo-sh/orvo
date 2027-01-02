@@ -12,9 +12,11 @@ const createCreateNotificationDestination =
     db,
     logger,
     prepareDestinationInput,
+    emailEnabled,
   }: {
     db: DB;
     logger: Logger;
+    emailEnabled: boolean;
     prepareDestinationInput: (
       input: z.infer<typeof createNotificationDestinationInputSchema>,
       organizationId: string,
@@ -37,6 +39,10 @@ const createCreateNotificationDestination =
     const validated = createNotificationDestinationInputSchema.safeParse(input);
     if (!validated.success) {
       return err(validated.error.message);
+    }
+
+    if (validated.data.kind === "email" && !emailEnabled) {
+      return err("Email is not configured on this Orvo instance.");
     }
 
     try {

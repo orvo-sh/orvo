@@ -185,62 +185,63 @@
               </div>
 
               <div class="grid gap-3">
-                <Field>
-                  <FieldLabel>App logo</FieldLabel>
-                  <div class="flex items-center gap-4">
-                    <Avatar class="size-16 rounded-lg after:rounded-lg">
-                      <AvatarImage
-                        src={logoPreviewUrl ?? logo ?? undefined}
-                        alt={name.trim() || "App logo"}
-                        class="rounded-lg object-cover"
-                      />
-                      <AvatarFallback class="rounded-lg">
-                        <IconBox class="size-5" />
-                      </AvatarFallback>
-                    </Avatar>
+                {#if data.capabilities.uploads}
+                  <Field>
+                    <FieldLabel>App logo</FieldLabel>
+                    <div class="flex items-center gap-4">
+                      <Avatar class="size-16 rounded-lg after:rounded-lg">
+                        <AvatarImage
+                          src={logoPreviewUrl ?? logo ?? undefined}
+                          alt={name.trim() || "App logo"}
+                          class="rounded-lg object-cover"
+                        />
+                        <AvatarFallback class="rounded-lg">
+                          <IconBox class="size-5" />
+                        </AvatarFallback>
+                      </Avatar>
 
-                    <div class="min-w-0 flex-1 space-y-1">
-                      <div class="flex items-center gap-2">
-                        <Button
-                          id="upload-app-logo-button"
-                          type="button"
-                          variant="outline"
-                          loading={uploadingLogo}
-                          disabled={loading}
-                          onclick={() => logoInput?.click()}
-                        >
-                          <IconUpload data-slot="button-icon" />
-                          {logo ? "Change logo" : "Upload logo"}
-                        </Button>
-
-                        {#if (logo || logoPreviewUrl) && !uploadingLogo}
+                      <div class="min-w-0 flex-1 space-y-1">
+                        <div class="flex items-center gap-2">
                           <Button
-                            id="remove-app-logo-button"
+                            id="upload-app-logo-button"
                             type="button"
-                            variant="ghost"
+                            variant="outline"
+                            loading={uploadingLogo}
                             disabled={loading}
-                            onclick={clearLogo}
+                            onclick={() => logoInput?.click()}
                           >
-                            <IconX data-slot="button-icon" />
-                            Remove
+                            <IconUpload data-slot="button-icon" />
+                            {logo ? "Change logo" : "Upload logo"}
                           </Button>
-                        {/if}
-                      </div>
-                      <FieldDescription>
-                        PNG, JPG, GIF, SVG, or WebP up to 10 MB.
-                      </FieldDescription>
-                    </div>
-                  </div>
 
-                  <input
-                    bind:this={logoInput}
-                    type="file"
-                    accept="image/*"
-                    class="hidden"
-                    onchange={(event) => void handleLogoInput(event)}
-                  />
-                  <FieldError>{logoError}</FieldError>
-                </Field>
+                          {#if (logo || logoPreviewUrl) && !uploadingLogo}
+                            <Button
+                              id="remove-app-logo-button"
+                              type="button"
+                              variant="ghost"
+                              disabled={loading}
+                              onclick={clearLogo}
+                            >
+                              <IconX data-slot="button-icon" />
+                              Remove
+                            </Button>
+                          {/if}
+                        </div>
+                        <FieldDescription>
+                          PNG, JPG, GIF, SVG, or WebP up to 10 MB.
+                        </FieldDescription>
+                      </div>
+                    </div>
+
+                    <input
+                      bind:this={logoInput}
+                      type="file"
+                      accept="image/*"
+                      class="hidden"
+                      onchange={(event) => void handleLogoInput(event)}
+                    />
+                    <FieldError>{logoError}</FieldError>
+                  </Field>{/if}
                 <Field>
                   <FieldLabel for="app-name">App name</FieldLabel>
                   <Input

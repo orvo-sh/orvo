@@ -1,56 +1,35 @@
+# Self-hosted Orvo. Works as it is:
+#
+#   docker compose up -d
+#
+# Then open http://localhost:3000. Passwords and secrets are generated on the first start
+# and kept in the `config` volume. To change a setting or turn on a feature, put it in a
+# `.env` file next to this one. Every option is described in the guide:
+# https://orvo.sh/docs/getting-started/self-hosting
+
 name: orvo
 
-x-databases: &databases
-  POSTGRES_URL: postgresql://orvo:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/orvo
-  CLICKHOUSE_URL: http://orvo:${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in .env}@clickhouse:8123/orvo
-
-x-queue: &queue
-  NATS_URL: nats://nats:4222
-  NATS_USER: orvo
-  NATS_PASSWORD: ${NATS_PASSWORD:?Set NATS_PASSWORD in .env}
-
 services:
-  nats:
-    image: nats:2.12.15-alpine
-    restart: unless-stopped
-    command: [-c, /etc/nats/nats.conf]
+  # Creates the secrets and works out the public URLs, then exits.
+  init:
+    image: ghcr.io/orvo-sh/orvo-app:${ORVO_VERSION:-latest}
+    user: root
+    command: [node, selfhost/init.mjs]
     environment:
-      NATS_USER: orvo
-      NATS_PASSWORD: ${NATS_PASSWORD:?Set NATS_PASSWORD in .env}
-    volumes:
-      - ./deploy/nats.conf:/etc/nats/nats.conf:ro
-      - nats-data:/data
+      ORVO_DOMAIN: ${ORVO_DOMAIN:-}
+      ORIGIN: ${ORIGIN:-}
+      INGEST_BASE_URL: ${INGEST_BASE_URL:-}
+      APP_PORT: ${APP_PORT:-3000}
+      INGEST_PORT: ${INGEST_PORT:-4318}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+      NATS_PASSWORD: ${NATS_PASSWORD:-}
+      ENCRYPTION_SECRET: ${ENCRYPTION_SECRET:-}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
     healthcheck:
-      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8222/healthz]
-      interval: 5s
-      timeout: 5s
-      retries: 30
-
-  queue-provision:
-    build:
-      context: apps/ingest
-      target: telemetry-writer
-    command: [provision, /etc/orvo/telemetry.json]
-    environment: *queue
-    depends_on:
-      nats:
-        condition: service_healthy
-
-  telemetry-writer:
-    build:
-      context: apps/ingest
-      target: telemetry-writer
-    restart: unless-stopped
-    stop_grace_period: 60s
-    environment:
-      <<: [*databases, *queue]
-      ORVO_DEPLOYMENT: self-hosted
-      ENVIRONMENT: production
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
-      queue-provision:
-        condition: service_completed_successfully
+      disable: true
+    volumes:
+      - config:/config
 
   postgres:
     image: postgres:17.5-alpine
@@ -58,14 +37,18 @@ services:
     environment:
       POSTGRES_DB: orvo
       POSTGRES_USER: orvo
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_PASSWORD_FILE: /config/postgres-password
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - config:/config:ro
     healthcheck:
       test: [CMD-SHELL, 'pg_isready -U orvo -d orvo']
       interval: 5s
       timeout: 5s
       retries: 30
+    depends_on:
+      init:
+        condition: service_completed_successfully
 
   clickhouse:
     image: clickhouse/clickhouse-server:25.3
@@ -73,10 +56,11 @@ services:
     environment:
       CLICKHOUSE_DB: orvo
       CLICKHOUSE_USER: orvo
-      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in .env}
+      CLICKHOUSE_PASSWORD_FILE: /config/clickhouse-password
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: '1'
     volumes:
       - clickhouse-data:/var/lib/clickhouse
+      - config:/config:ro
     ulimits:
       nofile:
         soft: 262144
@@ -85,95 +69,192 @@ services:
       test:
         [
           CMD-SHELL,
-          'clickhouse-client --user "$$CLICKHOUSE_USER" --password "$$CLICKHOUSE_PASSWORD" --query "SELECT 1"'
+          'clickhouse-client --user orvo --password "$$(cat /config/clickhouse-password)" --query "SELECT 1"'
         ]
       interval: 5s
       timeout: 5s
       retries: 30
+    depends_on:
+      init:
+        condition: service_completed_successfully
 
+  nats:
+    image: nats:2.12.15-alpine
+    restart: unless-stopped
+    # Quoted, because NATS would read a password that starts with digits as a number.
+    entrypoint:
+      - sh
+      - -c
+      - NATS_PASSWORD="\"$$(cat /config/nats-password)\"" exec nats-server -c /etc/nats/orvo.conf
+    command: []
+    configs:
+      - source: nats
+        target: /etc/nats/orvo.conf
+    volumes:
+      - nats-data:/data
+      - config:/config:ro
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8222/healthz]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  # Applies database migrations, then exits.
   migrate:
-    build:
-      context: .
-      dockerfile: apps/app/Dockerfile
-      target: migrate
-    environment: *databases
+    image: ghcr.io/orvo-sh/orvo-app:${ORVO_VERSION:-latest}
+    command: [node, --import, ./selfhost/load-env.mjs, selfhost/migrate.mjs]
+    environment: &databases
+      POSTGRES_URL_FILE: /config/postgres-url
+      CLICKHOUSE_URL_FILE: /config/clickhouse-url
+    healthcheck:
+      disable: true
+    volumes: &config
+      - config:/config:ro
     depends_on:
       postgres:
         condition: service_healthy
       clickhouse:
         condition: service_healthy
 
+  # Creates the telemetry queue, then exits.
+  queue-provision:
+    image: ghcr.io/orvo-sh/orvo-telemetry-writer:${ORVO_VERSION:-latest}
+    command: [provision, /etc/orvo/telemetry.json]
+    environment: &queue
+      NATS_URL: nats://nats:4222
+      NATS_USER: orvo
+      NATS_PASSWORD_FILE: /config/nats-password
+    healthcheck:
+      disable: true
+    volumes: *config
+    depends_on:
+      nats:
+        condition: service_healthy
+
+  telemetry-writer:
+    image: ghcr.io/orvo-sh/orvo-telemetry-writer:${ORVO_VERSION:-latest}
+    restart: unless-stopped
+    stop_grace_period: 60s
+    environment:
+      <<: [*databases, *queue]
+      ORVO_DEPLOYMENT: self-hosted
+      ENVIRONMENT: production
+    volumes: *config
+    depends_on: &migrated
+      migrate:
+        condition: service_completed_successfully
+      queue-provision:
+        condition: service_completed_successfully
+
+  ingest:
+    image: ghcr.io/orvo-sh/orvo-ingest:${ORVO_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      <<: [*databases, *queue]
+      ORVO_DEPLOYMENT: self-hosted
+      ENVIRONMENT: production
+      ORIGIN_FILE: /config/origin
+      INGEST_BASE_URL_FILE: /config/ingest-base-url
+      SELF_HOSTED_RETENTION_DAYS: ${SELF_HOSTED_RETENTION_DAYS:-30}
+    ports:
+      - '${INGEST_BIND_ADDRESS:-127.0.0.1}:${INGEST_PORT:-4318}:4318'
+    volumes: *config
+    depends_on: *migrated
+
   app:
-    build:
-      context: .
-      dockerfile: apps/app/Dockerfile
+    image: ghcr.io/orvo-sh/orvo-app:${ORVO_VERSION:-latest}
     restart: unless-stopped
     environment:
       <<: *databases
       ORVO_DEPLOYMENT: self-hosted
-      ORIGIN: ${ORIGIN:?Set ORIGIN in .env}
-      INGEST_BASE_URL: ${INGEST_BASE_URL:?Set INGEST_BASE_URL in .env}
-      ENCRYPTION_SECRET: ${ENCRYPTION_SECRET:?Set ENCRYPTION_SECRET in .env}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}
-      RESEND_API_KEY: ${RESEND_API_KEY:?Set RESEND_API_KEY in .env}
-      EMAIL_FROM: ${EMAIL_FROM:?Set EMAIL_FROM in .env}
+      ORIGIN_FILE: /config/origin
+      INGEST_BASE_URL_FILE: /config/ingest-base-url
+      ENCRYPTION_SECRET_FILE: /config/encryption-secret
+      BETTER_AUTH_SECRET_FILE: /config/auth-secret
+      ORVO_ALLOW_SIGNUP: ${ORVO_ALLOW_SIGNUP:-false}
       SELF_HOSTED_RETENTION_DAYS: ${SELF_HOSTED_RETENTION_DAYS:-30}
       SELF_HOSTED_SCOUT_CREDITS: ${SELF_HOSTED_SCOUT_CREDITS:-1000}
+      # Email
+      SMTP_URL: ${SMTP_URL:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      # Scout
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6-luna}
-      OPENAI_CONTEXT_TOKENS: ${OPENAI_CONTEXT_TOKENS:-128000}
-      OPENAI_OUTPUT_RESERVE_TOKENS: ${OPENAI_OUTPUT_RESERVE_TOKENS:-32000}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      OPENAI_CONTEXT_TOKENS: ${OPENAI_CONTEXT_TOKENS:-}
+      OPENAI_OUTPUT_RESERVE_TOKENS: ${OPENAI_OUTPUT_RESERVE_TOKENS:-}
+      # Uploads
       S3_ENDPOINT: ${S3_ENDPOINT:-}
       S3_REGION: ${S3_REGION:-}
       S3_BUCKET_NAME: ${S3_BUCKET_NAME:-}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
       CDN_BASE_URL: ${CDN_BASE_URL:-}
+      # GitHub sign-in
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      # Slack
       SLACK_CLIENT_ID: ${SLACK_CLIENT_ID:-}
       SLACK_CLIENT_SECRET: ${SLACK_CLIENT_SECRET:-}
       SLACK_SIGNING_SECRET: ${SLACK_SIGNING_SECRET:-}
     ports:
-      - '${APP_BIND_ADDRESS:-127.0.0.1}:3000:3000'
-    healthcheck:
-      test:
-        [
-          CMD,
-          node,
-          -e,
-          "fetch('http://127.0.0.1:3000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 30
+      - '${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3000}:3000'
+    volumes: *config
     depends_on:
-      migrate:
-        condition: service_completed_successfully
+      <<: *migrated
       ingest:
         condition: service_healthy
 
-  ingest:
-    build:
-      context: apps/ingest
-      target: ingest
+  # Optional HTTPS with automatic certificates: set ORVO_DOMAIN and COMPOSE_PROFILES=https.
+  proxy:
+    image: caddy:2.10-alpine
+    profiles: [https]
     restart: unless-stopped
-    environment:
-      <<: [*databases, *queue]
-      ORVO_DEPLOYMENT: self-hosted
-      ENVIRONMENT: production
-      ORIGIN: ${ORIGIN:?Set ORIGIN in .env}
-      INGEST_BASE_URL: ${INGEST_BASE_URL:?Set INGEST_BASE_URL in .env}
-      SELF_HOSTED_RETENTION_DAYS: ${SELF_HOSTED_RETENTION_DAYS:-30}
     ports:
-      - '${INGEST_BIND_ADDRESS:-127.0.0.1}:4318:4318'
+      - '80:80'
+      - '443:443'
+    configs:
+      - source: proxy
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - proxy-data:/data
     depends_on:
-      queue-provision:
-        condition: service_completed_successfully
-      migrate:
-        condition: service_completed_successfully
+      app:
+        condition: service_healthy
+
+configs:
+  nats:
+    content: |
+      listen: 0.0.0.0:4222
+      http: 8222
+      max_payload: 16777216
+      authorization {
+        user: orvo
+        password: $$NATS_PASSWORD
+      }
+      jetstream {
+        store_dir: /data
+        sync_interval: always
+        max_file_store: 2GB
+        max_memory_store: 64MB
+      }
+  proxy:
+    content: |
+      ${ORVO_DOMAIN:-localhost} {
+        handle /v1/* {
+          reverse_proxy ingest:4318
+        }
+        handle {
+          reverse_proxy app:3000
+        }
+      }
 
 volumes:
+  config:
   postgres-data:
   clickhouse-data:
   nats-data:
+  proxy-data:

@@ -61,7 +61,7 @@
       value: 'self-hosting',
       question: 'Can I self-host Orvo?',
       answer:
-        'Yes. You can run Orvo on your own server with Docker Compose, with no subscription or ingest quota. You look after the server, backups, and upgrades. Setup is covered in',
+        'Yes. Download one Docker Compose file, start it, and create your account. There is no subscription or ingest quota, and your telemetry stays on your server. You look after the server, backups, and upgrades. Setup is covered in',
       link: { label: 'the self-hosting guide', href: '/docs/getting-started/self-hosting' }
     },
     {

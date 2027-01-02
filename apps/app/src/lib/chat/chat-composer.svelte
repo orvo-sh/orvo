@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import {
     CHAT_ATTACHMENT_MEDIA_TYPES,
     MAX_CHAT_ATTACHMENTS,
@@ -61,7 +62,7 @@
     };
   });
   let uploading = $state(false);
-  let fileInput: HTMLInputElement;
+  let fileInput = $state<HTMLInputElement>();
   const busy = $derived(
     uploading || status === "submitted" || status === "streaming",
   );
@@ -239,25 +240,26 @@
         onkeydown={onKeydown}
       />
       <div class="flex items-center justify-between gap-2 px-1 pb-0.5">
-        <input
-          bind:this={fileInput}
-          class="sr-only"
-          type="file"
-          accept={CHAT_ATTACHMENT_MEDIA_TYPES.join(",")}
-          multiple
-          onchange={selectFiles}
-        />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          class="rounded-xl"
-          disabled={busy || files.length >= MAX_CHAT_ATTACHMENTS}
-          aria-label="Attach files"
-          onclick={() => fileInput.click()}
-        >
-          <IconPaperclip data-slot="button-icon" />
-        </Button>
+        {#if page.data.capabilities.uploads}
+          <input
+            bind:this={fileInput}
+            class="sr-only"
+            type="file"
+            accept={CHAT_ATTACHMENT_MEDIA_TYPES.join(",")}
+            multiple
+            onchange={selectFiles}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            class="rounded-xl"
+            disabled={busy || files.length >= MAX_CHAT_ATTACHMENTS}
+            aria-label="Attach files"
+            onclick={() => fileInput?.click()}
+          >
+            <IconPaperclip data-slot="button-icon" />
+          </Button>{:else}<span></span>{/if}
         {#if uploading}
           <Button
             type="button"

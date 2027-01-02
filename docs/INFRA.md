@@ -7,8 +7,15 @@ The hosted Orvo service is operated separately. Its deployment configuration,
 credentials, and runbooks do not belong in this repository.
 
 Self-hosted installations use the root `compose.yaml` and the
-[self-hosting guide](https://orvo.sh/docs/getting-started/self-hosting). Configure the required root `.env` values
-before starting that stack; the per-service examples below are for development.
+[self-hosting guide](https://orvo.sh/docs/getting-started/self-hosting). People download `compose.yaml` on its
+own, so it must work without other files from this repository or any configuration. The one-shot
+`init` service (`apps/app/selfhost`) generates secrets into the `config` volume and works out the
+public URLs; services read them through `NAME_FILE` variables. A value set in `.env` wins over a
+generated one, and `init` refuses to replace a secret that is already in use. The app image also
+applies both migration histories. Optional features are derived from configuration in
+`apps/app/src/lib/server/capabilities.ts`; hide UI through it and keep enforcing the rule on the
+server. `compose.build.yaml` runs the same stack from a checkout. The per-service examples below
+are for development.
 
 ## Local setup
 
@@ -31,8 +38,11 @@ worker also refreshes monitor state and publication heartbeats. Public errors ar
 not cached, and route lookups revalidate against R2 so a previously missing or
 unpublished address can open immediately after publishing.
 
-A push to `main` runs App Tests before publishing app, ingest, and telemetry-writer images tagged by
-commit SHA. Publishing images does not deploy production.
+A push to `main` runs App Tests, then builds app, ingest, and telemetry-writer images for amd64 and
+arm64. On each architecture, `compose.yaml` is started on its own and a browser takes it from sign-up
+to stored telemetry. Only then are the commit SHA and `latest` tags published. A `vX.Y.Z` tag goes
+through the same build and install test and publishes `X.Y.Z`; tag only commits that passed on `main`.
+Publishing images does not deploy production, but `latest` is what self-hosted installations pull.
 
 The site builds from [`apps/site`](../apps/site), with its shared UI in
 [`packages/components`](../packages/components). The interactive demo builds

@@ -49,6 +49,7 @@ class NotificationDestinationService {
     logger: Logger,
     private encryption: Encryption,
     private notificationDeliveryService: NotificationDeliveryService,
+    config: { emailEnabled: boolean },
   ) {
     this.logger = logger.child("NotificationDestinationService");
     this.getDefaultEmailRecipientsMethod = createGetDefaultEmailRecipients({
@@ -73,6 +74,7 @@ class NotificationDestinationService {
         db: this.db,
         logger: this.logger,
         prepareDestinationInput,
+        emailEnabled: config.emailEnabled,
       });
     this.updateNotificationDestinationMethod =
       createUpdateNotificationDestination({

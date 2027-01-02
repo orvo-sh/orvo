@@ -13,7 +13,12 @@
   import { Label } from "@repo/components/ui/label";
   import * as Select from "@repo/components/ui/select";
   import { toast } from "@repo/components/ui/sonner";
-  import { IconDotsVertical, IconTrash, IconX } from "@tabler/icons-svelte";
+  import {
+    IconCopy,
+    IconDotsVertical,
+    IconTrash,
+    IconX,
+  } from "@tabler/icons-svelte";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
@@ -29,6 +34,7 @@
   let inviteAppAccessMode = $state<"all" | "selected">("all");
   let inviteAppIds = $state<string[]>([]);
   let error = $state("");
+  let inviteLink = $state("");
   const members = $derived(data.members);
   const invitations = $derived(data.invitations);
 
@@ -48,6 +54,18 @@
         replaceState: true,
         noScroll: true,
       });
+    }
+  };
+
+  const getInviteLink = (invitationId: string) =>
+    new URL(resolve(`/invite/${invitationId}`), page.url.origin).toString();
+
+  const copyInviteLink = async (link: string) => {
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success("Invite link copied.");
+    } catch {
+      inviteLink = link;
     }
   };
 
@@ -95,7 +113,8 @@
     inviting = false;
     await invalidateAll();
     await clearInviteQuery();
-    toast.success("Invitation sent.");
+    if (data.capabilities.email) toast.success("Invitation sent.");
+    else inviteLink = getInviteLink(result.data.id);
   };
 
   const removeMember = async (memberId: string) => {
@@ -274,7 +293,7 @@
                     ? "Selected apps"
                     : "All apps"}</span
                 >
-                · Sent
+                · {data.capabilities.email ? "Sent" : "Created"}
                 <span class="font-medium text-secondary-foreground"
                   >{new Date(invitation.createdAt).toLocaleString()}</span
                 >
@@ -296,6 +315,12 @@
                 {/snippet}
               </DropdownMenu.Trigger>
               <DropdownMenu.Content align="end" class="w-44">
+                <DropdownMenu.Item
+                  onSelect={() =>
+                    void copyInviteLink(getInviteLink(invitation.id))}
+                >
+                  <IconCopy /> Copy invite link
+                </DropdownMenu.Item>
                 <DropdownMenu.Item
                   variant="destructive"
                   disabled={cancelingInvitationId.length > 0}
@@ -392,7 +417,33 @@
         Cancel
       </Button>
       <Button type="button" loading={inviting} onclick={invite}>
-        Send invite
+        {data.capabilities.email ? "Send invite" : "Create invite link"}
+      </Button>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>
+
+<Dialog.Root
+  bind:open={() => inviteLink.length > 0, (open) => !open && (inviteLink = "")}
+>
+  <Dialog.Content class="sm:max-w-md">
+    <Dialog.Header>
+      <Dialog.Title>Share this invite link</Dialog.Title>
+      <Dialog.Description>
+        Send it to the person you invited. It only works for their email
+        address.
+      </Dialog.Description>
+    </Dialog.Header>
+    <Input
+      value={inviteLink}
+      readonly
+      aria-label="Invite link"
+      onfocus={(event) => event.currentTarget.select()}
+    />
+    <Dialog.Footer>
+      <Button type="button" onclick={() => void copyInviteLink(inviteLink)}>
+        <IconCopy data-slot="button-icon" />
+        Copy link
       </Button>
     </Dialog.Footer>
   </Dialog.Content>

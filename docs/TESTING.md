@@ -81,7 +81,17 @@ and incident evaluation are covered by the self-hosted case in
 creation, exhaustion, and renewal have a case in
 `apps/app/tests/integration/chat-usage/chat-usage-service.test.ts`. Configured email
 sender behavior is tested at the provider boundary in
-`apps/app/tests/unit/server/email.test.ts`.
+`apps/app/tests/unit/server/email.test.ts`. Generated secrets and public URLs are covered in
+`apps/app/tests/unit/selfhost/settings.test.ts`, and invite-only sign-up in
+`apps/app/tests/integration/auth/invite-only-sign-up.test.ts`.
+
+`apps/app/tests/selfhost` drives a running installation from first sign-up to stored telemetry.
+It needs a fresh one, and gates image publishing:
+
+```sh
+docker compose -f compose.yaml -f compose.build.yaml up -d --build
+pnpm --filter app test:selfhost
+```
 
 See the
 [self-hosting guide](https://orvo.sh/docs/getting-started/self-hosting) for setup.

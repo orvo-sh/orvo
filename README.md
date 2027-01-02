@@ -40,7 +40,7 @@ Orvo is an observability platform built as a Turborepo monorepo. Orvo ingests lo
 - **Observability:** OpenTelemetry (OTLP ingestion, tracing, logging)
 - **Auth:** Better Auth
 - **Billing:** Stripe
-- **Email:** Resend
+- **Email:** Resend or SMTP
 - **Storage:** S3-compatible
 - **Testing:** Playwright, Vitest, testcontainers
 - **Build:** Turborepo, pnpm, Vite
@@ -59,14 +59,23 @@ Orvo is an observability platform built as a Turborepo monorepo. Orvo ingests lo
 
 ### Self-hosting
 
-The [self-hosting guide](https://orvo.sh/docs/getting-started/self-hosting) covers Docker Compose, required secrets,
-Resend email setup, optional integrations, migrations, backups, and upgrades.
+Run Orvo on your own server with one file. There is nothing to configure first:
 
-The Compose stack runs the dashboard, ingest API, telemetry writer, NATS JetStream,
-PostgreSQL, and ClickHouse. Set all
-required values in the root `.env` before starting it. Self-hosted mode does not
-require Stripe; operators manage telemetry retention and optional Scout allowances.
-The local development examples below are separate from this production setup.
+```sh
+mkdir orvo && cd orvo
+curl -fsSLO https://raw.githubusercontent.com/orvo-sh/orvo/main/compose.yaml
+docker compose up -d
+```
+
+Open `http://localhost:3000` and create your account. The
+[self-hosting guide](https://orvo.sh/docs/getting-started/self-hosting) covers HTTPS on your own domain,
+email, integrations, backups, and upgrades.
+
+To run the same stack from this checkout instead of the published images:
+
+```sh
+docker compose -f compose.yaml -f compose.build.yaml up -d --build
+```
 
 ### Local development
 

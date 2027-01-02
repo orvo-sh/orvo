@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import { getDashboardRequirements } from "$lib/dashboards/requirements";
   import type { DashboardPanel } from "$lib/dashboards/schema";
   import AgentSetupButton from "@repo/components/ui/agent-setup-button";
@@ -9,7 +10,12 @@
     panels,
   }: { appId: string; name: string; panels: DashboardPanel[] } = $props();
   const requirements = $derived(
-    getDashboardRequirements({ appId, name, panels }),
+    getDashboardRequirements({
+      appId,
+      ingestBaseUrl: page.data.deployment.ingestBaseUrl,
+      name,
+      panels,
+    }),
   );
 </script>
 

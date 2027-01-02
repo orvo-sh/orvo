@@ -3,6 +3,9 @@ name: Publish Orvo images
 on:
   workflow_call:
   workflow_dispatch:
+  # A version tag on a tested main commit, such as v1.2.0, publishes a pinnable release.
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 concurrency:
   group: publish-images-${{ github.ref }}
@@ -10,31 +13,36 @@ concurrency:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
-  publish:
-    name: Publish ${{ matrix.service }} linux/arm64 image
+  build:
+    name: Build ${{ matrix.service }} linux/${{ matrix.arch }}
+    permissions:
+      contents: read
+      packages: write
     strategy:
       fail-fast: false
       matrix:
+        service: [app, ingest, telemetry-writer]
+        arch: [amd64, arm64]
         include:
+          - arch: amd64
+            runner: blacksmith-4vcpu-ubuntu-2404
+          - arch: arm64
+            runner: blacksmith-4vcpu-ubuntu-2404-arm
           - service: app
             context: .
             file: apps/app/Dockerfile
-            image: orvo-app
             target: runner
           - service: ingest
             context: apps/ingest
             file: apps/ingest/Dockerfile
-            image: orvo-ingest
             target: ingest
           - service: telemetry-writer
             context: apps/ingest
             file: apps/ingest/Dockerfile
-            image: orvo-telemetry-writer
             target: telemetry-writer
-    runs-on: blacksmith-4vcpu-ubuntu-2404-arm
+    runs-on: ${{ matrix.runner }}
     steps:
       - name: Check out the release commit
         uses: actions/checkout@v5
@@ -52,17 +60,117 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
 
-      - name: Build and publish ${{ matrix.service }}
+      - name: Build and push by architecture
         uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
-          platforms: linux/arm64
+          platforms: linux/${{ matrix.arch }}
           target: ${{ matrix.target }}
           push: true
           build-args: |
             ORVO_BUILD_SHA=${{ github.sha }}
-          tags: ghcr.io/orvo-sh/${{ matrix.image }}:${{ github.sha }}
+          tags: ghcr.io/orvo-sh/orvo-${{ matrix.service }}:${{ github.sha }}-${{ matrix.arch }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            service=${{ matrix.image }}
+            org.opencontainers.image.licenses=AGPL-3.0-only
+            service=orvo-${{ matrix.service }}
+
+  # The published compose file, a fresh install, and a real browser.
+  self-hosting:
+    name: Self-hosted install linux/${{ matrix.arch }}
+    needs: build
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: blacksmith-4vcpu-ubuntu-2404
+          - arch: arm64
+            runner: blacksmith-4vcpu-ubuntu-2404-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    env:
+      ORVO_VERSION: ${{ github.sha }}-${{ matrix.arch }}
+    steps:
+      - name: Check out the release commit
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install the browser test
+        run: |
+          pnpm install --frozen-lockfile --filter app...
+          pnpm --filter app exec playwright install --with-deps chromium
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Start Orvo from the compose file alone
+        run: |
+          mkdir "$RUNNER_TEMP/orvo"
+          cp compose.yaml "$RUNNER_TEMP/orvo/"
+          cd "$RUNNER_TEMP/orvo"
+          docker compose up -d
+
+      - name: Wait for the dashboard
+        run: timeout 120 sh -c 'until curl -fsS http://localhost:3000/health; do sleep 2; done'
+
+      - name: Sign up, create an app, and send telemetry
+        run: pnpm --filter app test:selfhost
+
+      - name: Show service logs
+        if: failure()
+        run: docker compose -f "$RUNNER_TEMP/orvo/compose.yaml" logs --tail=100
+
+  publish:
+    name: Publish ${{ matrix.service }}
+    needs: self-hosting
+    permissions:
+      packages: write
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [app, ingest, telemetry-writer]
+    env:
+      IMAGE: ghcr.io/orvo-sh/orvo-${{ matrix.service }}
+    steps:
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Publish both architectures under one tag
+        run: |
+          tags=(--tag "$IMAGE:$GITHUB_SHA")
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            tags+=(--tag "$IMAGE:latest")
+          fi
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            tags+=(--tag "$IMAGE:${GITHUB_REF_NAME#v}")
+          fi
+          docker buildx imagetools create "${tags[@]}" \
+            "$IMAGE:$GITHUB_SHA-amd64" "$IMAGE:$GITHUB_SHA-arm64"

@@ -2,6 +2,7 @@ import type { DashboardPanel } from "./schema";
 
 const getDashboardRequirements = (input: {
   appId: string;
+  ingestBaseUrl: string;
   name: string;
   panels: DashboardPanel[];
 }) => {
@@ -124,7 +125,7 @@ const getDashboardRequirements = (input: {
 
 Inspect this project's runtime, frameworks, and existing OpenTelemetry configuration first. Reuse existing instrumentation and exporters; avoid duplicate spans, logs, or collectors. Configure the exact signals and attributes used by these panels. Preserve existing service/environment/model/provider identity; if a dashboard filter does not match this project, explain the mismatch instead of renaming production resources to force a match.
 
-Use OpenTelemetry HTTP/protobuf with OTEL_EXPORTER_OTLP_ENDPOINT=https://ingest.orvo.sh and OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer YOUR_INGESTION_KEY". Reuse the project's configured ORVO ingestion key if present. Otherwise prepare the setup with the placeholder and explain where I should set a key for the manifest's app from ORVO Settings → Ingestion keys. Do not ask me to paste secrets into chat or put credentials in source control.
+Use OpenTelemetry HTTP/protobuf with OTEL_EXPORTER_OTLP_ENDPOINT=${input.ingestBaseUrl} and OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer YOUR_INGESTION_KEY". Reuse the project's configured ORVO ingestion key if present. Otherwise prepare the setup with the placeholder and explain where I should set a key for the manifest's app from ORVO Settings → Ingestion keys. Do not ask me to paste secrets into chat or put credentials in source control.
 
 System resource metrics need the host metrics receiver or ORVO agent, not just application tracing. HTTP panels count server requests; use templated routes rather than raw URLs. AI panels need model metadata and reported token usage, including failed calls where available; do not fabricate costs, missing usage, or availability percentages. Incident and heartbeat panels read ORVO configuration: guide me through missing rules/monitors as needed rather than emitting fake incident/heartbeat metrics or writing to ORVO's database.
 

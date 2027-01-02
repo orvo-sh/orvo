@@ -120,7 +120,7 @@
         >.
       </p>
       <p class="text-muted-foreground mt-2 text-base leading-relaxed">
-        Rather run it yourself? You can self-host Orvo for free.
+        Rather run it yourself? Self-host Orvo for free with one Docker Compose file.
         <a
           href="/docs/getting-started/self-hosting"
           class="text-foreground inline-flex items-center underline underline-offset-4"

@@ -12,7 +12,8 @@
   if (browser && import.meta.env.VITE_POSTHOG_ENABLED === 'true') {
     init({
       projectToken: import.meta.env.VITE_POSTHOG_PROJECT_TOKEN,
-      host: import.meta.env.VITE_POSTHOG_HOST
+      host: import.meta.env.VITE_POSTHOG_HOST,
+      uiHost: import.meta.env.VITE_POSTHOG_UI_HOST
     });
   }
 </script>

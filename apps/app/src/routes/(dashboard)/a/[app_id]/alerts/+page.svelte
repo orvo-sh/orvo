@@ -201,29 +201,30 @@
       <Button loading={creating} onclick={() => createRule()}>
         <IconPlus data-slot="button-icon" /> Create rule
       </Button>
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger>
-          {#snippet child({ props })}
-            <Button
-              {...props}
-              size="icon"
-              disabled={creating}
-              aria-label="More alert creation options"
-              ><IconChevronDown data-slot="button-icon" /></Button
-            >
-          {/snippet}
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Content
-          align="end"
-          class="w-max min-w-48 whitespace-nowrap"
-        >
-          <DropdownMenu.Item
-            disabled={creating}
-            onSelect={() => void createRule(true)}
-            ><IconSparkle /> Create with Scout</DropdownMenu.Item
+      {#if page.data.capabilities.scout}
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger>
+            {#snippet child({ props })}
+              <Button
+                {...props}
+                size="icon"
+                disabled={creating}
+                aria-label="More alert creation options"
+                ><IconChevronDown data-slot="button-icon" /></Button
+              >
+            {/snippet}
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Content
+            align="end"
+            class="w-max min-w-48 whitespace-nowrap"
           >
-        </DropdownMenu.Content>
-      </DropdownMenu.Root>
+            <DropdownMenu.Item
+              disabled={creating}
+              onSelect={() => void createRule(true)}
+              ><IconSparkle /> Create with Scout</DropdownMenu.Item
+            >
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>{/if}
     </ButtonGroup.Root>
   {/snippet}
 

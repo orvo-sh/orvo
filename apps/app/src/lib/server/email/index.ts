@@ -1,7 +1,9 @@
+import { createTransport, type Transporter } from "nodemailer";
 import { Resend } from "resend";
+import { createHash } from "node:crypto";
 import { renderTemplate, type Template } from "./email.generated";
 
-type EmailTransport = "console" | "resend";
+type EmailTransport = "console" | "resend" | "smtp";
 
 type EmailInput = {
   to: string;
@@ -12,11 +14,13 @@ type EmailInput = {
 
 class Email {
   private resend?: Resend;
+  private smtp?: Transporter;
   private transport: EmailTransport;
   private from: string;
   constructor(config: {
     transport: EmailTransport;
     resendApiKey?: string;
+    smtpUrl?: string;
     from?: string;
   }) {
     this.from = config.from || "Orvo <no-reply@mail.orvo.sh>";
@@ -26,6 +30,11 @@ class Email {
       );
     if (config.resendApiKey) {
       this.resend = new Resend(config.resendApiKey);
+    }
+    if (config.transport === "smtp") {
+      if (!config.smtpUrl)
+        throw new Error("An SMTP URL is required when transport is 'smtp'.");
+      this.smtp = createTransport(config.smtpUrl, { from: this.from });
     }
     this.transport = config.transport;
   }
@@ -61,6 +70,20 @@ class Email {
         if (!response) throw new Error("Failed to get response from resend.");
         if (response?.error) throw new Error(response.error.message);
         return response.data.id;
+      }
+
+      case "smtp": {
+        const sent = await this.smtp?.sendMail({
+          to: input.to,
+          subject: input.subject,
+          html,
+          // SMTP has no idempotency; a stable ID lets mailboxes drop a retried copy.
+          messageId: input.idempotencyKey
+            ? `<${createHash("sha256").update(input.idempotencyKey).digest("hex")}@orvo>`
+            : undefined,
+        });
+        if (!sent) throw new Error("Failed to get a response from SMTP.");
+        return sent.messageId;
       }
 
       case "console":

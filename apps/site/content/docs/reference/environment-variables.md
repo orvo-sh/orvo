@@ -2,7 +2,7 @@
 title: Environment variables
 seoTitle: Environment variables reference
 description: Client SDK, Orvo Agent, and self-hosted app and ingest environment variables.
-updated: 2026-12-31
+updated: 2027-01-02
 order: 2
 previous: reference/api
 next: reference/limits
@@ -37,6 +37,25 @@ Use these environment variables when configuring OpenTelemetry SDKs, Orvo Agent,
 
 Generated `/etc/orvo-agent/credentials.env` and systemd units also populate `ORVO_AGENT_ID`, `ORVO_HOST_ID`, `ORVO_HOST_NAME`, `ORVO_OS_TYPE`, `ORVO_HOST_ARCH`, `ORVO_AGENT_VERSION`, and `ORVO_AGENT_STATE_DIR`.
 
+## Docker Compose (self-hosting)
+
+These go in the `.env` file next to `compose.yaml`. All of them are optional. See [Self-host Orvo](/docs/getting-started/self-hosting) for how to use them.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `ORVO_DOMAIN` | — | Hostname for the dashboard and ingest. Sets both public URLs to `https://`. |
+| `COMPOSE_PROFILES` | — | Set to `https` to serve `ORVO_DOMAIN` with automatic certificates. |
+| `ORIGIN`, `INGEST_BASE_URL` | `http://localhost:3000`, `http://localhost:4318` | Public URLs when you use your own proxy or a local network instead of `ORVO_DOMAIN`. |
+| `APP_PORT`, `INGEST_PORT` | `3000`, `4318` | Ports on the server. |
+| `APP_BIND_ADDRESS`, `INGEST_BIND_ADDRESS` | `127.0.0.1` | Addresses those ports listen on. |
+| `ORVO_VERSION` | `latest` | Image version to run. |
+| `ORVO_ALLOW_SIGNUP` | `false` | `true` lets people create accounts without an invitation. |
+| `SELF_HOSTED_RETENTION_DAYS` | `30` | Days to keep new logs, traces, and metrics. |
+| `SELF_HOSTED_SCOUT_CREDITS` | `1000` | Scout credits for each organization per calendar month. |
+| `POSTGRES_PASSWORD`, `CLICKHOUSE_PASSWORD`, `NATS_PASSWORD`, `ENCRYPTION_SECRET`, `BETTER_AUTH_SECRET` | *(generated)* | Set your own only before the first start. |
+
+Email, Scout, uploads, GitHub, and Slack use the variables listed below.
+
 ## Orvo App (self-hosting)
 
 ### Core runtime & storage
@@ -49,7 +68,9 @@ Generated `/etc/orvo-agent/credentials.env` and systemd units also populate `ORV
 | `INGEST_BASE_URL` | `https://ingest.orvo.sh` | Public ingest URL shown in onboarding and agent enrollment commands. |
 | `ENCRYPTION_SECRET` | `openssl rand -hex 32` | Encrypts stored secrets (such as webhook headers and Slack tokens). Required; the app refuses to start with fewer than 32 characters. |
 | `BETTER_AUTH_SECRET` | *(falls back to `ENCRYPTION_SECRET`)* | Session signing secret for Better Auth. When set, it must also be at least 32 characters. |
-| `RESEND_API_KEY` | `re_...` | Resend API key for transactional and alert emails (uses `Orvo <no-reply@mail.orvo.sh>`). |
+| `SMTP_URL` | `smtp://user:password@host:587` | Sends email through an SMTP server. Use `smtps://` for port `465`. Self-hosting only. |
+| `RESEND_API_KEY` | `re_...` | Sends email through Resend. Set this or `SMTP_URL`, not both. |
+| `EMAIL_FROM` | `"Orvo <alerts@example.com>"` | Sender for self-hosted email. Required with `SMTP_URL` or `RESEND_API_KEY`. |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET_NAME`, `CDN_BASE_URL` | — | Optional S3-compatible upload storage for Scout attachments and avatars. |
 | `MODE` | — | Set to `test` only in test environments to disable auth rate limiting. |
 
@@ -65,6 +86,7 @@ Generated `/etc/orvo-agent/credentials.env` and systemd units also populate `ORV
 | `OTEL_ENDPOINT`, `OTEL_INGESTION_KEY`, `ORVO_BUILD_SHA` | — | Optional OTLP HTTP self-telemetry for the app server. |
 | `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG` | `parentbased_always_on`, `1` | Head sampling configuration for app self-telemetry. |
 | `PUBLIC_POSTHOG_ENABLED`, `PUBLIC_POSTHOG_PROJECT_TOKEN`, `PUBLIC_POSTHOG_HOST` | — | Optional PostHog product analytics. Off unless enabled with your own project token and host; no project is bundled. |
+| `PUBLIC_POSTHOG_UI_HOST` | `https://eu.posthog.com` (EU Cloud example) | PostHog dashboard URL for links and toolbar when `PUBLIC_POSTHOG_HOST` points to a reverse proxy. |
 
 ## Orvo Ingest (self-hosting)
 

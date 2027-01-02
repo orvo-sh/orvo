@@ -17,7 +17,13 @@ import Stripe from "stripe";
 import type { Logger } from "@repo/logger";
 import type { Email } from "./email";
 import { BillingService } from "./services/billing";
+import type { InvitationService } from "./services/invitation";
 import type { OrganizationService } from "./services/organization";
+
+const getInvitationIdFromPath = (path: string) => {
+  const id = /^\/invite\/([^/?#]+)/u.exec(path)?.[1];
+  return id ? decodeURIComponent(id) : null;
+};
 
 const mcpScopes = ["openid", "offline_access", "mcp:read"] as const;
 
@@ -30,6 +36,7 @@ const createAuth = (
     secret: string;
     baseUrl: string;
     rateLimit: boolean;
+    canSignUp?: InvitationService["canSignUp"];
     deleteSoleOrganization?: OrganizationService["deleteOrganization"];
     github?: {
       clientId: string;
@@ -95,6 +102,31 @@ const createAuth = (
       schema: dbSchema,
       camelCase: true,
     }),
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user, context) => {
+            const callbackUrl: unknown = context?.body?.callbackURL;
+            const allowed = await config.canSignUp?.({
+              email: user.email,
+              // Without email there is no proof of address, so the invitation link is it.
+              emailProven: user.emailVerified || email !== null,
+              invitationId:
+                typeof callbackUrl === "string"
+                  ? getInvitationIdFromPath(callbackUrl)
+                  : null,
+            });
+            if (allowed === false) {
+              throw new APIError("FORBIDDEN", {
+                code: "INVITATION_REQUIRED",
+                message: "You need an invitation to join this Orvo instance.",
+              });
+            }
+            return email ? undefined : { data: { emailVerified: true } };
+          },
+        },
+      },
+    },
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: false,
@@ -494,4 +526,4 @@ const createAuth = (
 };
 
 type Auth = ReturnType<typeof createAuth>;
-export { createAuth, type Auth };
+export { createAuth, getInvitationIdFromPath, type Auth };

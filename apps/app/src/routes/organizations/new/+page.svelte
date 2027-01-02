@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import { authClient } from "$lib/auth-client";
   import { startFreeTrialCommand } from "$lib/api/billing.remote";
   import { OrvoLogo } from "@repo/components/icons/orvo-logo";
@@ -55,6 +56,11 @@
         return;
       }
 
+      if (!page.data.capabilities.billing) {
+        window.location.href = "/apps/new";
+        return;
+      }
+
       const trialResult = await startFreeTrialCommand({ plan: "pro" });
       if (!trialResult.success) {
         error =
@@ -67,7 +73,7 @@
       window.location.href = "/apps/new?trial=started";
     } catch {
       error = createdOrganizationId
-        ? "Your organization was created, but we couldn't start the trial."
+        ? "Your organization was created, but we couldn't finish setting it up."
         : "Failed to create organization";
       loading = false;
     }

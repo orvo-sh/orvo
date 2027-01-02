@@ -10,7 +10,15 @@ import { createAgentEnrollmentInputSchema } from "../schema";
 import { agentVersion } from "../version";
 
 const createCreateEnrollment =
-  ({ db, logger }: { db: DB; logger: Logger }) =>
+  ({
+    db,
+    logger,
+    config,
+  }: {
+    db: DB;
+    logger: Logger;
+    config: { appBaseUrl: string; selfHosted: boolean };
+  }) =>
   async (
     input: z.input<typeof createAgentEnrollmentInputSchema>,
     context: { appId: string; userId: string },
@@ -43,7 +51,7 @@ const createCreateEnrollment =
 
       return ok({
         expiresAt: expiresAt.toISOString(),
-        command: `curl --proto '=https' --tlsv1.2 -fsSL https://github.com/orvo-sh/orvo/releases/download/agent-v${agentVersion}/install.sh | sudo sh -s -- --version ${agentVersion} --enrollment-token '${token}'`,
+        command: `curl --proto '=https' --tlsv1.2 -fsSL https://github.com/orvo-sh/orvo/releases/download/agent-v${agentVersion}/install.sh | sudo ${config.selfHosted ? `ORVO_CONTROL_URL='${config.appBaseUrl}' ` : ""}sh -s -- --version ${agentVersion} --enrollment-token '${token}'`,
       });
     } catch (error) {
       recordError(error);
