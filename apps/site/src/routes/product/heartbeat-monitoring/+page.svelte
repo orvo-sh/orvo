@@ -1,13 +1,18 @@
 <script lang="ts">
   import Heartbeat from '$lib/assets/product/heartbeat.webp';
   import type { Pt } from '$lib/crayon/geometry';
+  import { GitHubIcon } from '@repo/components/icons/github';
+  import { NodejsIcon } from '@repo/components/icons/nodejs';
+  import { PythonIcon } from '@repo/components/icons/python';
+  import { Card } from '@repo/components/ui/card';
+  import { IconBox, IconTerminal2 } from '@tabler/icons-svelte';
   import CodeTabs from '../_components/code-tabs.svelte';
   import ProductClose from '../_components/product-close.svelte';
   import ProductHead from '../_components/product-head.svelte';
   import ProductHero from '../_components/product-hero.svelte';
   import SectionIntro from '../_components/section-intro.svelte';
   import TextLink from '../_components/text-link.svelte';
-  import MissedNight from './_components/missed-night.svelte';
+  import MissedCheckIn from './_components/missed-check-in.svelte';
 
   // A pulse.
   const wide: Pt[] = [
@@ -48,76 +53,79 @@
     [1300, 500]
   ];
 
-  const url = 'https://ingest.orvo.sh/v1/heartbeats/YOUR_TOKEN';
   const snippets = [
     {
       label: 'Cron',
-      code: `0 2 * * * /usr/local/bin/billing-sync «&& curl -fsS -X POST ${url}»`,
-      note: 'The && matters. If the job fails, the ping is never sent.'
+      icon: IconTerminal2,
+      code: `«HEARTBEAT_URL=https://ingest.orvo.sh/v1/heartbeats/YOUR_TOKEN»
+
+# Every night at 02:00
+0 2 * * * billing-sync «&& curl -fsS -X POST "$HEARTBEAT_URL"»`,
+      note: 'The && means the request is only sent when the job succeeds.'
     },
     {
       label: 'GitHub Actions',
+      icon: GitHubIcon,
       code: `steps:
   - run: ./billing-sync.sh
   «- run: curl -fsS -X POST "$HEARTBEAT_URL"
     env:
       HEARTBEAT_URL: \${{ secrets.HEARTBEAT_URL }}»`,
-      note: 'Later steps are skipped when an earlier one fails, so a broken run stays quiet.'
+      note: 'GitHub skips this step if an earlier one fails, so Orvo won’t receive a check-in.'
     },
     {
       label: 'Kubernetes',
+      icon: IconBox,
       code: `containers:
   - name: billing-sync
     image: cartlane/billing-sync
     command: ["/bin/sh", "-c"]
     args:
       - billing-sync «&& curl -fsS -X POST "$HEARTBEAT_URL"»`,
-      note: 'Your image needs a shell and curl for this. If it has neither, ping from your code.'
+      note: 'Your image needs a shell and curl. If it has neither, send the request from your code.'
     },
     {
       label: 'Python',
+      icon: PythonIcon,
       code: `import os
 import urllib.request
 
 sync_billing()
 «urllib.request.urlopen(os.environ["HEARTBEAT_URL"], timeout=10)»`,
-      note: 'Put the ping last. An exception before it means no check-in.'
+      note: 'Keep the request last, so an exception stops it from being sent.'
     },
     {
       label: 'Node.js',
+      icon: NodejsIcon,
       code: `await syncBilling();
 «await fetch(process.env.HEARTBEAT_URL, { method: 'POST' });»`,
-      note: 'Put the ping last. An error before it means no check-in.'
+      note: 'Keep the request last, so an error stops it from being sent.'
     }
   ];
 
   const jobs = [
     {
-      name: 'Database backup',
+      name: 'Database backups',
       every: 'Every 6 hours',
-      why: 'You find out it stopped on the day you need to restore.',
-      late: [],
-      missed: [21]
+      why: 'Find out a backup stopped running before the day you need it.',
+      missed: [26]
     },
     {
-      name: 'Billing sync',
+      name: 'Billing and payouts',
       every: 'Every night',
-      why: 'Customers aren’t charged, and nothing looks broken.',
-      late: [9],
+      why: 'Know that customers were charged and sellers were paid.',
       missed: []
     },
     {
-      name: 'Queue worker',
+      name: 'Queue workers',
       every: 'Every minute',
-      why: 'It’s still running. It just isn’t doing anything.',
-      late: [],
+      why: 'Catch a worker that’s still running but has stopped picking up jobs.',
       missed: [27, 28, 29]
     },
     {
-      name: 'Certificate renewal',
+      name: 'Certificate renewals',
       every: 'Every 30 days',
-      why: 'Nobody thinks about it until the site won’t load.',
-      late: [],
+      why: 'Notice a failed renewal while there’s still time to fix it.',
       missed: []
     }
   ];
@@ -126,13 +134,13 @@ sync_billing()
 <ProductHead
   slug="heartbeat-monitoring"
   title="Cron job and heartbeat monitoring"
-  description="Know when a cron job, backup, or queue worker doesn’t run. Add one ping to the end of the job and get told in Slack, email, or a webhook when it’s missing."
+  description="Get notified when a cron job, backup, or queue worker misses a check-in. Add one HTTP request to the end of the job and choose how often to expect it."
 />
 
 <main>
   <ProductHero
     title="Know when a job doesn’t run."
-    intro="Heartbeat monitoring for cron jobs, backups, and queue workers. The job pings Orvo when it finishes. If the ping doesn’t come, you hear about it."
+    intro="Heartbeat monitoring for cron jobs, backups, and queue workers. Your job checks in when it finishes, and Orvo lets you know if it doesn’t."
     placement="heartbeats"
     docs="/docs/product/heartbeats"
     seed={6}
@@ -150,75 +158,72 @@ sync_billing()
   <section aria-labelledby="night-heading" class="py-14 md:py-20">
     <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
       <SectionIntro id="night-heading" title="Late is fine. Missing isn’t.">
-        Jobs drift, so each one gets a grace period. This is the night a billing sync didn’t check
-        in.
+        You choose how often to expect a check-in and how much extra time to allow. Here’s what
+        happens when a nightly billing sync doesn’t report in.
       </SectionIntro>
-      <div class="mt-9"><MissedNight /></div>
+      <div class="mt-9"><MissedCheckIn /></div>
     </div>
   </section>
 
   <section aria-labelledby="line-heading" class="py-14 md:py-20">
-    <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
-      <div class="grid items-end gap-x-16 gap-y-5 lg:grid-cols-2">
-        <SectionIntro id="line-heading" title="One request at the end of the job." />
-        <p class="text-secondary-foreground max-w-150 text-lg leading-relaxed">
-          Each job gets its own address. Send it a GET or POST when the work is done. There’s no
-          agent to install and no header to set.
-        </p>
+    <div
+      class="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-x-14 gap-y-8 px-3 md:px-6 lg:grid-cols-[0.7fr_1.3fr]"
+    >
+      <div>
+        <SectionIntro id="line-heading" title="Add one request to the end of the job.">
+          Each monitor has its own URL. Send it a GET or POST request when the job finishes. You
+          don’t need to install an agent or add any headers.
+        </SectionIntro>
+        <TextLink href="/docs/guides/monitor-a-cron-job" class="mt-5">Read the setup guide</TextLink
+        >
       </div>
-      <CodeTabs {snippets} label="Where the job runs" class="mt-9" />
-      <TextLink href="/docs/guides/monitor-a-cron-job" class="mt-6">Follow the setup guide</TextLink
-      >
+      <CodeTabs {snippets} label="Where the job runs" />
     </div>
   </section>
 
   <section aria-labelledby="jobs-heading" class="py-14 md:py-20">
     <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
-      <SectionIntro id="jobs-heading" title="Watch the ones that fail without a sound.">
-        An error shows up in your logs. A job that never started doesn’t show up anywhere.
+      <SectionIntro id="jobs-heading" title="Keep track of the work nobody is watching.">
+        A job that fails usually leaves an error behind. A job that never started leaves nothing, so
+        it’s easy to miss.
       </SectionIntro>
-      <ul class="border-foreground/20 mt-10 border-t">
-        {#each jobs as job (job.name)}
-          <li
-            class="border-foreground/20 grid items-center gap-x-10 gap-y-3 border-b py-6 lg:grid-cols-[minmax(0,1fr)_30rem]"
-          >
-            <div>
-              <h3 class="flex flex-wrap items-baseline gap-x-3 text-2xl font-medium tracking-tight">
-                {job.name}
-                <span class="text-muted-foreground text-base font-normal tracking-normal"
-                  >{job.every}</span
-                >
-              </h3>
-              <p class="text-secondary-foreground mt-1 text-lg leading-relaxed">{job.why}</p>
-            </div>
-            <div
-              class="flex h-8 gap-[3px] sm:gap-1"
-              role="img"
-              aria-label={job.missed.length
-                ? `${job.missed.length} of the last 30 check-ins missed`
-                : job.late.length
-                  ? 'One late check-in in the last 30'
-                  : 'All of the last 30 check-ins arrived'}
-            >
-              {#each { length: 30 }, i (i)}
-                <span
-                  class={[
-                    'min-w-0 flex-1 rounded-[3px]',
-                    (job.missed as number[]).includes(i)
-                      ? 'bg-destructive'
-                      : (job.late as number[]).includes(i)
-                        ? 'bg-amber-500'
-                        : 'bg-emerald-600/55'
-                  ]}
-                ></span>
-              {/each}
-            </div>
-          </li>
-        {/each}
-      </ul>
-      <p class="text-muted-foreground mt-3 text-sm">
-        Example history, the last 30 check-ins for each job.
-      </p>
+      <Card class="border-foreground/20 mt-9 gap-0 overflow-hidden border p-0 shadow-none ring-0">
+        <ul class="divide-y">
+          {#each jobs as job (job.name)}
+            <li class="grid items-center gap-x-10 gap-y-3.5 p-5 lg:grid-cols-[minmax(0,1fr)_28rem]">
+              <div>
+                <h3 class="flex flex-wrap items-baseline gap-x-2.5 text-lg font-medium">
+                  {job.name}
+                  <span class="text-muted-foreground text-base font-normal tracking-normal"
+                    >{job.every}</span
+                  >
+                </h3>
+                <p class="text-muted-foreground mt-0.5 text-base leading-relaxed">{job.why}</p>
+              </div>
+              <div
+                class="flex gap-[3px] sm:gap-1"
+                role="img"
+                aria-label={job.missed.length
+                  ? `${job.missed.length} of the last 30 check-ins missed`
+                  : 'All of the last 30 check-ins received'}
+              >
+                {#each { length: 30 }, i (i)}
+                  <span
+                    class={[
+                      'h-7 min-w-0 flex-1 rounded-[3px] bg-linear-to-t',
+                      (job.missed as number[]).includes(i)
+                        ? 'from-destructive to-destructive/70'
+                        : job.missed.length
+                          ? 'from-emerald-500/90 to-emerald-500/65'
+                          : 'from-emerald-500/45 to-emerald-500/30'
+                    ]}
+                  ></span>
+                {/each}
+              </div>
+            </li>
+          {/each}
+        </ul>
+      </Card>
     </div>
   </section>
 
@@ -229,24 +234,34 @@ sync_billing()
     next={['alerting', 'log-management', 'scout-ai']}
     questions={[
       {
+        question: 'How is a heartbeat different from an uptime check?',
+        answer:
+          'An uptime check calls your service from the outside to see if it responds. A heartbeat works the other way around: your job calls Orvo, which suits work that has no public address.'
+      },
+      {
         question: 'How often can a job check in?',
         answer:
-          'Anything from every second to every 30 days, with a grace period of up to 30 days. Orvo looks for overdue jobs once a minute.'
+          'Anywhere from every second to every 30 days, with a grace period of up to 30 days. Orvo looks for overdue jobs once a minute.'
       },
       {
-        question: 'I just created a monitor. Why is it quiet?',
+        question: 'Can I use a cron expression?',
         answer:
-          'It starts watching after the first check-in, so you aren’t told about a job you haven’t wired up yet. Run the job once, or send the request yourself.'
+          'Not yet. You set an interval, such as every hour or every day, and Orvo counts from the last check-in.'
       },
       {
-        question: 'Can I pause it for maintenance?',
+        question: 'Will a new monitor alert me before I’ve set it up?',
         answer:
-          'Yes. Pausing also closes any open incident, without sending a recovery message. Check in around the time you resume so it doesn’t look overdue.'
+          'No. Orvo starts watching after the first check-in, so you can create the monitor first and add the request to your job later.'
       },
       {
-        question: 'Can I report that a job failed?',
+        question: 'Can I find out why a job failed?',
         answer:
-          'A heartbeat only means “it finished”. To see why a job failed, send its logs or traces to Orvo as well.'
+          'A heartbeat tells you that a job didn’t finish. Send the job’s logs or traces to Orvo as well and you can see what it was doing when it stopped.'
+      },
+      {
+        question: 'Can I pause a monitor during maintenance?',
+        answer:
+          'Yes. Pausing also resolves any open incident, without sending a recovery notification. Check in around the time you resume, so the job doesn’t look overdue.'
       }
     ]}
   />

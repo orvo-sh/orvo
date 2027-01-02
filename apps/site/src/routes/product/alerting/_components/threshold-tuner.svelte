@@ -1,17 +1,24 @@
 <script lang="ts">
   import { Slider } from '@repo/components/ui/slider';
-  import * as ToggleGroup from '@repo/components/ui/toggle-group';
-  import { clock, minuteByMinute, MINUTES, SHIPPED } from '../../_components/checkout-hour';
+  import { IconAlertTriangle } from '@tabler/icons-svelte';
+  import Segmented from '../../_components/app-ui/segmented.svelte';
+  import { clock, minuteByMinute, MINUTES } from '../../_components/checkout-hour';
   import LineChart from '../../_components/line-chart.svelte';
 
   const MAX = 4;
+  const MAX_ROWS = 2;
   /** The checkout hour, plus a one-minute blip at 14:09 that nobody should be woken up for. */
   const values = minuteByMinute(0.42, 2.38, 0.09, 2).map((value, i) =>
     i === 9 ? 3.1 : i === 10 ? 1.2 : value
   );
+  const windows = [
+    { value: '1', label: '1 min' },
+    { value: '5', label: '5 min' },
+    { value: '15', label: '15 min' }
+  ] as const;
 
   let threshold = $state(2);
-  let minutes = $state('5');
+  let minutes = $state<'1' | '5' | '15'>('5');
 
   /** What the rule compares with the threshold: the average over the last few minutes. */
   const averages = $derived(
@@ -30,35 +37,16 @@
     });
     return found;
   });
-  const real = $derived(incidents.find(({ to }) => to > SHIPPED));
-  const noise = $derived(incidents.filter(({ to }) => to <= SHIPPED).length);
-  const open = $derived(incidents.at(-1)?.to === MINUTES - 1);
-  const verdict = $derived.by(() => {
-    if (!incidents.length) return 'Nobody is told. The line is too high to catch this one.';
-    if (open && incidents.length === 1 && incidents[0]!.from < 5)
-      return 'Too low. Normal traffic is over the line, so this never stops.';
-    if (real && noise)
-      return `You’d hear about the release ${real.from - SHIPPED} min after it shipped, but also about a blip that fixed itself.`;
-    if (real && incidents.length > 1)
-      return 'It catches the release, but normal traffic keeps tripping it too.';
-    if (real)
-      return `You’d hear about the bad release ${real.from - SHIPPED} min after it shipped, and nothing else.`;
-    return 'It fires for a blip that fixed itself, and misses the real problem.';
-  });
 </script>
 
-<div
-  class="border-foreground/20 bg-background overflow-hidden rounded-xl border shadow-[0_18px_50px_-22px_rgba(16,23,34,0.3)]"
->
-  <!-- The rule reads as a sentence. -->
+<div class="border-foreground/20 bg-background overflow-hidden rounded-xl border">
   <div
-    class="grid gap-x-10 gap-y-5 border-b p-4 md:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end"
+    class="grid grid-cols-1 gap-x-12 gap-y-5 border-b p-4 md:p-5 lg:grid-cols-[minmax(0,1fr)_auto]"
   >
     <div>
-      <p id="threshold-label" class="flex items-baseline justify-between gap-4 text-lg">
-        <span>Alert when the error rate goes above</span>
-        <span class="text-3xl font-medium tracking-tight tabular-nums">{threshold.toFixed(1)}%</span
-        >
+      <p id="threshold-label" class="flex items-baseline justify-between gap-4 text-sm">
+        <span class="font-medium">Error rate greater than</span>
+        <span class="text-base font-semibold tabular-nums">{threshold.toFixed(1)}%</span>
       </p>
       <Slider
         type="single"
@@ -70,36 +58,24 @@
           'aria-labelledby': 'threshold-label',
           'aria-valuetext': `${threshold.toFixed(1)} percent`
         })}
-        class="[&_[data-slot=slider-track]]:bg-border mt-1 h-11 [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-track]]:h-1.5"
+        class="[&_[data-slot=slider-track]]:bg-border mt-1 h-9 [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-track]]:h-1.5"
       />
     </div>
-    <div class="flex items-center gap-3">
-      <span class="text-lg" id="window-label">on average over</span>
-      <ToggleGroup.Root
-        type="single"
-        value={minutes}
-        onValueChange={(value) => value && (minutes = value)}
-        variant="outline"
-        aria-labelledby="window-label"
-      >
-        {#each ['1', '5', '15'] as option (option)}
-          <ToggleGroup.Item value={option} class="h-11 px-3.5 tabular-nums"
-            >{option} min</ToggleGroup.Item
-          >
-        {/each}
-      </ToggleGroup.Root>
+    <div>
+      <p class="text-sm font-medium">Averaged over</p>
+      <div class="mt-2"><Segmented options={windows} bind:value={minutes} label="Window" /></div>
     </div>
   </div>
 
-  <div class="p-4 pt-6 md:p-6">
+  <div class="p-4 pt-6 md:p-5 md:pt-6">
     <LineChart
-      class="h-72"
+      class="h-64"
       label="Checkout error rate from 14:00 to 15:00, with the alert threshold"
       series={[
         {
           name: 'Each minute',
           values,
-          color: 'color-mix(in oklab, var(--color-foreground) 28%, transparent)'
+          color: 'color-mix(in oklab, var(--color-foreground) 22%, transparent)'
         },
         {
           name: `${minutes} min average`,
@@ -120,17 +96,33 @@
       }))}
     />
   </div>
-  <div
-    class="bg-muted/60 flex flex-wrap items-baseline gap-x-5 gap-y-1 border-t px-4 py-4 md:px-6"
-    aria-live="polite"
-  >
-    <p class={['text-lg font-medium tabular-nums', incidents.length && 'text-destructive']}>
-      {incidents.length === 1 ? '1 incident' : `${incidents.length || 'No'} incidents`}
+
+  <!-- Fixed height, so the page doesn't move while the threshold does. -->
+  <div class="min-h-32 border-t px-4 py-3 text-sm md:px-5" aria-live="polite">
+    <p class="text-muted-foreground flex items-center gap-2 font-medium">
+      Incidents
+      <span class="bg-muted rounded-full px-2 tabular-nums">{incidents.length}</span>
     </p>
-    <p class="text-base leading-relaxed">{verdict}</p>
+    <ul class="mt-1 divide-y">
+      {#each incidents.slice(0, MAX_ROWS) as incident (incident.from)}
+        {@const open = incident.to === MINUTES - 1}
+        <li class="flex min-h-10 flex-wrap items-center gap-x-3">
+          <IconAlertTriangle class="text-destructive size-4 shrink-0" aria-hidden="true" />
+          <span class="font-medium">High checkout error rate</span>
+          <span class="text-muted-foreground tabular-nums sm:ml-auto">
+            Opened {clock(incident.from)}{open ? '' : ` · Resolved ${clock(incident.to + 1)}`}
+          </span>
+        </li>
+      {:else}
+        <li class="text-muted-foreground flex min-h-10 items-center">
+          No incidents at this threshold
+        </li>
+      {/each}
+      {#if incidents.length > MAX_ROWS}
+        <li class="text-muted-foreground flex min-h-10 items-center">
+          {incidents.length - MAX_ROWS} more
+        </li>
+      {/if}
+    </ul>
   </div>
 </div>
-<p class="text-muted-foreground mt-3 text-sm">
-  An example to play with, using the demo store’s checkout. Red marks when an incident would be
-  open.
-</p>

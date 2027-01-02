@@ -1,5 +1,7 @@
 <script lang="ts">
   import { IconTrendingDown, IconTrendingUp } from '@tabler/icons-svelte';
+  import { cn } from '@repo/components';
+  import { Card } from '@repo/components/ui/card';
   import LineChart from '../../_components/line-chart.svelte';
 
   type Pair = [before: number, after: number];
@@ -7,10 +9,10 @@
     version: string;
     service: string;
     author: string;
+    initials: string;
     ago: string;
     message: string;
     shippedAt: number;
-    verdict: string;
     errors: Pair;
     latency: Pair;
     traffic: Pair;
@@ -20,11 +22,10 @@
       version: 'v2.14.3',
       service: 'payments-service',
       author: 'Alex Rivera',
+      initials: 'AR',
       ago: '6m ago',
       message: 'feat: tighten pg-pool checkout acquisition timeout to 1800ms',
       shippedAt: 14 * 60 + 24,
-      verdict:
-        'Errors and latency both jumped the moment this went out, on the same traffic. Roll it back.',
       errors: [0.42, 2.38],
       latency: [192, 418],
       traffic: [442, 428]
@@ -33,10 +34,10 @@
       version: 'v2.14.2',
       service: 'checkout-api',
       author: 'Maria Gomez',
+      initials: 'MG',
       ago: '2h ago',
       message: 'chore: upgrade stripe sdk and retry backoff jitter',
       shippedAt: 12 * 60 + 30,
-      verdict: 'Nothing moved. This one is safe to forget about.',
       errors: [0.44, 0.42],
       latency: [198, 194],
       traffic: [418, 431]
@@ -45,10 +46,10 @@
       version: 'v1.8.4',
       service: 'cart-service',
       author: 'Jordan Lee',
+      initials: 'JL',
       ago: '1d ago',
       message: 'perf: cache regional tax lookup per currency',
       shippedAt: 14 * 60 + 30,
-      verdict: 'The cache worked. The cart answers in less than half the time.',
       errors: [0.11, 0.1],
       latency: [171, 76],
       traffic: [309, 318]
@@ -77,7 +78,7 @@
     {
       key: 'traffic',
       name: 'Throughput',
-      color: 'color-mix(in oklab, var(--color-foreground) 60%, transparent)',
+      color: 'var(--color-chart-2)',
       max: () => 600,
       format: (n: number) => `${Math.round(n)}`,
       show: (n: number) => `${n}/min`,
@@ -99,79 +100,100 @@
   const change = ([before, after]: Pair) => ((after - before) / before) * 100;
 </script>
 
+{#snippet avatar(initials: string)}
+  <span
+    class="bg-muted text-muted-foreground grid size-8 shrink-0 place-items-center rounded-full text-xs font-medium"
+    aria-hidden="true">{initials}</span
+  >
+{/snippet}
+
 <div
-  class="border-foreground/20 bg-background overflow-hidden rounded-xl border shadow-[0_18px_50px_-22px_rgba(16,23,34,0.3)]"
+  class="border-foreground/20 bg-background grid grid-cols-1 overflow-hidden rounded-xl border lg:grid-cols-[18rem_minmax(0,1fr)]"
 >
-  <div class="grid md:grid-cols-3" role="group" aria-label="Choose a release">
-    {#each releases as item (item.version)}
-      <button
-        type="button"
-        aria-pressed={item.version === picked}
-        onclick={() => (picked = item.version)}
-        class={[
-          'focus-visible:ring-ring/40 cursor-pointer border-b px-4 py-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-inset md:px-5 md:not-first:border-l',
-          item.version === picked ? 'bg-foreground text-background' : 'hover:bg-muted'
-        ]}
-      >
-        <span class="flex items-baseline justify-between gap-3">
-          <span class="text-lg font-medium">{item.version}</span>
-          <span
-            class={['text-sm', item.version === picked ? 'opacity-75' : 'text-muted-foreground']}
-            >{item.ago}</span
-          >
-        </span>
-        <span
-          class={[
-            'block text-base',
-            item.version === picked ? 'opacity-85' : 'text-muted-foreground'
-          ]}
+  <div class="border-b lg:border-r lg:border-b-0" role="group" aria-label="Choose a deployment">
+    <p class="text-muted-foreground border-b px-4 py-3 text-sm max-lg:hidden">Deployments</p>
+    <div class="divide-y">
+      {#each releases as item (item.version)}
+        <button
+          type="button"
+          aria-pressed={item.version === picked}
+          onclick={() => (picked = item.version)}
+          class={cn(
+            'hover:bg-muted/40 focus-visible:ring-ring/50 flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset lg:border-b',
+            item.version === picked && 'bg-muted/70'
+          )}
         >
-          {item.service}
-        </span>
-      </button>
-    {/each}
+          {@render avatar(item.initials)}
+          <span class="min-w-0 flex-1">
+            <span class="block font-medium">{item.version}</span>
+            <span class="text-muted-foreground block truncate">{item.service}</span>
+          </span>
+          <span class="text-muted-foreground shrink-0">{item.ago}</span>
+        </button>
+      {/each}
+    </div>
   </div>
 
-  <div class="p-4 md:p-6">
-    <p class="text-base">
-      <span class="font-medium">{release.author}</span>
-      <span class="text-muted-foreground">shipped</span>
-      <span class="font-mono text-sm break-words">{release.message}</span>
-    </p>
-    <div class="mt-6 grid gap-x-8 gap-y-9 lg:grid-cols-3">
+  <div class="min-w-0 space-y-5 p-4 md:p-5">
+    <div class="flex items-start gap-3 text-sm">
+      {@render avatar(release.initials)}
+      <div class="min-w-0 space-y-1">
+        <p class="flex flex-wrap items-center gap-2 font-medium">
+          {release.version}
+          <span
+            class="inline-flex items-center gap-1.5 rounded-md border border-emerald-600/20 bg-emerald-600/8 px-1.5 py-0.5 text-xs font-medium text-emerald-700"
+          >
+            <span class="size-1.5 rounded-full bg-emerald-600" aria-hidden="true"></span>Success
+          </span>
+        </p>
+        <p class="text-muted-foreground">
+          <span class="text-secondary-foreground font-medium">{release.author}</span> deployed
+          <span class="text-secondary-foreground font-medium">{release.service}</span> to
+          <span class="text-secondary-foreground font-medium">production {release.ago}</span>.
+        </p>
+        <p class="text-muted-foreground font-mono text-xs leading-relaxed break-words">
+          {release.message}
+        </p>
+      </div>
+    </div>
+
+    <div>
+      <p class="text-sm font-medium">Performance comparison</p>
+      <p class="text-muted-foreground text-sm">15m before and after deployment.</p>
+    </div>
+    <div class="grid grid-cols-1 gap-3 xl:grid-cols-3" aria-live="polite">
       {#each charts as chart, i (chart.key)}
         {@const pair = release[chart.key]}
         {@const delta = change(pair)}
         {@const flat = Math.abs(delta) < 12}
         {@const worse = !flat && chart.lowerIsBetter && delta > 0}
-        <div class="min-w-0">
-          <p class="flex items-baseline justify-between gap-3">
+        <Card class="min-w-0 gap-0 p-4 shadow-xs">
+          <div class="flex items-start justify-between gap-3 text-sm">
             <span class="font-medium">{chart.name}</span>
-            <span class="text-2xl font-medium tracking-tight tabular-nums"
-              >{chart.show(pair[1])}</span
-            >
-          </p>
-          <p class="flex items-center justify-between gap-3 text-sm tabular-nums">
+            <span class="text-right">
+              <span class="text-muted-foreground block">After</span>
+              <span class="block font-semibold tabular-nums">{chart.show(pair[1])}</span>
+            </span>
+          </div>
+          <div
+            class="mt-2 flex flex-wrap items-center justify-between gap-x-2 text-xs tabular-nums"
+          >
             <span class="text-muted-foreground">Before {chart.show(pair[0])}</span>
             <span
               class={[
                 'flex items-center gap-1',
-                worse
-                  ? 'text-destructive font-medium'
-                  : flat
-                    ? 'text-muted-foreground'
-                    : 'font-medium text-emerald-700'
+                worse ? 'text-destructive' : flat ? 'text-muted-foreground' : 'text-green-600'
               ]}
             >
               {#if delta > 0}<IconTrendingUp
-                  class="size-4"
+                  class="size-3"
                   aria-hidden="true"
-                />{:else}<IconTrendingDown class="size-4" aria-hidden="true" />{/if}
-              {delta > 0 ? '+' : ''}{delta.toFixed(0)}%
+                />{:else}<IconTrendingDown class="size-3" aria-hidden="true" />{/if}
+              {delta > 0 ? '+' : ''}{delta.toFixed(1)}%
             </span>
-          </p>
+          </div>
           <LineChart
-            class="mt-4 h-44"
+            class="mt-5 h-40"
             label="{chart.name} for 15 minutes before and after {release.version}"
             series={[
               { name: chart.name, values: line(pair, i + 1), color: chart.color, fill: true }
@@ -185,16 +207,10 @@
               clock(release.shippedAt + 15)
             ]}
             timeAt={(index) => clock(release.shippedAt - 15 + (index / 39) * 30)}
-            marker={{ at: 0.5, label: '' }}
+            marker={{ at: 0.5 }}
           />
-        </div>
+        </Card>
       {/each}
     </div>
   </div>
-  <p class="bg-muted/60 border-t px-4 py-4 text-lg leading-relaxed md:px-6" aria-live="polite">
-    {release.verdict}
-  </p>
 </div>
-<p class="text-muted-foreground mt-3 text-sm">
-  Example data, 15 minutes either side of each release.
-</p>

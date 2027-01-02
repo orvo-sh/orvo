@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** A small time chart that renders on the server. Values are drawn in a 0-100 box and stretched to fit. */
+  /** The chart from the app, drawn so it renders on the server. Values sit in a 0-100 box and stretch to fit. */
   type Series = { name: string; values: number[]; color: string; fill?: boolean };
   type Props = {
     label: string;
@@ -9,8 +9,8 @@
     format: (value: number) => string;
     /** Labels spread evenly along the bottom. */
     times: string[];
-    /** Where a release went out, from 0 to 1. */
-    marker?: { at: number; label: string } | null;
+    /** Where a release went out, from 0 to 1. Name it to show its details beside the pin. */
+    marker?: { at: number; version?: string; service?: string } | null;
     threshold?: number | null;
     /** Stretches to colour in, from 0 to 1. */
     spans?: { from: number; to: number }[];
@@ -54,12 +54,9 @@
   class="grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] gap-x-3 {className}"
   aria-label={label}
 >
-  <div
-    class="text-muted-foreground relative w-12 text-right text-xs tabular-nums"
-    aria-hidden="true"
-  >
+  <div class="text-foreground/80 relative w-11 text-xs font-medium tabular-nums" aria-hidden="true">
     {#each ticks as tick (tick)}
-      <span class="absolute right-0 -translate-y-1/2" style:top="{y(tick)}%">{format(tick)}</span>
+      <span class="absolute left-0 -translate-y-1/2" style:top="{y(tick)}%">{format(tick)}</span>
     {/each}
   </div>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -97,7 +94,11 @@
       {#each series as line, i (line.name)}
         {#if line.fill}
           <linearGradient id="{uid}-{i}" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stop-color={line.color} stop-opacity="0.24" />
+            <stop
+              offset="0"
+              stop-color={line.color}
+              stop-opacity={series.length === 1 ? 0.44 : 0.2}
+            />
             <stop offset="1" stop-color={line.color} stop-opacity="0" />
           </linearGradient>
           <path d="{path(line.values)}L100 100L0 100Z" fill="url(#{uid}-{i})" />
@@ -133,12 +134,18 @@
         <span
           class="border-primary bg-background absolute top-0 left-0 size-3 -translate-1/2 rounded-full border-2"
         ></span>
-        {#if marker.label}
-          <span
-            class="bg-background border-foreground/20 absolute top-2 right-2 rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap"
+        {#if marker.version}
+          <div
+            class="border-foreground/25 bg-background absolute top-3 z-20 hidden w-max gap-1 rounded-lg border px-2.5 py-2 text-sm shadow-xl sm:grid {marker.at >
+            0.3
+              ? 'right-2.5'
+              : 'left-2.5'}"
           >
-            {marker.label}
-          </span>
+            <p class="flex items-center gap-1.5 font-medium">
+              <span class="bg-primary size-2 shrink-0 rounded-xs"></span>{marker.version}
+            </p>
+            <p class="text-muted-foreground leading-snug">{marker.service}</p>
+          </div>
         {/if}
       </div>
     {/if}
@@ -150,17 +157,17 @@
         style:left="{at * 100}%"
       >
         <div
-          class="border-foreground/20 bg-background absolute top-10 grid w-max gap-1 rounded-lg border px-3 py-2 text-xs shadow-lg {at >
+          class="border-foreground/25 bg-background absolute top-10 z-30 grid w-max min-w-36 gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs shadow-xl {at >
           0.5
             ? 'right-3'
             : 'left-3'}"
         >
-          <span class="text-muted-foreground tabular-nums">{timeAt(hovered)}</span>
+          <span class="font-medium tabular-nums">{timeAt(hovered)}</span>
           {#each series as line (line.name)}
             <span class="flex items-center gap-2">
-              <span class="h-0.5 w-3" style:background={line.color}></span>
-              {line.name}
-              <span class="ml-auto pl-3 font-medium tabular-nums"
+              <span class="size-2 rounded-xs" style:background={line.color}></span>
+              <span class="text-muted-foreground">{line.name}</span>
+              <span class="ml-auto pl-3 font-mono font-medium tabular-nums"
                 >{format(line.values[hovered]!)}</span
               >
             </span>
@@ -170,7 +177,7 @@
     {/if}
   </div>
   <div
-    class="text-muted-foreground col-start-2 mt-2 flex justify-between text-xs tabular-nums"
+    class="text-foreground/80 col-start-2 mt-2 flex justify-between text-xs font-medium tabular-nums"
     aria-hidden="true"
   >
     {#each times as time (time)}<span>{time}</span>{/each}

@@ -2,6 +2,20 @@
   import McpSettings from '$lib/assets/product/mcp-settings.webp';
   import type { Pt } from '$lib/crayon/geometry';
   import Scribble from '$lib/crayon/scribble.svelte';
+  import { ClaudeCodeIcon } from '@repo/components/icons/claude-code';
+  import { CodexIcon } from '@repo/components/icons/codex';
+  import { CursorIcon } from '@repo/components/icons/cursor';
+  import { McpIcon } from '@repo/components/icons/mcp';
+  import { Card } from '@repo/components/ui/card';
+  import {
+    IconAlertTriangle,
+    IconArrowRight,
+    IconBinaryTree2,
+    IconChartLine,
+    IconHeartbeat,
+    IconNetwork,
+    IconTerminal2
+  } from '@tabler/icons-svelte';
   import CodeTabs from '../_components/code-tabs.svelte';
   import ProductClose from '../_components/product-close.svelte';
   import ProductHead from '../_components/product-head.svelte';
@@ -22,7 +36,7 @@
     0,
     30,
     [-1300, -200, 260, 560, 800, 960, 1110, 1290, 1460, 2700],
-    [560, 550, 545, 500, 370, 260, 180, 110, 90, 60]
+    [560, 550, 545, 505, 400, 310, 236, 168, 142, 130]
   );
   const narrow = weave(
     0,
@@ -35,17 +49,20 @@
   const snippets = [
     {
       label: 'Claude Code',
+      icon: ClaudeCodeIcon,
       code: `claude mcp add --transport http orvo ${url}`,
       note: 'Then run /mcp inside Claude Code and sign in to Orvo.'
     },
     {
       label: 'Codex',
+      icon: CodexIcon,
       code: `codex mcp add orvo --url ${url}
 codex mcp login orvo`,
       note: 'The second command opens your browser so you can sign in to Orvo.'
     },
     {
       label: 'Cursor',
+      icon: CursorIcon,
       code: `{
   "mcpServers": {
     "orvo": {
@@ -56,40 +73,48 @@ codex mcp login orvo`,
       note: 'Save this as .cursor/mcp.json, then sign in to Orvo when Cursor asks.'
     },
     {
-      label: 'Anything else',
+      label: 'Other clients',
+      icon: McpIcon,
       code: url,
       note: 'Works with clients that support Streamable HTTP and OAuth.'
     }
   ];
+
   const abilities = [
     {
-      title: 'Read the logs',
-      text: 'Search by text, severity, or attribute, then open the full record.',
+      title: 'Logs',
+      icon: IconTerminal2,
+      text: 'Search by message, severity, service, or attribute, then open the full record.',
       tools: ['search_logs', 'get_log']
     },
     {
-      title: 'Follow a request',
-      text: 'Find slow or failed traces and look at the steps that matter.',
+      title: 'Traces',
+      icon: IconBinaryTree2,
+      text: 'Find slow and failed requests and inspect the spans that matter.',
       tools: ['search_traces', 'get_trace']
     },
     {
-      title: 'See the system',
-      text: 'What calls what, how often, and where it’s failing.',
-      tools: ['get_service_graph', 'get_app_overview', 'list_apps']
-    },
-    {
-      title: 'Check the numbers',
-      text: 'Chart any metric over time, by service or environment.',
+      title: 'Metrics',
+      icon: IconChartLine,
+      text: 'Query performance and custom metrics by service or environment.',
       tools: ['query_metrics']
     },
     {
-      title: 'Catch up on incidents',
-      text: 'What’s open, what set it off, and which rule was watching.',
+      title: 'Services',
+      icon: IconNetwork,
+      text: 'See how your services connect and how each one is doing.',
+      tools: ['list_apps', 'get_app_overview', 'get_service_graph']
+    },
+    {
+      title: 'Incidents and alerts',
+      icon: IconAlertTriangle,
+      text: 'Check what’s open, what caused it, and which rule was watching.',
       tools: ['list_incidents', 'get_incident', 'list_alert_rules', 'get_alert_rule']
     },
     {
-      title: 'Look in on jobs',
-      text: 'Which ones are healthy and which are overdue.',
+      title: 'Heartbeats',
+      icon: IconHeartbeat,
+      text: 'Find scheduled jobs that are late or have missed a check-in.',
       tools: ['list_heartbeat_monitors', 'get_heartbeat_monitor']
     }
   ];
@@ -97,14 +122,14 @@ codex mcp login orvo`,
 
 <ProductHead
   slug="mcp-server"
-  title="MCP server for production telemetry"
-  description="Connect Claude Code, Codex, or Cursor to your logs, traces, and metrics over MCP. Read-only access, sign in with OAuth, revoke it any time."
+  title="MCP server for your production telemetry"
+  description="Connect Claude Code, Codex, or Cursor to your logs, traces, and metrics through MCP, with read-only access you can revoke at any time."
 />
 
 <main>
   <ProductHero
     title="Let your coding agent see production."
-    intro="The Orvo MCP server gives Claude Code, Codex, and Cursor your real logs, traces, and metrics, so they fix the bug you have instead of the one they imagined."
+    intro="Connect Claude Code, Codex, or Cursor to Orvo through MCP, so your agent can investigate with real logs, traces, and metrics."
     placement="mcp"
     docs="/docs/integrations/mcp"
     seed={15}
@@ -116,13 +141,14 @@ codex mcp login orvo`,
 
   <section aria-labelledby="connect-heading" class="py-14 md:py-20">
     <div
-      class="mx-auto grid w-full max-w-6xl items-center gap-x-16 gap-y-8 px-3 md:px-6 lg:grid-cols-[0.8fr_1.2fr]"
+      class="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-x-14 gap-y-8 px-3 md:px-6 lg:grid-cols-[0.75fr_1.25fr]"
     >
       <div>
-        <SectionIntro id="connect-heading" title="Connect it in a minute.">
-          Add one address, then sign in. There’s nothing to install and no API key to paste.
+        <SectionIntro id="connect-heading" title="Connect the agent you already use.">
+          Add the Orvo MCP server and sign in through your browser. There’s no API key to create or
+          share.
         </SectionIntro>
-        <TextLink href="/docs/integrations/mcp" class="mt-5">Read the MCP docs</TextLink>
+        <TextLink href="/docs/integrations/mcp" class="mt-5">Read the setup guide</TextLink>
       </div>
       <CodeTabs {snippets} label="Your agent" />
     </div>
@@ -130,30 +156,36 @@ codex mcp login orvo`,
 
   <section aria-labelledby="abilities-heading" class="py-14 md:py-20">
     <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
-      <SectionIntro id="abilities-heading" title="What your agent can look up.">
-        Fourteen tools, and every one of them is read-only.
+      <SectionIntro id="abilities-heading" title="Everything your agent needs to investigate.">
+        The server has 14 tools for exploring your telemetry, and your agent chooses which ones to
+        use.
       </SectionIntro>
-      <dl class="border-foreground/20 mt-9 border-t">
+      <ul class="mt-9 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {#each abilities as ability (ability.title)}
-          <div
-            class="border-foreground/20 grid items-baseline gap-x-8 gap-y-2 border-b py-5 md:grid-cols-[15rem_minmax(0,1fr)] lg:grid-cols-[17rem_minmax(0,1fr)_23rem]"
-          >
-            <dt class="text-xl font-medium tracking-tight">{ability.title}</dt>
-            <dd class="text-secondary-foreground text-lg leading-relaxed">{ability.text}</dd>
-            <dd class="flex flex-wrap gap-1.5 md:max-lg:col-start-2">
-              {#each ability.tools as tool (tool)}
-                <code class="bg-muted rounded-md px-2 py-1 font-mono text-[0.8rem]">{tool}</code>
-              {/each}
-            </dd>
-          </div>
+          <li>
+            <Card class="border-foreground/20 h-full gap-0 border p-5 shadow-none ring-0">
+              <h3 class="text-secondary-foreground flex items-center gap-2.5 text-lg font-medium">
+                <ability.icon class="text-muted-foreground size-5" aria-hidden="true" />
+                {ability.title}
+              </h3>
+              <p class="text-muted-foreground mt-1.5 mb-5 text-base leading-relaxed">
+                {ability.text}
+              </p>
+              <ul class="mt-auto flex flex-wrap gap-1.5" aria-label="Tools">
+                {#each ability.tools as tool (tool)}
+                  <li class="bg-muted rounded-md px-2 py-1 font-mono text-[0.8rem]">{tool}</li>
+                {/each}
+              </ul>
+            </Card>
+          </li>
         {/each}
-      </dl>
+      </ul>
     </div>
   </section>
 
   <section aria-labelledby="access-heading" class="relative overflow-hidden py-14 md:py-20">
     <div
-      class="mx-auto grid w-full max-w-6xl items-center gap-x-14 gap-y-10 px-3 md:px-6 lg:grid-cols-[1.15fr_0.85fr]"
+      class="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-x-14 gap-y-10 px-3 md:px-6 lg:grid-cols-[1.15fr_0.85fr]"
     >
       <div class="relative max-lg:order-last">
         <Scribble
@@ -173,18 +205,17 @@ codex mcp login orvo`,
             width="2880"
             height="1720"
             loading="lazy"
-            class="absolute top-[-1.5%] -left-[70%] w-[202%] max-w-none"
+            class="absolute top-[-9.5%] -left-[70%] w-[202%] max-w-none"
           />
         </div>
       </div>
       <div class="relative z-10">
-        <SectionIntro id="access-heading" title="It can look. It can’t touch.">
-          You sign in through your browser and choose one organization. The agent can read its
-          telemetry and nothing more.
+        <SectionIntro id="access-heading" title="Your agent can read, but never change anything.">
+          Every tool is read-only. You choose which organisation to connect when you sign in, and
+          your agent only sees that one.
         </SectionIntro>
         <p class="text-secondary-foreground mt-4 text-lg leading-relaxed">
-          Every connection is listed in your settings. Revoke one and it stops working straight
-          away.
+          You can see your connected agents in settings and revoke their access whenever you like.
         </p>
       </div>
     </div>
@@ -192,23 +223,36 @@ codex mcp login orvo`,
 
   <section aria-labelledby="which-heading" class="py-14 md:py-20">
     <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
-      <SectionIntro id="which-heading" title="MCP or Scout?" />
-      <div class="border-foreground/20 mt-8 grid border-t md:grid-cols-2">
-        <div class="border-foreground/20 border-b py-7 md:pr-10">
-          <h3 class="text-2xl font-medium tracking-tight">Use MCP when the fix is in the code</h3>
-          <p class="text-secondary-foreground mt-2 text-lg leading-relaxed text-pretty">
-            Your agent already has the repository open. Now it can match what production did to the
-            line that did it. It runs on your own AI plan and uses no Scout credits.
+      <SectionIntro id="which-heading" title="Should you use MCP or Scout?">
+        They can both search your telemetry. It mostly depends on where you’re working.
+      </SectionIntro>
+      <div class="mt-9 grid grid-cols-1 gap-6 md:grid-cols-2">
+        <Card class="border-foreground/20 gap-0 border p-5 shadow-none ring-0">
+          <h3 class="text-secondary-foreground text-lg font-medium">
+            Use MCP when you’re in your editor
+          </h3>
+          <p class="text-muted-foreground mt-1.5 text-base leading-relaxed">
+            Your agent can read your code, so it can connect an error in production to the line that
+            caused it and write the fix. It runs on your own AI plan and doesn’t use Scout credits.
           </p>
-        </div>
-        <div class="border-foreground/20 border-b py-7 md:border-l md:pl-10">
-          <h3 class="text-2xl font-medium tracking-tight">Use Scout for everything around it</h3>
-          <p class="text-secondary-foreground mt-2 text-lg leading-relaxed text-pretty">
-            Scout also sees releases and dashboards, works in Slack, and can create alerts or
-            resolve incidents once you approve.
+        </Card>
+        <Card class="border-foreground/20 gap-0 border p-5 shadow-none ring-0">
+          <h3 class="text-secondary-foreground text-lg font-medium">
+            Use Scout when you’re in Orvo or Slack
+          </h3>
+          <p class="text-muted-foreground mt-1.5 text-base leading-relaxed">
+            Scout knows what you’re looking at. It can also compare deployments, build dashboards,
+            and create alert rules with your approval.
+            <!-- eslint-disable svelte/no-navigation-without-resolve -->
+            <a
+              href="/product/scout-ai"
+              class="text-foreground inline-flex items-center underline underline-offset-4"
+            >
+              Explore Scout AI <IconArrowRight class="ml-1 size-4" aria-hidden="true" />
+            </a>
+            <!-- eslint-enable svelte/no-navigation-without-resolve -->
           </p>
-          <TextLink href="/product/scout-ai" class="mt-4">Meet Scout AI</TextLink>
-        </div>
+        </Card>
       </div>
     </div>
   </section>
@@ -220,23 +264,33 @@ codex mcp login orvo`,
     next={['scout-ai', 'log-management', 'distributed-tracing']}
     questions={[
       {
-        question: 'Can the agent change or delete anything in Orvo?',
+        question: 'What is MCP?',
         answer:
-          'No. All 14 tools only read. Creating alerts, editing dashboards, and resolving incidents aren’t available over MCP.'
+          'The Model Context Protocol is an open standard that lets AI tools use other software. Orvo’s MCP server gives your agent a set of tools for searching your telemetry.'
       },
       {
-        question: 'What data does my AI provider see?',
+        question: 'Which agents does it work with?',
         answer:
-          'Whatever the agent looks up goes to the model you’re using, under your agreement with that provider. Keep secrets and personal data out of your telemetry, as you would anyway.'
+          'Claude Code, Codex, Cursor, and any other client that supports MCP over Streamable HTTP with OAuth.'
+      },
+      {
+        question: 'Can my agent change or delete anything in Orvo?',
+        answer:
+          'No. All 14 tools are read-only. Creating alert rules, editing dashboards, and resolving incidents aren’t available through MCP.'
+      },
+      {
+        question: 'What can my AI provider see?',
+        answer:
+          'The telemetry your agent looks up is sent to the model you’re using, under your agreement with that provider. Avoid sending passwords or personal data in your telemetry.'
       },
       {
         question: 'Does it work if I self-host Orvo?',
-        answer: 'Yes. Your own instance serves MCP at /api/mcp on its address.'
+        answer: 'Yes. Your own instance has an MCP server at /api/mcp.'
       },
       {
-        question: 'Can it get Orvo set up in my project?',
+        question: 'Can an agent set up Orvo for me?',
         answer:
-          'That’s a separate step. Ask your agent to read orvo.sh/SKILL.md and it will add OpenTelemetry and send your first data.'
+          'Yes. Ask it to read orvo.sh/SKILL.md and it will add OpenTelemetry to your project and send your first data.'
       }
     ]}
   />

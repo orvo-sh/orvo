@@ -5,6 +5,7 @@
   import Scribble from '$lib/crayon/scribble.svelte';
   import { IconArrowRight } from '@tabler/icons-svelte';
   import OpentelemetrySection from '../../(home)/_components/opentelemetry-section.svelte';
+  import FilterChip from '../_components/app-ui/filter-chip.svelte';
   import ProductClose from '../_components/product-close.svelte';
   import ProductHead from '../_components/product-head.svelte';
   import ProductHero from '../_components/product-hero.svelte';
@@ -18,18 +19,18 @@
     [100, 640],
     [500, 600],
     [690, 560],
-    [745, 440],
-    [800, 372],
-    [900, 356],
-    [990, 340],
-    [1042, 262],
-    [1092, 200],
-    [1190, 184],
-    [1290, 160],
-    [1350, 90],
-    [1420, 40],
-    [1700, 10],
-    [2700, 40]
+    [760, 470],
+    [830, 410],
+    [930, 396],
+    [1010, 370],
+    [1060, 300],
+    [1120, 252],
+    [1220, 240],
+    [1300, 212],
+    [1370, 166],
+    [1480, 150],
+    [1800, 170],
+    [2700, 140]
   ];
   const narrow: Pt[] = [
     [-800, 640],
@@ -44,30 +45,50 @@
   ];
 
   const filters = [
-    { code: 'trace.duration ≥ 1s', text: 'Everything that took a second or more' },
-    { code: 'trace.status = error', text: 'Requests where any step failed' },
-    { code: 'dependency.name = api.stripe.com', text: 'Only the ones that called Stripe' },
-    { code: 'span.customer.plan = enterprise', text: 'Any attribute your own code adds' }
+    {
+      attribute: 'trace.duration',
+      operator: '≥',
+      value: '1s',
+      text: 'Requests that took a second or longer'
+    },
+    {
+      attribute: 'trace.status',
+      operator: '=',
+      value: '"error"',
+      text: 'Requests with a failed span'
+    },
+    {
+      attribute: 'dependency.name',
+      operator: '=',
+      value: '"api.stripe.com"',
+      text: 'Requests that called Stripe'
+    },
+    {
+      attribute: 'span.customer.plan',
+      operator: '=',
+      value: '"enterprise"',
+      text: 'Any attribute on a span'
+    }
   ];
   const ways = [
     {
-      from: 'a log',
-      text: 'Open an error and its trace is one click away.',
+      from: 'A log',
+      text: 'Open the trace linked to any log record that carries a trace ID.',
       href: '/product/log-management'
     },
     {
-      from: 'the service map',
-      text: 'Pick a red service and see its requests for that window.',
+      from: 'The service map',
+      text: 'Select a service or dependency and view its traces for the same time range.',
       href: '/product/service-map'
     },
     {
-      from: 'a release',
-      text: 'Jump to the errors that started after it shipped.',
+      from: 'A deployment',
+      text: 'Go straight to the failed requests that came after a release.',
       href: '/product/deployment-tracking'
     },
     {
-      from: 'an incident',
-      text: 'Get the traces from the minutes around it.',
+      from: 'An incident',
+      text: 'See the traces from around the time the incident opened.',
       href: '/product/alerting'
     }
   ];
@@ -76,13 +97,13 @@
 <ProductHead
   slug="distributed-tracing"
   title="Distributed tracing built on OpenTelemetry"
-  description="Follow a request through every service, query, and API call. See which step was slow, which one failed, and why. No proprietary SDKs."
+  description="Follow requests across your services, databases, and external APIs. See how long each step took, which call failed, and the attributes behind it."
 />
 
 <main>
   <ProductHero
-    title="See where a slow request spent its time."
-    intro="Distributed tracing built on OpenTelemetry. Follow one request through every service, query, and API call it touched."
+    title="Follow every request across your services."
+    intro="Distributed tracing built on OpenTelemetry. See what a request called, how long each step took, and where it failed."
     placement="tracing"
     docs="/docs/product/traces"
     seed={9}
@@ -99,9 +120,9 @@
 
   <section aria-labelledby="compare-heading" class="py-14 md:py-20">
     <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
-      <SectionIntro id="compare-heading" title="The same checkout, before and after a release.">
-        Payments v2.14.3 shipped at 14:24. By 14:30, checkouts that took a fifth of a second were
-        failing after two. Pick a step to see what it was doing.
+      <SectionIntro id="compare-heading" title="See exactly which step slowed a request down.">
+        Here’s the same checkout before and after a payments release. Select a span to see its
+        status, timing, and attributes.
       </SectionIntro>
       <div class="mt-9"><TraceCompare /></div>
     </div>
@@ -111,16 +132,16 @@
     <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
       <div class="relative z-10 grid items-end gap-x-16 gap-y-8 lg:grid-cols-2">
         <div>
-          <SectionIntro id="slow-heading" title="Start with the worst ones.">
-            Sort by duration, then filter by service, status, or anything your code attaches to a
-            span.
+          <SectionIntro id="slow-heading" title="Start with the slowest requests.">
+            Sort traces by duration, then narrow them down by service, status, dependency, or any
+            attribute on your spans.
           </SectionIntro>
         </div>
-        <dl class="relative z-10 divide-y border-y">
-          {#each filters as filter (filter.code)}
-            <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-2.5">
-              <dt class="font-mono text-[0.8rem] font-medium">{filter.code}</dt>
-              <dd class="text-muted-foreground text-base">{filter.text}</dd>
+        <dl class="divide-y border-y">
+          {#each filters as { text, ...filter } (filter.attribute)}
+            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 py-3">
+              <dt class="max-w-full min-w-0"><FilterChip {...filter} /></dt>
+              <dd class="text-muted-foreground text-base">{text}</dd>
             </div>
           {/each}
         </dl>
@@ -151,21 +172,30 @@
 
   <section aria-labelledby="ways-heading" class="py-14 md:py-20">
     <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
-      <SectionIntro id="ways-heading" title="Or arrive from wherever you noticed." />
+      <SectionIntro id="ways-heading" title="Get to the right trace from anywhere.">
+        Traces are linked to the rest of your telemetry, so you can start from whatever you noticed
+        first.
+      </SectionIntro>
       <ul class="mt-8 border-t">
         {#each ways as way (way.from)}
           <li class="border-b">
             <!-- eslint-disable svelte/no-navigation-without-resolve -->
             <a
               href={way.href}
-              class="group focus-visible:ring-ring/40 grid items-center gap-x-8 gap-y-1 rounded-md py-5 outline-none focus-visible:ring-3 md:grid-cols-[19rem_minmax(0,1fr)_auto]"
+              class="group focus-visible:ring-ring/40 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-8 gap-y-1 rounded-md py-4.5 outline-none focus-visible:ring-3 md:grid-cols-[15rem_minmax(0,1fr)_auto]"
             >
-              <span class="text-2xl font-medium tracking-tight">From {way.from}</span>
-              <span class="text-secondary-foreground text-lg leading-relaxed">{way.text}</span>
-              <IconArrowRight
-                class="text-muted-foreground group-hover:text-foreground size-5 transition-transform motion-safe:group-hover:translate-x-1 max-md:hidden"
-                aria-hidden="true"
-              />
+              <span class="text-xl font-medium tracking-tight">{way.from}</span>
+              <span class="text-muted-foreground text-base leading-relaxed max-md:row-start-2"
+                >{way.text}</span
+              >
+              <span
+                class="bg-secondary flex size-8 items-center justify-center rounded-full max-md:row-span-2"
+              >
+                <IconArrowRight
+                  class="text-muted-foreground group-hover:text-foreground size-4"
+                  aria-hidden="true"
+                />
+              </span>
             </a>
             <!-- eslint-enable svelte/no-navigation-without-resolve -->
           </li>
@@ -183,24 +213,34 @@
     next={['service-map', 'log-management', 'scout-ai']}
     questions={[
       {
-        question: 'Do I have to change my code?',
+        question: 'What’s the difference between a trace and a log?',
         answer:
-          'Often very little. OpenTelemetry can instrument common frameworks, databases, and HTTP clients for you. If you already export traces, point the exporter or your Collector at Orvo.'
+          'A log records one thing that happened. A trace shows the whole path of a request, including every service it reached and how long each step took. They work best together, so Orvo links a log to its trace when the log carries a trace ID.'
       },
       {
-        question: 'Why is a service missing from my trace?',
+        question: 'Do I need to change my code to start tracing?',
         answer:
-          'Usually the trace context didn’t reach it. Each call between services needs to pass the W3C traceparent header, including calls that go through a queue.'
+          'Usually not much. OpenTelemetry can instrument many web frameworks, database clients, and HTTP libraries automatically. If your application already exports traces, point the exporter or your Collector at Orvo.'
       },
       {
-        question: 'Do you sample my traces?',
+        question: 'Which languages can I trace?',
         answer:
-          'Sampling is set in your SDK or Collector, so you decide what to keep before you send it.'
+          'Any language with an OpenTelemetry SDK. We have setup guides for Node.js, Python, Go, Java, .NET, and Rust.'
       },
       {
-        question: 'Do you support gRPC?',
+        question: 'Do I have to send every trace?',
         answer:
-          'Orvo receives OTLP over HTTP, as protobuf or JSON. If your services export over gRPC, run them through an OpenTelemetry Collector and it will convert them.'
+          'No. You can sample in your SDK or Collector and choose which requests to keep. Many teams keep every error and slow request, and a share of the rest.'
+      },
+      {
+        question: 'Why does my trace stop at one service?',
+        answer:
+          'The trace context probably isn’t reaching the next one. Each request between services, including messages sent through a queue, needs to carry the W3C traceparent header.'
+      },
+      {
+        question: 'Can I keep using my current tracing tool?',
+        answer:
+          'Yes. Your Collector can send the same traces to Orvo and your existing backend, so you can compare them before you decide.'
       }
     ]}
   />

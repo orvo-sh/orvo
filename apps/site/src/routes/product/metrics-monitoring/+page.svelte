@@ -1,7 +1,12 @@
 <script lang="ts">
   import Metrics from '$lib/assets/product/metrics.webp';
   import type { Pt } from '$lib/crayon/geometry';
+  import { GolangIcon } from '@repo/components/icons/golang';
+  import { NodejsIcon } from '@repo/components/icons/nodejs';
+  import { PythonIcon } from '@repo/components/icons/python';
+  import { Card } from '@repo/components/ui/card';
   import DashboardsSection from '../../(home)/_components/dashboards-section.svelte';
+  import { minuteByMinute } from '../_components/checkout-hour';
   import CodeTabs from '../_components/code-tabs.svelte';
   import ProductClose from '../_components/product-close.svelte';
   import ProductHead from '../_components/product-head.svelte';
@@ -39,19 +44,54 @@
     [1300, 440]
   ];
 
-  const free = [
-    { name: 'Requests', metric: '$request.count', text: 'How busy each service is' },
-    { name: 'Errors', metric: '$request.error_count', text: 'How many requests failed' },
-    { name: 'Error rate', metric: '$request.error_rate', text: 'What share of them that was' },
+  // Checkout during the same hour as the explorer above.
+  const derived = [
+    {
+      name: 'Requests',
+      metric: '$request.count',
+      value: '428/min',
+      color: 'var(--color-chart-2)',
+      max: 560,
+      values: minuteByMinute(442, 428, 18, 3)
+    },
+    {
+      name: 'Errors',
+      metric: '$request.error_count',
+      value: '10/min',
+      color: 'var(--color-destructive)',
+      max: 13,
+      values: minuteByMinute(1.9, 10.2, 0.6, 5)
+    },
+    {
+      name: 'Error rate',
+      metric: '$request.error_rate',
+      value: '2.38%',
+      color: 'var(--color-destructive)',
+      max: 3,
+      values: minuteByMinute(0.42, 2.38, 0.1, 2)
+    },
     {
       name: 'Latency',
       metric: '$request.duration',
-      text: 'Median, p95, p99, average, lowest, and highest'
+      value: '418 ms',
+      color: 'var(--color-primary)',
+      max: 520,
+      values: minuteByMinute(192, 418, 14, 4)
     }
-  ];
+  ].map((item) => {
+    // Up to the middle of the incident, where the value on the card was read.
+    const values = item.values.slice(0, 40);
+    const line = values
+      .map(
+        (value, i) => `${((i / 39) * 200).toFixed(1)},${(60 - (value / item.max) * 60).toFixed(1)}`
+      )
+      .join(' ');
+    return { ...item, line };
+  });
   const snippets = [
     {
       label: 'Node.js',
+      icon: NodejsIcon,
       code: `import { metrics } from '@opentelemetry/api';
 
 const meter = metrics.getMeter('checkout');
@@ -64,6 +104,7 @@ async function checkout(order) {
     },
     {
       label: 'Python',
+      icon: PythonIcon,
       code: `from opentelemetry import metrics
 
 meter = metrics.get_meter("checkout")
@@ -75,6 +116,7 @@ def checkout(order):
     },
     {
       label: 'Go',
+      icon: GolangIcon,
       code: `meter := otel.Meter("checkout")
 paid, _ := meter.Int64Counter("orders.paid")
 
@@ -93,13 +135,13 @@ func checkout(ctx context.Context, o Order) error {
 <ProductHead
   slug="metrics-monitoring"
   title="Metrics monitoring for OpenTelemetry"
-  description="Chart request rates, errors, and latency by service, with every release marked on the line. Request metrics come free with your traces."
+  description="Chart request rates, errors, latency, and your own OpenTelemetry metrics by service, with your deployments marked on every chart."
 />
 
 <main>
   <ProductHero
     title="Know what changed, and when."
-    intro="Metrics monitoring for OpenTelemetry. Chart requests, errors, and latency by service, with every release marked on the line."
+    intro="Metrics monitoring for OpenTelemetry. Chart performance and custom metrics by service, with your deployments marked along the way."
     placement="metrics"
     docs="/docs/product/metrics"
     seed={11}
@@ -116,40 +158,55 @@ func checkout(ctx context.Context, o Order) error {
 
   <section aria-labelledby="explore-heading" class="py-14 md:py-20">
     <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
-      <SectionIntro id="explore-heading" title="Look at it from another side.">
-        One release, one hour. Switch the metric and each view tells you something the others don’t.
+      <SectionIntro id="explore-heading" title="Compare your services side by side.">
+        Choose a metric and how to measure it. Orvo charts every service that reports it, so you can
+        see which ones changed and which didn’t.
       </SectionIntro>
       <div class="mt-9"><MetricExplorer /></div>
     </div>
   </section>
 
-  <section aria-labelledby="free-heading" class="py-14 md:py-20">
-    <div
-      class="mx-auto grid w-full max-w-6xl gap-x-16 gap-y-10 px-3 md:px-6 lg:grid-cols-[0.85fr_1.15fr]"
-    >
-      <div>
-        <SectionIntro id="free-heading" title="Four metrics you don’t have to set up.">
-          If you send traces, Orvo works these out from your incoming requests. Chart them, put them
-          on a dashboard, or alert on them straight away.
-        </SectionIntro>
-        <TextLink href="/product/distributed-tracing" class="mt-5">See distributed tracing</TextLink
-        >
-      </div>
-      <dl class="border-foreground/20 border-t">
-        {#each free as item (item.metric)}
-          <div
-            class="border-foreground/20 grid items-baseline gap-x-6 gap-y-0.5 border-b py-4 sm:grid-cols-[8rem_minmax(0,1fr)]"
-          >
-            <dt class="text-xl font-medium tracking-tight">{item.name}</dt>
-            <dd>
-              <span class="text-secondary-foreground block text-lg leading-relaxed"
-                >{item.text}</span
+  <section aria-labelledby="derived-heading" class="py-14 md:py-20">
+    <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
+      <SectionIntro id="derived-heading" title="Get request metrics from your traces.">
+        If you send traces, Orvo calculates these four for you. Chart them, add them to a dashboard,
+        or set an alert.
+      </SectionIntro>
+      <ul class="mt-9 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {#each derived as item, i (item.metric)}
+          <li>
+            <Card class="border-foreground/20 gap-0 overflow-hidden border p-0 shadow-none ring-0">
+              <div class="p-5 pb-3">
+                <h3 class="text-secondary-foreground text-lg font-medium">{item.name}</h3>
+                <p class="text-muted-foreground font-mono text-[0.8rem]">{item.metric}</p>
+                <p class="mt-3 text-2xl leading-none font-medium tracking-tight tabular-nums">
+                  {item.value}
+                </p>
+              </div>
+              <svg
+                viewBox="0 0 200 60"
+                preserveAspectRatio="none"
+                class="h-20 w-full"
+                fill="none"
+                aria-hidden="true"
               >
-              <span class="text-muted-foreground font-mono text-sm">{item.metric}</span>
-            </dd>
-          </div>
+                <linearGradient id="derived-{i}" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0" stop-color={item.color} stop-opacity="0.35" />
+                  <stop offset="1" stop-color={item.color} stop-opacity="0" />
+                </linearGradient>
+                <polygon points="0,60 {item.line} 200,60" fill="url(#derived-{i})" />
+                <polyline
+                  points={item.line}
+                  stroke={item.color}
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                  vector-effect="non-scaling-stroke"
+                />
+              </svg>
+            </Card>
+          </li>
         {/each}
-      </dl>
+      </ul>
     </div>
   </section>
 
@@ -158,11 +215,11 @@ func checkout(ctx context.Context, o Order) error {
       class="mx-auto grid w-full max-w-6xl items-center gap-x-16 gap-y-8 px-3 md:px-6 lg:grid-cols-[0.85fr_1.15fr]"
     >
       <div>
-        <SectionIntro id="own-heading" title="Then count what matters to you.">
-          Orders, sign-ups, jobs in a queue. Record it with the standard OpenTelemetry API and it
-          shows up next to everything else, with no Orvo SDK to add.
+        <SectionIntro id="own-heading" title="Track the numbers your business runs on.">
+          Record orders, sign-ups, or queue depth with the standard OpenTelemetry API. They appear
+          next to everything else, without an Orvo SDK.
         </SectionIntro>
-        <TextLink href="/docs/opentelemetry/overview" class="mt-5">Read the setup guides</TextLink>
+        <TextLink href="/docs/opentelemetry/overview" class="mt-5">Explore OpenTelemetry</TextLink>
       </div>
       <CodeTabs {snippets} label="Language" />
     </div>
@@ -177,24 +234,34 @@ func checkout(ctx context.Context, o Order) error {
     next={['alerting', 'deployment-tracking', 'distributed-tracing']}
     questions={[
       {
-        question: 'Which metric types can I send?',
+        question: 'Do I need to set up metrics if I already send traces?',
         answer:
-          'Counters, gauges, and histograms with explicit buckets, over OTLP HTTP. Exponential histograms and summaries aren’t stored yet.'
+          'Not for the basics. Orvo calculates request count, errors, error rate, and latency from your traces. Add your own metrics when you want to track something else.'
       },
       {
-        question: 'Can I monitor servers and containers too?',
+        question: 'Which types of metrics can I send?',
         answer:
-          'Yes. Orvo Agent reports CPU, memory, disk, and load from Linux hosts, and container metrics from your Collector work like any other metric.'
+          'Counters, gauges, and histograms with explicit buckets. Exponential histograms and summaries aren’t supported yet.'
       },
       {
-        question: 'Can I group by something other than service?',
+        question: 'Can I send Prometheus metrics?',
         answer:
-          'In the explorer, charts are always split by service. Dashboards can also group by host or environment, and put several metrics on one chart.'
+          'Yes, through an OpenTelemetry Collector. Its Prometheus receiver can scrape your existing endpoints and forward the results to Orvo over OTLP. Summary metrics aren’t stored yet.'
       },
       {
-        question: 'How do releases get on the charts?',
+        question: 'Can I monitor servers and containers?',
         answer:
-          'Tell Orvo when you deploy, using the GitHub Action or one HTTP request from any CI. Each release then appears as a pin on the line.'
+          'Yes. Orvo Agent reports CPU, memory, disk, and load from your Linux hosts. You can also send container metrics from your Collector.'
+      },
+      {
+        question: 'Does high cardinality cost more?',
+        answer:
+          'There’s no separate charge for the number of series. You pay for the telemetry you send by the gigabyte, so more attributes only matter as far as they add to that.'
+      },
+      {
+        question: 'How do deployments get on my charts?',
+        answer:
+          'Record them with our GitHub Action or one HTTP request from any CI/CD pipeline. Each deployment then appears as a marker on your charts.'
       }
     ]}
   />
