@@ -6,22 +6,27 @@ import { DEFAULT_PATH } from '../stubs/app-state.svelte';
  * - `active`: spotlighting a step
  * - `paused`: the visitor is exploring; a pill offers to continue
  * - `finished`: showing the closing dialog
- * - `off`: finished or declined; the sidebar can start it again
+ * - `off`: finished or declined; the corner button starts it again
  */
 type TourStatus = 'invite' | 'active' | 'paused' | 'finished' | 'off';
 
 const storageKey = 'orvo-demo-tour-v2';
 const statuses = ['invite', 'active', 'paused', 'finished', 'off'];
 
-const read = (): { status: TourStatus; visited: string[] } => {
+const read = (): {
+  status: TourStatus;
+  visited: string[];
+  completed: boolean;
+} => {
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? '{}');
     return {
       status: statuses.includes(saved.status) ? saved.status : 'invite',
-      visited: Array.isArray(saved.visited) ? saved.visited : []
+      visited: Array.isArray(saved.visited) ? saved.visited : [],
+      completed: saved.completed === true
     };
   } catch {
-    return { status: 'invite', visited: [] };
+    return { status: 'invite', visited: [], completed: false };
   }
 };
 
@@ -29,10 +34,11 @@ const saved = read();
 let status = $state<TourStatus>(saved.status);
 /** The address each reached step was seen at, so Back and Continue return there. */
 let visited = $state<string[]>(saved.visited);
+let completed = $state(saved.completed);
 
 const save = () => {
   try {
-    sessionStorage.setItem(storageKey, JSON.stringify({ status, visited }));
+    sessionStorage.setItem(storageKey, JSON.stringify({ status, visited, completed }));
   } catch {
     // The tour works for this page view without storage.
   }
@@ -46,6 +52,9 @@ const setStatus = (next: TourStatus) => {
 const tour = {
   get status() {
     return status;
+  },
+  get completed() {
+    return completed;
   },
   get visited() {
     return visited;
@@ -68,7 +77,10 @@ const tour = {
   },
   pause: () => setStatus('paused'),
   activate: () => setStatus('active'),
-  finish: () => setStatus('finished'),
+  finish: () => {
+    completed = true;
+    setStatus('finished');
+  },
   stop: () => setStatus('off')
 };
 

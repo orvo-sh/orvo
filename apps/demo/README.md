@@ -45,16 +45,17 @@ a sheet.
 - A spotlight dims everything but the target and glides between targets. It
   never blocks: a click elsewhere still lands and pauses the tour, leaving a
   **Continue tour** pill. Escape pauses too.
-- The invite sits in a blue corner glow with pulsing rings, gone once answered.
+- The invite sits in a dark corner with pulsing rings, gone once answered.
 - Reduced motion removes the movement. Declined or finished tours don't return
-  unless started from the sidebar.
+  unless started from the corner button.
 
 ## Limits
 
 Actions that need a real workspace call `demoLimit` in `src/sign-up.ts`. Its
 messages appear as a toast with a **Start free trial** action instead of an
 error. Write them as what someone can do in their own workspace. Don't add demo
-badges or notices to product screens.
+badges or notices to product screens. Don't restyle them either:
+`src/app.css` must not override the app's own styles.
 
 Links go to `https://app.orvo.sh/sign-up`, set in `src/sign-up.ts` with the trial
 terms. Keep the terms in step with the site's pricing.

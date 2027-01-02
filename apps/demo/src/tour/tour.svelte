@@ -2,7 +2,7 @@
   import { useChatState } from '@app/lib/chat/chat-state.svelte';
   import { Button } from '@repo/components/ui/button';
   import * as Dialog from '@repo/components/ui/dialog';
-  import { IconX } from '@tabler/icons-svelte';
+  import { IconRotateClockwise, IconRoute, IconX } from '@tabler/icons-svelte';
   import { onMount, tick, untrack } from 'svelte';
   import { fade, fly } from 'svelte/transition';
   import { FEATURED_TRACE_ID } from '../fixtures/demo-data';
@@ -120,6 +120,9 @@
   const index = $derived(steps.findIndex((step) => step.matches(page.url)));
   const step = $derived(steps[index]);
   const shown = $derived(tour.status === 'active' && !!step && !!spotlight);
+  /** What the card shows. Follows the spotlight, so a card fading out keeps its own text. */
+  let cardIndex = $state(0);
+  const cardStep = $derived(steps[cardIndex]!);
   const stepCount = $derived(isPhone ? steps.length - 1 : steps.length);
 
   // Set when a click outside the spotlight paused the tour. If that click
@@ -148,6 +151,15 @@
     if (isPhone && tour.status === 'active' && chat.railOpen) chat.closeRail();
   });
 
+  const reached = $derived(Math.min(stepCount, Math.max(1, tour.visited.length)));
+  const onChatPage = $derived(page.url.pathname.startsWith(`/a/${APP_ID}/chat/`));
+  /** How much of the right edge an open Scout or details panel takes up. */
+  let panelWidth = $state(0);
+
+  const start = () => {
+    chat.composerDraft = '';
+    return tour.start();
+  };
   const back = async () => {
     const previous = tour.visited[index - 1];
     if (previous) await goto(previous);
@@ -223,6 +235,16 @@
 
     const follow = (now: number) => {
       frame = requestAnimationFrame(follow);
+      // Keep the corner button off the panel's own controls.
+      const panels = isPhone
+        ? []
+        : [find('[data-testid="chat-rail"]'), find('[data-testid="page-editor-sidebar"]')];
+      const taken = panels.reduce(
+        (sum, panel) => sum + (panel?.getBoundingClientRect().width ?? 0),
+        0
+      );
+      if (Math.abs(taken - panelWidth) > 0.5) panelWidth = taken;
+
       const found = tour.status === 'active' ? step?.target() : null;
       const element = found && isUsable(found) ? found : null;
 
@@ -242,6 +264,7 @@
             behavior: 'instant'
           });
       }
+      if (cardIndex !== index) cardIndex = index;
       const box = visibleBox(element);
       if (!box) {
         if (spotlight) spotlight = null;
@@ -323,7 +346,7 @@
   ];
 </script>
 
-{#if shown && step && spotlight}
+{#if shown && spotlight}
   <div
     class="tour-spotlight"
     style:left={`${spotlight.x}px`}
@@ -344,6 +367,7 @@
     aria-describedby="tour-body"
     data-testid="tour-card"
     in:appear
+    out:dim
   >
     <Button
       variant="ghost"
@@ -352,34 +376,34 @@
       aria-label="Pause tour"
       onclick={pause}><IconX data-slot="button-icon" /></Button
     >
-    {#key step.id}
+    {#key cardStep.id}
       <div in:dim aria-live="polite">
-        <h2 id="tour-title" class="pr-8 text-sm font-medium">{step.title}</h2>
+        <h2 id="tour-title" class="pr-8 text-sm font-medium">{cardStep.title}</h2>
         <p id="tour-body" class="text-muted-foreground mt-1 text-sm leading-5">
-          {step.body}
+          {cardStep.body}
         </p>
       </div>
     {/key}
     <div class="mt-4 flex items-center gap-1">
       <span class="text-muted-foreground mr-auto text-sm tabular-nums"
-        >{index + 1} of {stepCount}</span
+        >{cardIndex + 1} of {stepCount}</span
       >
-      {#if index > 0 && tour.visited[index - 1]}
+      {#if cardIndex > 0 && tour.visited[cardIndex - 1]}
         <Button variant="ghost" size="sm" onclick={back}>Back</Button>
       {/if}
-      <Button bind:ref={action} size="sm" onclick={() => void step.next()}
-        >{isPhone && index === stepCount - 1 ? 'Finish' : step.action}</Button
+      <Button bind:ref={action} size="sm" onclick={() => void cardStep.next()}
+        >{isPhone && cardIndex === stepCount - 1 ? 'Finish' : cardStep.action}</Button
       >
     </div>
   </div>
 {/if}
 
 {#if tour.status === 'invite'}
-  <div class="tour-glow" transition:dim aria-hidden="true" data-testid="tour-glow">
-    <span class="tour-glow-ring"></span>
-    <span class="tour-glow-ring"></span>
-    <span class="tour-glow-ring"></span>
-    <span class="tour-glow-light"></span>
+  <div class="tour-halo" transition:dim aria-hidden="true" data-testid="tour-halo">
+    <span class="tour-halo-ring"></span>
+    <span class="tour-halo-ring"></span>
+    <span class="tour-halo-ring"></span>
+    <span class="tour-halo-shade"></span>
   </div>
   <section
     class="tour-card tour-corner"
@@ -393,30 +417,58 @@
     </p>
     <div class="mt-4 flex justify-end gap-1">
       <Button variant="ghost" size="sm" onclick={tour.stop}>I'll look around</Button>
-      <Button size="sm" onclick={tour.start}>Show me</Button>
+      <Button size="sm" onclick={start}>Show me</Button>
     </div>
   </section>
 {:else if tour.status === 'paused'}
-  <div class="tour-pill tour-corner" data-testid="tour-paused" in:appear>
-    <Button
-      variant="ghost"
-      size="sm"
+  <div
+    class="tour-pill tour-pill-active"
+    class:above-composer={onChatPage}
+    style:--inset={`${panelWidth}px`}
+    data-testid="tour-paused"
+    in:appear
+  >
+    <button
+      type="button"
+      class="tour-pill-main"
       onclick={() => {
         pausedByClick = false;
         void tour.resume();
       }}
-      >Continue tour
-      <span class="text-muted-foreground tabular-nums"
-        >{Math.min(stepCount, Math.max(1, tour.visited.length))} of {stepCount}</span
-      ></Button
     >
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      class="text-muted-foreground"
-      aria-label="End tour"
-      onclick={tour.stop}><IconX data-slot="button-icon" /></Button
+      <svg viewBox="0 0 20 20" class="size-5 -rotate-90" aria-hidden="true">
+        <circle cx="10" cy="10" r="8" class="tour-ring-track" />
+        <circle
+          cx="10"
+          cy="10"
+          r="8"
+          class="tour-ring-progress"
+          pathLength={stepCount}
+          stroke-dasharray={`${reached} ${stepCount}`}
+        />
+      </svg>
+      Continue tour
+      <span class="tabular-nums opacity-65">{reached} of {stepCount}</span>
+    </button>
+    <button type="button" class="tour-pill-close" aria-label="End tour" onclick={tour.stop}
+      ><IconX class="size-4" /></button
     >
+  </div>
+{:else if tour.status === 'off'}
+  <div
+    class="tour-pill"
+    class:above-composer={onChatPage}
+    style:--inset={`${panelWidth}px`}
+    data-testid="tour-restart"
+    in:appear
+  >
+    <button type="button" class="tour-pill-main" onclick={start}>
+      {#if tour.completed}
+        <IconRotateClockwise class="size-4" aria-hidden="true" /> Replay tour
+      {:else}
+        <IconRoute class="size-4" aria-hidden="true" /> Take the tour
+      {/if}
+    </button>
   </div>
 {/if}
 
@@ -468,8 +520,7 @@
       0 0 0 200vmax rgb(0 0 0 / 0.66);
   }
 
-  .tour-card,
-  .tour-pill {
+  .tour-card {
     position: fixed;
     border: 1px solid var(--border);
     background: var(--popover);
@@ -485,16 +536,86 @@
   }
 
   .tour-pill {
+    position: fixed;
     z-index: 45;
+    right: calc(16px + var(--inset, 0px));
+    bottom: 16px;
     display: flex;
     align-items: center;
+    height: 40px;
     padding: 3px;
-    border-radius: 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+    box-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.3);
   }
 
-  /* Lights the corner the invite sits in. Everything is centered on the corner,
-     and the rings leave from where the light fades out. */
-  .tour-glow {
+  /* Clear the docked composer and its send button. */
+  .tour-pill.above-composer {
+    bottom: 132px;
+  }
+
+  /* Inverted while there is something to go back to. */
+  .tour-pill-active {
+    border-color: transparent;
+    background: var(--foreground);
+    color: var(--background);
+  }
+
+  .tour-pill button {
+    display: inline-flex;
+    align-items: center;
+    height: 100%;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color 150ms ease-out;
+  }
+
+  .tour-pill button:hover {
+    background: color-mix(in oklab, currentColor 12%, transparent);
+  }
+
+  .tour-pill button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+
+  .tour-pill-main {
+    gap: 8px;
+    padding-inline: 10px 12px;
+  }
+
+  .tour-pill-close {
+    justify-content: center;
+    width: 32px;
+    opacity: 0.7;
+  }
+
+  .tour-pill-close:hover {
+    opacity: 1;
+  }
+
+  .tour-ring-track,
+  .tour-ring-progress {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+  }
+
+  .tour-ring-track {
+    opacity: 0.25;
+  }
+
+  .tour-ring-progress {
+    transition: stroke-dasharray 300ms ease-out;
+  }
+
+  /* Dims the corner the invite sits in. Everything is centered on the corner,
+     and the rings leave from where the dimming fades out. */
+  .tour-halo {
     --reach: min(34rem, 105vw);
     position: fixed;
     z-index: 44;
@@ -503,7 +624,7 @@
     pointer-events: none;
   }
 
-  .tour-glow > span {
+  .tour-halo > span {
     position: absolute;
     right: calc(var(--reach) * -1);
     bottom: calc(var(--reach) * -1);
@@ -512,27 +633,40 @@
     border-radius: 50%;
   }
 
-  .tour-glow-light {
+  /* The same dark as the spotlight's dimming, gathered into the corner. */
+  .tour-halo-shade {
+    --shade: 9 9 11;
     background: radial-gradient(
       closest-side,
-      color-mix(in oklab, var(--primary) 90%, transparent),
-      color-mix(in oklab, var(--primary) 62%, transparent) 45%,
-      color-mix(in oklab, var(--primary) 22%, transparent) 78%,
+      rgb(var(--shade) / 0.72),
+      rgb(var(--shade) / 0.5) 45%,
+      rgb(var(--shade) / 0.17) 78%,
       transparent
     );
   }
 
-  .tour-glow-ring {
+  :global(.dark) .tour-halo-shade {
+    --shade: 0 0 0;
+    background: radial-gradient(
+      closest-side,
+      rgb(var(--shade) / 0.9),
+      rgb(var(--shade) / 0.66) 45%,
+      rgb(var(--shade) / 0.24) 78%,
+      transparent
+    );
+  }
+
+  .tour-halo-ring {
     border: 2px solid var(--primary);
     opacity: 0;
     animation: tour-pulse 3.6s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
   }
 
-  .tour-glow-ring:nth-child(2) {
+  .tour-halo-ring:nth-child(2) {
     animation-delay: 1.2s;
   }
 
-  .tour-glow-ring:nth-child(3) {
+  .tour-halo-ring:nth-child(3) {
     animation-delay: 2.4s;
   }
 
@@ -551,7 +685,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .tour-glow-ring {
+    .tour-halo-ring {
       animation: none;
     }
   }
@@ -572,9 +706,9 @@
       bottom: 12px;
     }
 
-    /* Clear the docked composer and its send button. */
     .tour-pill {
-      bottom: 132px;
+      right: 12px;
+      bottom: 12px;
     }
   }
 </style>
