@@ -24,6 +24,11 @@ const resolveFromDemoRoot = (): Plugin => ({
     ) {
       return null;
     }
+    // The app's own chat state runs unchanged; only its network transport is
+    // replaced, by one that replays recorded answers.
+    if (source === "ai" && importer.endsWith("/lib/chat/chat-state.svelte.ts")) {
+      return fromHere("./src/scout/transport.ts");
+    }
     if (
       importer.includes("/apps/app/") ||
       importer.includes("/tools/screenshots/")
@@ -74,18 +79,6 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: /^.*deployment-status-badge\.svelte$/,
-        replacement: fromHere("./src/stubs/demo-deployment-status.svelte"),
-      },
-      {
-        find: /^\.\/_components\/chart-card\.svelte$/,
-        replacement: fromHere("./src/stubs/demo-chart-card.svelte"),
-      },
-      {
-        find: /^\.\/_components\/span-detail-panel\.svelte$/,
-        replacement: fromHere("./src/stubs/demo-span-panel.svelte"),
-      },
-      {
         find: "@repo/analytics",
         replacement: fromHere("./src/stubs/analytics.ts"),
       },
@@ -110,7 +103,14 @@ export default defineConfig({
         find: "$lib/navigation/catalog",
         replacement: fromHere("./src/stubs/navigation-catalog.ts"),
       },
-      { find: "$lib/chat", replacement: fromHere("./src/stubs/chat/index.ts") },
+      {
+        find: "@repo/components/ui/sonner",
+        replacement: fromHere("./src/stubs/sonner.ts"),
+      },
+      {
+        find: /^\.\/chat-tool-part\.svelte$/,
+        replacement: fromHere("./src/scout/scout-tool-part.svelte"),
+      },
       {
         find: "$lib/left-rail",
         replacement: fromHere("./src/stubs/left-rail.ts"),
@@ -137,7 +137,7 @@ export default defineConfig({
       },
       {
         find: /^.*app-sidebar-usage-card\.svelte$/,
-        replacement: fromHere("./src/stubs/sidebar/demo-empty.svelte"),
+        replacement: fromHere("./src/stubs/sidebar/demo-sign-up.svelte"),
       },
       {
         find: /^.*app-sidebar-trial-card\.svelte$/,

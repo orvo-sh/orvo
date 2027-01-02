@@ -1,5 +1,5 @@
 const uploadFile = async (): Promise<string> => {
-  throw new Error("File uploads are unavailable in the static demo.");
+  throw new Error("Sign up to upload files.");
 };
 
 export { uploadFile };

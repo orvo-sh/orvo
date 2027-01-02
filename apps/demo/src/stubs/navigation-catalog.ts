@@ -1,6 +1,10 @@
-// Excludes uptime and status-pages in the static demo per product scope.
+// The app's own catalog, limited to the pages this workspace includes.
 const navigationPages = [
-  { path: "overview", label: "Overview", aliases: ["home", "app overview"] },
+  {
+    path: "home",
+    label: "Home",
+    aliases: ["home", "overview", "app overview", "scout", "chat"],
+  },
   { path: "dashboards", label: "Dashboards", aliases: ["dashboard"] },
   { path: "logs", label: "Logs", aliases: ["log explorer"] },
   { path: "traces", label: "Traces", aliases: ["trace explorer", "spans"] },
@@ -23,7 +27,6 @@ const navigationPages = [
     aliases: ["releases", "deploys", "rollouts", "release history"],
   },
   { path: "incidents", label: "Incidents", aliases: [] },
-  { path: "chat", label: "Scout", aliases: ["chat", "scout chats"] },
   {
     path: "settings",
     label: "App settings",

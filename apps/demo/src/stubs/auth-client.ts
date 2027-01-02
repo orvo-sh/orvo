@@ -1,7 +1,10 @@
 import { toast } from "@repo/components/ui/sonner";
 
-const DEMO_AUTH_UNAVAILABLE =
-  "Account and organization switching are unavailable in the static demo.";
+import { demoLimit } from "../sign-up";
+
+const DEMO_AUTH_UNAVAILABLE = demoLimit(
+  "Manage your account in your own workspace.",
+);
 
 const authClient = {
   signOut: async () => {

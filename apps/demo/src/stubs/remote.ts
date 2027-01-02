@@ -1,5 +1,6 @@
 import { resolveTimeFilter, type TimeFilter } from "@app/lib/core/time-filter";
 import type { DashboardPanel } from "@app/lib/dashboards/schema";
+import type { ChatContextDescriptor } from "@app/lib/chat/types";
 import type {
   ActiveLogFilter,
   LogSortBy,
@@ -11,7 +12,9 @@ import type {
   TraceSortOrder,
 } from "@app/routes/(dashboard)/a/[app_id]/traces/types";
 import {
+  buildCorrelatedLogHref,
   demoDestinations,
+  FEATURED_TRACE_ID,
   filterAndSortLogs,
   filterAndSortTraces,
   getMarkersForWindow,
@@ -24,6 +27,15 @@ import {
   queryLogSuggestions,
   queryTraceSuggestions,
 } from "../fixtures/demo-data";
+import {
+  createConversation,
+  deleteConversation,
+  getConversation,
+  listConversations,
+} from "../scout/conversations";
+import { demoLimit } from "../sign-up";
+import { APP_ID } from "./app-state.svelte";
+import type { scoutSuggestions } from "./navigation-catalog";
 
 // Genuine read queries over deterministic Cartlane fixtures
 const getDashboardPanelDataQuery = (input: {
@@ -168,58 +180,140 @@ const getNotificationDestinationsQuery = () => ({
   }),
 });
 
-// Honest Scout & write-action restrictions in static demo
-const resolveScoutNavigation = async () => ({
-  success: false as const,
-  error:
-    "Live Scout model turns are disabled in this static demo. Use Find above to open pages, deployments, traces, or incidents.",
-});
+// Find's Scout row opens real views for the prompts it suggests.
+const TRACE_FILTERS = [
+  { attribute: "resource.service.version", operator: "eq", value: "v2.14.3" },
+  { attribute: "trace.status", operator: "eq", value: "error" },
+];
+const withFilters = (path: string, filters: object[]) =>
+  `${path}?${new URLSearchParams(
+    filters.map((filter) => ["filter", JSON.stringify(filter)]),
+  )}`;
+const scoutDestinations: Record<(typeof scoutSuggestions)[number], string> = {
+  "Checkout errors after payments v2.14.3": withFilters(
+    `/a/${APP_ID}/traces`,
+    TRACE_FILTERS,
+  ),
+  "Show error traces for payments-service": withFilters(
+    `/a/${APP_ID}/traces`,
+    [
+      { attribute: "service.name", operator: "eq", value: "payments-service" },
+      TRACE_FILTERS[1]!,
+    ],
+  ),
+  "Logs for the failed checkout": buildCorrelatedLogHref(FEATURED_TRACE_ID),
+  "Open the latest deployment": `/a/${APP_ID}/deployments/dep_v2_14_3`,
+  "Open the API monitoring dashboard": `/a/${APP_ID}/dashboards/api-monitoring`,
+};
+const scoutFindLimit = demoLimit(
+  "Scout can open any view you describe in your own workspace.",
+);
+
+const resolveScoutNavigation = async ({ text }: { text: string }) => {
+  const href = (scoutDestinations as Record<string, string | undefined>)[
+    text.trim()
+  ];
+  return href
+    ? {
+        success: true as const,
+        data: { kind: "destination" as const, id: "demo", href },
+      }
+    : { success: false as const, error: scoutFindLimit };
+};
 
 const completeScoutNavigation = async () => ({ success: true as const });
 
-const demoUnavailable = (feature: string) => async () => ({
-  success: false as const,
-  error: `${feature} is unavailable in the static demo.`,
+const listChatsQuery = () => ({
+  run: async () => ({
+    success: true as const,
+    data: { chats: listConversations() },
+  }),
 });
 
-const createDashboardCommand = demoUnavailable("Creating dashboards");
-const updateDashboardCommand = demoUnavailable("Saving dashboard edits");
-const pinDashboardCommand = demoUnavailable("Pinning dashboards");
-const deleteDashboardCommand = demoUnavailable("Deleting dashboards");
+const getChatQuery = ({ id }: { id: string }) => ({
+  run: async () => {
+    const conversation = getConversation(id);
+    return conversation
+      ? {
+          success: true as const,
+          data: { chat: conversation.thread, messages: conversation.messages },
+        }
+      : {
+          success: false as const,
+          error: "This conversation is no longer available.",
+        };
+  },
+});
+
+const createChatCommand = async ({
+  context,
+}: {
+  context?: ChatContextDescriptor;
+}) => ({
+  success: true as const,
+  data: {
+    id: createConversation(
+      context ? [{ ...context, id: "context", chatId: "" }] : [],
+    ),
+  },
+});
+
+const deleteChatCommand = async ({ id }: { id: string }) => {
+  deleteConversation(id);
+  return { success: true as const };
+};
+
+const createChatAttachmentUploadUrlCommand = async () => ({
+  success: false as const,
+  error: "Sign up to ask Scout about your own files.",
+});
+
+const needsWorkspace = (action: string) => {
+  const error = demoLimit(`${action} in your own workspace.`);
+  return async () => ({ success: false as const, error });
+};
+
+const createDashboardCommand = needsWorkspace("Build dashboards");
+const updateDashboardCommand = needsWorkspace("Save dashboard changes");
+const pinDashboardCommand = needsWorkspace("Pin dashboards");
+const deleteDashboardCommand = needsWorkspace("Delete dashboards");
 const discardDashboardDraftCommand = async () => ({ success: true as const });
 const touchDashboardDraftCommand = async () => ({ success: true as const });
 
-const createAlertRuleDraftCommand = demoUnavailable("Creating alert rules");
-const updateAlertRuleCommand = demoUnavailable("Saving alert rules");
-const deleteAlertRuleCommand = demoUnavailable("Deleting alert rules");
-const setAlertRuleEnabledCommand = demoUnavailable("Toggling alert rules");
+const createAlertRuleDraftCommand = needsWorkspace("Create alert rules");
+const updateAlertRuleCommand = needsWorkspace("Save alert rules");
+const deleteAlertRuleCommand = needsWorkspace("Delete alert rules");
+const setAlertRuleEnabledCommand = needsWorkspace("Turn alert rules on or off");
 const discardAlertRuleDraftCommand = async () => ({ success: true as const });
 const touchAlertRuleDraftCommand = async () => ({ success: true as const });
 
-const createNotificationDestinationCommand = demoUnavailable(
-  "Creating notification destinations",
+const createNotificationDestinationCommand = needsWorkspace(
+  "Add notification destinations",
 );
-const createHeartbeatMonitorCommand = demoUnavailable("Creating heartbeat monitors");
-const updateHeartbeatMonitorCommand = demoUnavailable("Updating heartbeat monitors");
-const deleteHeartbeatMonitorCommand = demoUnavailable("Deleting heartbeat monitors");
-const toggleHeartbeatMonitorPausedCommand = demoUnavailable(
-  "Pausing heartbeat monitors",
-);
+const createHeartbeatMonitorCommand = needsWorkspace("Create heartbeats");
+const updateHeartbeatMonitorCommand = needsWorkspace("Edit heartbeats");
+const deleteHeartbeatMonitorCommand = needsWorkspace("Delete heartbeats");
+const toggleHeartbeatMonitorPausedCommand = needsWorkspace("Pause heartbeats");
 
-const createAgentEnrollmentCommand = demoUnavailable("Enrolling host agents");
-const updateHostCommand = demoUnavailable("Editing host properties");
-const deleteHostCommand = demoUnavailable("Deleting hosts");
+const createAgentEnrollmentCommand = needsWorkspace("Connect your hosts");
+const updateHostCommand = needsWorkspace("Edit hosts");
+const deleteHostCommand = needsWorkspace("Delete hosts");
 const trackAgentSetup = async () => {};
 
-const resolveIncidentCommand = demoUnavailable("Resolving incidents");
-const dismissIncidentCommand = demoUnavailable("Dismissing incidents");
+const resolveIncidentCommand = needsWorkspace("Resolve incidents");
+const dismissIncidentCommand = needsWorkspace("Dismiss incidents");
 
-const updateAppCommand = demoUnavailable("Updating app settings");
-const deleteAppCommand = demoUnavailable("Deleting apps");
-const createBillingPortalCommand = demoUnavailable("Billing management");
+const updateAppCommand = needsWorkspace("Change app settings");
+const deleteAppCommand = needsWorkspace("Delete apps");
+const createBillingPortalCommand = needsWorkspace("Manage billing");
 
 export {
   completeScoutNavigation,
+  createChatAttachmentUploadUrlCommand,
+  createChatCommand,
+  deleteChatCommand,
+  getChatQuery,
+  listChatsQuery,
   createAgentEnrollmentCommand,
   createAlertRuleDraftCommand,
   createBillingPortalCommand,

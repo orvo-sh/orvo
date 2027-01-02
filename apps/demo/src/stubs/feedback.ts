@@ -1,5 +1,5 @@
 const getFeedbackClient = async () => {
-  throw new Error("Feedback submission is unavailable in the static demo.");
+  throw new Error("Could not send feedback.");
 };
 
 export { getFeedbackClient };

@@ -50,6 +50,7 @@ const minsAgoIso = (minutes: number) => minsAgoDate(minutes).toISOString();
 // - v2.14.3 deployed 18m ago (release preceded the observed regression; causation is not established)
 // - High checkout error rate incident opened 14m ago
 // - Featured failed checkout trace `8f3a9c2e7b104d65a1f092bc4e836d70` occurred 12m ago with correlated logs
+const FEATURED_TRACE_ID = "8f3a9c2e7b104d65a1f092bc4e836d70";
 const DEPLOY_V2143_MINS_AGO = 18;
 const CHECKOUT_FAILURE_MINS_AGO = 12;
 const CHECKOUT_FAILURE_MS = DEMO_NOW_MS - CHECKOUT_FAILURE_MINS_AGO * 60_000;
@@ -160,101 +161,97 @@ const OVERVIEW_MINUTES: Record<"30m" | "1h" | "4h" | "24h" | "7d", number> = {
   "7d": 10080,
 };
 
-const getOverviewPageData = (url: URL) => {
-  const rawTime = url.searchParams.get("t");
-  const time: "30m" | "1h" | "4h" | "24h" | "7d" =
-    rawTime && rawTime in OVERVIEW_MINUTES
-      ? (rawTime as keyof typeof OVERVIEW_MINUTES)
-      : "1h";
-  const windowMins = OVERVIEW_MINUTES[time];
-  const bucketCount = 60;
+const HOME_MINUTES: Record<TimeFilterPreset, number> = {
+  last_30_minutes: 30,
+  last_hour: 60,
+  today: Math.max(
+    30,
+    Math.ceil((DEMO_NOW_MS - new Date(DEMO_NOW_MS).setUTCHours(0, 0, 0, 0)) / 60_000),
+  ),
+  last_4_hours: 240,
+  last_24_hours: 1440,
+  last_3_days: 4320,
+  last_7_days: 10_080,
+  last_2_weeks: 20_160,
+  last_month: 43_200,
+};
+
+const getHomePageData = (url: URL) => {
+  const requested = timeFilterPresets.find(
+    (preset) => preset === url.searchParams.get("preset"),
+  );
+  const preset = requested ?? "last_hour";
+  const windowMins = HOME_MINUTES[preset];
+  const bucketCount = windowMins > 60 ? 120 : 60;
   const stepMs = (windowMins * 60_000) / bucketCount;
   const startMs = DEMO_NOW_MS - windowMins * 60_000;
   const deployMs = deploymentsList[0]!.deployedAt.getTime();
+  const tracesPerMinute = 128_410 / 60;
+  const bucketTotal = Math.round((tracesPerMinute * stepMs) / 60_000);
 
   const buckets = Array.from({ length: bucketCount }, (_, index) => {
     const bucketStart = startMs + index * stepMs;
-    const afterDeploy = bucketStart >= deployMs;
-    const minsSinceDeploy = (bucketStart - deployMs) / 60_000;
-    const initialBurst =
-      afterDeploy && minsSinceDeploy >= 0
-        ? 0.0085 * Math.exp(-minsSinceDeploy / 7)
-        : 0;
-    const errNoise = telemetryJitter(17, index);
-    const latNoise = telemetryJitter(41, index);
-    const errorRate = afterDeploy
-      ? Math.max(0.0145, 0.0226 + initialBurst + errNoise * 0.0048)
-      : Math.max(0.0012, 0.0042 + errNoise * 0.0016);
-    const p95LatencyMs = afterDeploy
-      ? Math.max(295, Math.round(406 + initialBurst * 7200 + latNoise * 46))
-      : Math.max(138, Math.round(192 + latNoise * 22));
+    const bucketEnd = bucketStart + stepMs;
+    // Long ranges have buckets that straddle the release.
+    const after = Math.min(1, Math.max(0, (bucketEnd - deployMs) / stepMs));
+    const minsSinceDeploy = Math.max(0, bucketStart - deployMs) / 60_000;
+    const burst = 0.0085 * Math.exp(-minsSinceDeploy / 7);
+    const errorNoise = telemetryJitter(17, index);
+    const latencyNoise = telemetryJitter(41, index);
+    const healthy = Math.max(0.0012, 0.0042 + errorNoise * 0.0016);
+    const regressed = Math.max(0.0145, 0.0226 + burst + errorNoise * 0.0048);
+    const errorRate = healthy + (regressed - healthy) * after;
+    const healthyP95 = Math.max(138, 192 + latencyNoise * 22);
+    const regressedP95 = Math.max(295, 406 + burst * 7200 + latencyNoise * 46);
     return {
       startAtUtc: new Date(bucketStart).toISOString(),
+      total: bucketTotal,
+      errors: Math.round(bucketTotal * errorRate),
       errorRate,
-      p95LatencyMs,
+      p95LatencyMs: Math.round(healthyP95 + (regressedP95 - healthyP95) * after),
     };
   });
-
+  const total = bucketTotal * bucketCount;
+  const errors = buckets.reduce((sum, bucket) => sum + bucket.errors, 0);
+  // A release that covers little of the range moves its p95 less.
+  const releaseShare = Math.min(1, (DEPLOY_V2143_MINS_AGO * 3.5) / windowMins);
   const scale = windowMins / 60;
+
   return {
-    time,
+    time: { kind: "preset" as const, preset },
+    loadedAt: new Date(DEMO_NOW_MS),
     hasReceivedFirstSignal: true,
     ingestionKey: null,
-    logTrend: { total: Math.round(482_940 * scale), trend: 14.2 },
-    traceTrend: { total: Math.round(128_410 * scale), trend: -2.4 },
-    metricsTrend: { total: Math.round(1_942_080 * scale), trend: 3.1 },
+    dashboards: screenshotDashboards.map(({ slug, name }) => ({
+      id: slug,
+      name,
+    })),
     traceMetrics: {
-      summary: { errorRate: buckets.reduce((sum, bucket) => sum + bucket.errorRate, 0) / buckets.length, p95LatencyMs: 418 },
-      baselineSummary: { errorRate: 0.0042, p95LatencyMs: 192 },
+      summary: {
+        total,
+        errorRate: errors / total,
+        p95LatencyMs: Math.round(192 + (418 - 192) * releaseShare),
+      },
+      baselineSummary: { total, errorRate: 0.0042, p95LatencyMs: 192 },
       buckets,
     },
     deploymentMarkers: getMarkersForWindow(startMs, DEMO_NOW_MS),
-    incidents: [
-      {
-        id: "inc_checkout_err",
-        status: "open" as const,
-        openedAt: minsAgoDate(14),
-        lastObservedValue: 2.38,
-        entityType: "app" as const,
-        entityName: null,
-        sourceType: "alert" as const,
-        title: "High checkout error rate",
-        rule: {
-          id: "alrt_checkout_err",
-          name: "High checkout error rate",
-          metricName: "$request.error_rate",
-        },
-      },
-    ],
-    servicesNeedingAttention: [
-      {
-        name: "payments-service",
-        total: Math.round(42_180 * scale),
-        errors: Math.round(1004 * Math.min(scale, 1.5)),
-        errorRate: 0.0238,
-        p95LatencyMs: 418,
-        severity: "critical" as const,
-        buckets: buckets.slice(-24).map((b) => Math.round(b.errorRate * 1000)),
-      },
-      {
-        name: "checkout-api",
-        total: Math.round(52_840 * scale),
-        errors: Math.round(486 * Math.min(scale, 1.5)),
-        errorRate: 0.0092,
-        p95LatencyMs: 284,
-        severity: "warning" as const,
-        buckets: buckets.slice(-24).map((b) => Math.round(b.errorRate * 420)),
-      },
-      {
-        name: "inventory-service",
-        total: Math.round(33_390 * scale),
-        errors: Math.round(18 * scale),
-        errorRate: 0.0005,
-        p95LatencyMs: 162,
-        severity: "info" as const,
-        buckets: buckets.slice(-24).map((_, i) => 4 + (i % 3)),
-      },
-    ],
+    incidents: demoIncidents
+      .filter(({ status }) => status === "open")
+      .map((incident) => ({
+        ...incident,
+        metricName:
+          alertsRules.find(({ id }) => id === incident.sourceId)?.metricName ??
+          null,
+      })),
+    services: [
+      { name: "payments-service", total: 42_180, errorRate: 0.0238, p95LatencyMs: 418 },
+      { name: "checkout-api", total: 52_840, errorRate: 0.0092, p95LatencyMs: 284 },
+      { name: "inventory-service", total: 33_390, errorRate: 0.0005, p95LatencyMs: 162 },
+    ].map((service) => ({
+      ...service,
+      total: Math.round(service.total * scale),
+    })),
   };
 };
 
@@ -639,7 +636,7 @@ type DemoTraceRow = {
 
 const demoTraces: DemoTraceRow[] = [
   {
-    id: "8f3a9c2e7b104d65a1f092bc4e836d70",
+    id: FEATURED_TRACE_ID,
     name: "POST /v1/checkout",
     display_name: "POST /v1/checkout",
     start_time: new Date(CHECKOUT_FAILURE_MS).toISOString(),
@@ -780,7 +777,7 @@ for (let index = 0; index < 160; index += 1) {
 // The eight handpicked requests use the same three-span detail contract except
 // the featured, real 28-span waterfall.
 for (const trace of demoTraces) {
-  if (trace.id === "8f3a9c2e7b104d65a1f092bc4e836d70") continue;
+  if (trace.id === FEATURED_TRACE_ID) continue;
   trace.span_count = 3;
   trace.error_count = trace.error_count ? 3 : 0;
 }
@@ -876,7 +873,7 @@ const getTraceAttributeValues = (row: DemoTraceRow, attribute: string): string[]
     case "trace_id":
       return [row.id];
     case "dependency.name":
-      return row.id === "8f3a9c2e7b104d65a1f092bc4e836d70" || row.service_names.includes("payments-service")
+      return row.id === FEATURED_TRACE_ID || row.service_names.includes("payments-service")
         ? ["postgres", "api.stripe.com"]
         : ["postgres", "redis"];
     default:
@@ -1014,7 +1011,7 @@ const buildCorrelatedLogHref = (traceId: string, logId?: string) => {
 const originalTraceBaseMs = Date.parse(baseCheckoutSpans[0]!.start_time);
 
 const getTraceDetailPageData = (traceId: string) => {
-  if (traceId === "8f3a9c2e7b104d65a1f092bc4e836d70") {
+  if (traceId === FEATURED_TRACE_ID) {
     const spans = baseCheckoutSpans.map((s) => {
       const offsetMs = Date.parse(s.start_time) - originalTraceBaseMs;
       const durMs = Math.round(s.duration_ns / 1_000_000);
@@ -1890,12 +1887,7 @@ const demoDestinations = [
   },
 ];
 
-const getAlertsPageData = () => ({
-  alertRulesResult: {
-    success: true as const,
-    data: { rules: alertsRules },
-  },
-});
+const getAlertsPageData = () => ({ rules: alertsRules });
 
 const getAlertRuleDetailPageData = (ruleId: string) => ({
   rule: alertsRules.find((r) => r.id === ruleId) ?? alertsRules[0]!,
@@ -1911,8 +1903,8 @@ const heartbeatMonitors = [
     expectedEverySeconds: 3600,
     graceSeconds: 300,
     lastCheckInAt: minsAgoDate(18),
-    url: "https://ingest.orvo.sh/v1/heartbeats/hb_demo_cartlane",
-    secretUrl: "https://ingest.orvo.sh/v1/heartbeats/hb_demo_cartlane",
+    url: "https://ingest.orvo.sh/v1/heartbeats/hb_7c41d9e2",
+    secretUrl: "https://ingest.orvo.sh/v1/heartbeats/hb_7c41d9e2",
     destinationIds: ["dest_slack_ops", "dest_email_oncall"],
     destinations: [
       { id: "dest_slack_ops", name: "#ops-alerts", kind: "slack" as const },
@@ -2158,6 +2150,8 @@ const queryAppSearch = (term: string) => {
 };
 
 export {
+  alertsRules,
+  FEATURED_TRACE_ID,
   allMarkers,
   buildCorrelatedLogHref,
   demoDestinations,
@@ -2179,7 +2173,7 @@ export {
   getLogsPageData,
   getMarkersForWindow,
   getMetricsPageData,
-  getOverviewPageData,
+  getHomePageData,
   getServiceGraph,
   getServiceMapPageData,
   getSettingsPageData,

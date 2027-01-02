@@ -2,7 +2,7 @@ import cartlaneLogo from "@screenshots/assets/cartlane-logo.jpeg";
 import { dashboards } from "@screenshots/fixtures/dashboards";
 
 const APP_ID = "app_orvo";
-const DEFAULT_PATH = `/a/${APP_ID}/overview`;
+const DEFAULT_PATH = `/a/${APP_ID}/home`;
 
 const toHistoryState = (value: unknown): Record<string, unknown> => {
   if (!value || typeof value !== "object") return {};
@@ -33,7 +33,9 @@ const normalizeInitialUrl = () => {
   if (
     initial.pathname === "/" ||
     initial.pathname === `/a/${APP_ID}` ||
-    initial.pathname === `/a/${APP_ID}/`
+    initial.pathname === `/a/${APP_ID}/` ||
+    initial.pathname === `/a/${APP_ID}/overview` ||
+    initial.pathname === `/a/${APP_ID}/chat`
   ) {
     const dashboardSlug = initial.searchParams.get("dashboard");
     const targetPath = dashboardSlug
@@ -94,7 +96,7 @@ const parseRouteParams = (pathname: string): Record<string, string> => {
 
 const resolveRouteId = (pathname: string) => {
   const parts = pathname.split("/").filter(Boolean);
-  const section = parts[2] ?? "overview";
+  const section = parts[2] ?? "home";
   if (parts[3]) {
     const paramMap: Record<string, string> = {
       dashboards: "[dashboard_id]",

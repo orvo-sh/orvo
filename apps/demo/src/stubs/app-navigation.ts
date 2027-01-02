@@ -1,5 +1,6 @@
-import { onDestroy } from "svelte";
+import { onDestroy, tick } from "svelte";
 import { toast } from "@repo/components/ui/sonner";
+import { demoLimit } from "../sign-up";
 import {
   APP_ID,
   bumpInvalidation,
@@ -18,7 +19,7 @@ type AfterNavigatePayload = {
 const afterCallbacks = new Set<(payload: AfterNavigatePayload) => void>();
 
 const SUPPORTED_SECTIONS = new Set([
-  "overview",
+  "home",
   "dashboards",
   "deployments",
   "traces",
@@ -33,37 +34,42 @@ const SUPPORTED_SECTIONS = new Set([
   "settings",
 ]);
 
+const limits = {
+  apps: demoLimit("Create your own apps with a free trial."),
+  workspace: demoLimit("Open your own apps with a free trial."),
+  uptime: demoLimit(
+    "Uptime checks and status pages are ready in your own workspace.",
+  ),
+  alerts: demoLimit("Create alert rules in your own workspace."),
+  settings: demoLimit("Manage settings in your own workspace."),
+  dashboards: demoLimit("Build and edit dashboards in your own workspace."),
+};
+
 const getUnsupportedReason = (url: URL): string | null => {
   const parts = url.pathname.split("/").filter(Boolean);
-  if (url.pathname === "/sign-in") {
-    return "Authentication is disabled in the static demo.";
-  }
-  if (url.pathname === "/apps/new" || url.pathname === "/organizations/new") {
-    return "Creating apps or organizations is unavailable in the static demo.";
-  }
-  if (parts[0] !== "a" || parts[1] !== APP_ID) {
-    return "Only the Cartlane demo workspace is available in this preview.";
-  }
-  const section = parts[2] ?? "overview";
-  if (section === "uptime" || section === "status-pages") {
-    return "Uptime and status pages are excluded from the static demo.";
-  }
-  if (!SUPPORTED_SECTIONS.has(section)) {
-    return "This view is unavailable in the static demo.";
-  }
-  if (section === "alerts" && parts[3] === "new") {
-    return "Creating alert rules is unavailable in the static demo.";
-  }
-  if (section === "settings" && parts.length > 3) {
-    return `${parts.slice(3).join(" / ").replaceAll("-", " ")} settings are unavailable in the static demo.`;
-  }
-  if (url.searchParams.get("edit") === "1" || url.searchParams.get("new") === "1" || url.searchParams.get("duplicate") === "1") {
-    return "Dashboard editing is unavailable in the static demo.";
-  }
+  if (url.pathname === "/apps/new" || url.pathname === "/organizations/new")
+    return limits.apps;
+  if (parts[0] !== "a" || parts[1] !== APP_ID) return limits.workspace;
+  const section = parts[2] ?? "home";
+  if (section === "uptime" || section === "status-pages") return limits.uptime;
+  if (!SUPPORTED_SECTIONS.has(section)) return limits.workspace;
+  if (section === "alerts" && parts[3] === "new") return limits.alerts;
+  if (section === "settings" && parts.length > 3) return limits.settings;
+  if (["edit", "new", "duplicate"].some((key) => url.searchParams.get(key) === "1"))
+    return limits.dashboards;
   return null;
 };
 
-const navigateInternal = (
+type OnNavigate = Omit<AfterNavigatePayload, "type"> & {
+  type: AfterNavigatePayload["type"];
+  complete: Promise<void>;
+};
+const onNavigateCallbacks = new Set<
+  (navigation: OnNavigate) => void | Promise<void>
+>();
+let latestNavigation = 0;
+
+const navigateInternal = async (
   target: string | URL,
   opts?: {
     replaceState?: boolean;
@@ -76,6 +82,9 @@ const navigateInternal = (
     target instanceof URL ? new URL(target.href) : new URL(target, prevUrl);
 
   nextUrl.searchParams.delete("live");
+  // The app redirects these to Home too.
+  if (/^\/a\/[^/]+\/(overview|chat)\/?$/.test(nextUrl.pathname))
+    nextUrl.pathname = `/a/${APP_ID}/home`;
   const unsupported = getUnsupportedReason(nextUrl);
   if (unsupported) {
     toast.info(unsupported);
@@ -94,8 +103,6 @@ const navigateInternal = (
       : opts?.replaceState
         ? "replace"
         : "push";
-  setDemoLocation(nextUrl, opts?.state, mode);
-
   const toSnap = {
     url: nextUrl,
     params: parseRouteParams(nextUrl.pathname),
@@ -103,6 +110,19 @@ const navigateInternal = (
   };
 
   const navType = opts?.type ?? "goto";
+
+  // Like SvelteKit, wait for onNavigate callbacks (the composer's view
+  // transition) before changing the page, then tell them it has rendered.
+  const navigation = ++latestNavigation;
+  let markComplete = () => {};
+  const complete = new Promise<void>((done) => (markComplete = done));
+  const pending = [...onNavigateCallbacks]
+    .map((cb) => cb({ from: fromSnap, to: toSnap, type: navType, complete }))
+    .filter((result) => result instanceof Promise);
+  if (pending.length) await Promise.all(pending);
+  if (navigation !== latestNavigation) return markComplete();
+
+  setDemoLocation(nextUrl, opts?.state, mode);
   if (navType !== "popstate" && prevUrl.pathname === nextUrl.pathname) {
     window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state }));
   }
@@ -113,6 +133,8 @@ const navigateInternal = (
       // Keep navigation resilient across subscribers.
     }
   }
+  await tick();
+  markComplete();
 };
 
 const goto = async (
@@ -125,7 +147,7 @@ const goto = async (
     state?: Record<string, unknown>;
   },
 ) => {
-  navigateInternal(url, {
+  await navigateInternal(url, {
     replaceState: opts?.replaceState,
     state: opts?.state,
     type: "goto",
@@ -165,7 +187,14 @@ const afterNavigate = (cb: (payload: AfterNavigatePayload) => void) => {
 };
 
 const beforeNavigate = (_cb: (navigation: never) => void) => {};
-const onNavigate = (_cb: (navigation: never) => void) => {};
+const onNavigate = (
+  cb: (navigation: OnNavigate) => void | Promise<void>,
+) => {
+  onNavigateCallbacks.add(cb);
+  onDestroy(() => {
+    onNavigateCallbacks.delete(cb);
+  });
+};
 
 export {
   afterNavigate,

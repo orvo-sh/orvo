@@ -16,63 +16,66 @@ preview, build with `pnpm --filter @orvo/demo exec vite build --outDir /tmp/orvo
 and serve that directory on a separate loopback port. The CSP is intended for the
 static build; Vite's development WebSocket is deliberately blocked.
 
-Compact blue coachmarks point to the next actionable control without reserving
-page width or blocking exploration. The release marker starts the question;
-the comparison offers a direct representative failed checkout, followed by the
-native waterfall span, Correlated logs action, and matching timeout event.
-Each hint has an arrow, a non-interactive target ring, observed-fact progress,
-and a dismiss control. Reduced motion disables the pulse.
+## Scout
 
-The representative checkout failed after v2.14.3 and includes matching spans and
-logs. Its link lives in the real release comparison; all native trace lists and
-filters remain available. Hints follow actual URL and visible evidence state,
-reposition on scroll and resize, and move inside native mobile detail sheets.
-The demo-only Deployment completed badge describes rollout rather than health.
+The demo runs the app's own chat state, composer, messages, rail and history.
+`vite.config.ts` swaps only the network transport: `src/scout/transport.ts`
+streams recorded answers from `src/scout/answers.ts`.
 
-Observed evidence collects only when the native comparison, selected pool detail,
-and matching timeout log detail enter view. The finding requires all three facts:
-errors 0.42% → 2.38% and p95 192 → 418ms after the release; a 1.80s pool wait with
-20 active/0 idle connections; and the matching connection timeout log. It concludes
-that this request failed waiting for a database connection, without claiming the
-release caused the regression or inventing a code diff.
+Every question Home suggests, at every time range, has a recorded answer, as do
+the heartbeat prompts and the alert-rule review and threshold prompts. Trace and
+deployment links in answers open real views. Anything else gets a short reply
+saying this is a demo workspace, a **Start free trial** button, and the
+questions that do work. Conversations live in session storage.
 
-Session storage preserves evidence, hint dismissal, and the last case
-URL including filters and selected span. Exploring elsewhere offers Return to
-investigation; resuming hints preserves progress. Restart investigation
-explicitly clears evidence and returns to orientation. Storage restrictions are
-nonfatal. URLs preserve native selections, filters, and browser history.
+Answers quote fixture numbers, so change them together. Scout describes timing
+and correlation; it must not claim a cause the telemetry doesn't show. When the
+app offers a new suggestion, add an answer; a test fails if Home's are missing
+one.
 
-The real span panel currently has no trace-to-logs action. A demo-only Vite alias
-wraps it with a shared Orvo Button linking to the real Logs page. It carries the
-selected trace ID, a range around that request (250ms context on either side), and
-ascending order. It works for every retained trace, independently of guide state.
-Phone details use full-width native sheets; Return to waterfall restores focus to
-the selected span. The native log-detail
-Trace link returns to the matching waterfall. No shared app component is modified. A small demo adapter also marks rising
-overview error rates as a regression, using the real card’s reverse-trend option.
-Scout, live streaming, and write mutations report that they are unavailable.
-Manual refresh continues to query the retained records locally.
+## Tour
+
+`src/tour/` is an optional five-step walkthrough: ask Scout, read the answer,
+compare the release, find the slow span, read its connection pool. It ends on a
+recap with the trial link. Phones skip the last step because span details open in
+a sheet.
+
+- The step comes from the URL, so browser Back, reloads and using the product's
+  own controls all keep the tour in step.
+- A spotlight dims everything but the target and glides between targets. It
+  never blocks: a click elsewhere still lands and pauses the tour, leaving a
+  **Continue tour** pill. Escape pauses too.
+- Reduced motion removes the movement. Declined or finished tours don't return
+  unless started from the sidebar.
+
+## Limits
+
+Actions that need a real workspace call `demoLimit` in `src/sign-up.ts`. Its
+messages appear as a toast with a **Start free trial** action instead of an
+error. Write them as what someone can do in their own workspace. Don't add demo
+badges or notices to product screens.
+
+Links go to `https://app.orvo.sh/sign-up`, set in `src/sign-up.ts` with the trial
+terms. Keep the terms in step with the site's pricing.
+
+## Data
 
 Fixtures retain 168 unique requests and 676 logs, including eight ordered events
 for the featured checkout. Generic requests have coherent three-span waterfalls;
 the featured request keeps the real 28-span waterfall. Timestamps are relative to
 a tab-session clock preserved across reloads, versions follow their deployment, and errors occur after
-the regressing release. Errors are deliberately retained more densely. A quiet
-note distinguishes bounded retained samples and their histogram from full synthetic
-traffic aggregates in release charts. There is no claim that 168 objects enumerate
+the regressing release. Errors are deliberately retained more densely. Release
+charts show full traffic, while lists and log volume show these records. There is no claim that 168 objects enumerate
 all 6,420 post-release requests. Filtering, sorting, time ranges, suggestions,
 refresh, and reverse correlation run locally against these records.
 
 Before accepting changes, walk the built entry point at desktop and 390×844:
 
-- Start from Overview, compare the release, and open the representative checkout.
-- Verify no pool answer appears before selecting its real waterfall span.
-- Inspect the pool, follow Correlated logs, open the timeout, and use the native
-  reverse Trace link. Confirm all three facts before the final finding appears.
-- Verify each hint points to its real target and leaves it clickable.
-- Dismiss hints, explore elsewhere, resume the saved selected span, and reload.
-- Restart and confirm evidence clears; independently explore the full error list.
-- Exercise keyboard and touch, dark mode, reduced motion, and unsupported Scout.
+- Take the tour with its own buttons, then again with the product's controls.
+  Try Back, reload, Escape and a click outside the spotlight.
+- Send each Home suggestion, then type something unscripted. Follow the links.
+- Open every sidebar page; fixtures drift when the app's page data changes.
+- Check dark mode, keyboard and reduced motion.
 - Check page/console errors and network requests; none should leave this origin.
 
 Fixture contracts verify bounded samples, nested span timings, matching trace and

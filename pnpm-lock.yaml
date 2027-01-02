@@ -253,6 +253,9 @@ importers:
 
   apps/demo:
     dependencies:
+      '@ai-sdk/svelte':
+        specifier: ^5.0.52
+        version: 5.0.52(svelte@5.55.9(@typescript-eslint/types@8.57.1))(zod@4.4.3)
       '@internationalized/date':
         specifier: ^3.12.0
         version: 3.12.1
@@ -265,6 +268,9 @@ importers:
       '@tabler/icons-svelte':
         specifier: ^3.44.0
         version: 3.44.0(svelte@5.55.9(@typescript-eslint/types@8.57.1))
+      ai:
+        specifier: ^7.0.52
+        version: 7.0.52(zod@4.4.3)
       d3-force:
         specifier: ^3.0.0
         version: 3.0.0
@@ -286,6 +292,9 @@ importers:
       layerchart:
         specifier: 2.0.0-next.48
         version: 2.0.0-next.48(@sveltejs/kit@2.60.1(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.0.0(svelte@5.55.9(@typescript-eslint/types@8.57.1))(vite@8.0.13(@types/node@24.12.0)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.3)(yaml@2.9.0)))(svelte@5.55.9(@typescript-eslint/types@8.57.1))(typescript@5.9.3)(vite@8.0.13(@types/node@24.12.0)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.3)(yaml@2.9.0)))(svelte@5.55.9(@typescript-eslint/types@8.57.1))(zod@4.4.3)
+      mermaid:
+        specifier: ^11.16.1
+        version: 11.16.1
       mode-watcher:
         specifier: ^1.1.0
         version: 1.1.0(svelte@5.55.9(@typescript-eslint/types@8.57.1))
@@ -4727,9 +4736,6 @@ packages:
 
   dom-accessibility-api@0.6.3:
     resolution: {integrity: sha512-7ZgogeTnjuHbo+ct10G9Ffp0mif17idi0IyWNVA/wcwcm7NPOD/WEHVP3n7n3MhXqxoIYm8d6MuZohYWIZ4T3w==}
-
-  dompurify@3.4.13:
-    resolution: {integrity: sha512-2vmYIoqjze2d+kakP8S/nS5shfsl587kzwEjcGlTdiksUVgFHnFCsLYDVj/JNqJVOQZGSYBTmuycv0PodwmnMQ==}
 
   dompurify@3.5.2:
     resolution: {integrity: sha512-RvrJuC66vrhoj+qX7KJCM8b4831WYkav0NakRZhnAT283CIBYTfl87wAkqO6r9OPKJDoaNcMexNQRIDW94azOg==}
@@ -11308,10 +11314,6 @@ snapshots:
 
   dom-accessibility-api@0.6.3: {}
 
-  dompurify@3.4.13:
-    optionalDependencies:
-      '@types/trusted-types': 2.0.7
-
   dompurify@3.5.2:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
@@ -12204,7 +12206,7 @@ snapshots:
       d3-sankey: 0.12.3
       dagre-d3-es: 7.0.14
       dayjs: 1.11.20
-      dompurify: 3.4.13
+      dompurify: 3.5.2
       es-toolkit: 1.50.0
       katex: 0.16.47
       khroma: 2.1.0
