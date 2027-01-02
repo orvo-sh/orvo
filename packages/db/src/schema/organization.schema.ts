@@ -15,6 +15,7 @@ const organization = pgTable(
     name: text('name').notNull(),
     slug: text('slug').notNull().unique(),
     logo: text('logo'),
+    metadata: text('metadata'),
     stripeCustomerId: text('stripe_customer_id'),
     billingPlan: billingPlan('billing_plan'),
     billingStatus: billingStatus('billing_status'),

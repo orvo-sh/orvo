@@ -67,7 +67,7 @@ export const POST: RequestHandler = async (event) => {
           audience: `${mcpOrigin}/api/mcp`,
           issuer: `${mcpOrigin}/api/auth`,
         },
-        scopes: ["mcp:read"],
+        requiredScopes: ["mcp:read"],
       });
   } catch {
     return unauthorized(mcpOrigin);

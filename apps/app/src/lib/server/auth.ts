@@ -454,6 +454,7 @@ const createAuth = (
         resources: [`${config.baseUrl}/api/mcp`],
         enforcePerClientResources: false,
         allowDynamicClientRegistration: true,
+        clientRegistrationDefaultApplicationType: "infer",
         allowUnauthenticatedClientRegistration: true,
         silenceWarnings: {
           oauthAuthServerConfig: true,
