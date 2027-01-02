@@ -3,7 +3,7 @@
   import { Button } from '@repo/components/ui/button';
   import { IconArrowRight } from '@tabler/icons-svelte';
   import MapIcon from './map-icon.svelte';
-  import { column, edges, HEIGHT, NODE, nodes, route, WIDTH, type MapNode } from './map-data';
+  import { column, edges, HEIGHT, NODE, nodes, route, WIDTH } from './map-data';
 
   /** Nodes and the side panel follow `service-node.svelte` and `service-inspector.svelte` in the app. */
   const byId = new Map(nodes.map((node) => [node.id, node]));
@@ -22,7 +22,6 @@
     ])
   );
 
-  const number = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
   const rate = ({ errors, total }: { errors: number; total: number }, digits = 1) => {
     const value = (errors / total) * 100;
     if (!value) return '0%';
@@ -40,12 +39,6 @@
   };
   const openOnPicked = (element: HTMLElement) => {
     element.scrollLeft = column(byId.get(picked)!) - 90;
-  };
-  const kinds: Record<MapNode['kind'], string> = {
-    service: 'Instrumented service',
-    database: 'External database',
-    messaging: 'External messaging',
-    external: 'External API'
   };
 </script>
 
@@ -110,10 +103,6 @@
             <span class="truncate text-sm font-medium">{item.id}</span>
           </span>
           <span class="text-muted-foreground flex w-full justify-between text-xs tabular-nums">
-            <span>{number.format(item.total)} {item.kind === 'service' ? 'spans' : 'calls'}</span>
-            {#if item.kind !== 'service'}<span>External</span>{/if}
-          </span>
-          <span class="text-muted-foreground flex w-full justify-between text-xs tabular-nums">
             <span class={failing(item) ? 'text-destructive' : ''}>{rate(item)} errors</span>
             <span>p95 {latency(item.p95)}</span>
           </span>
@@ -129,47 +118,44 @@
     aria-live="polite"
   >
     <div class="flex flex-col lg:absolute lg:inset-0">
-      <div class="flex items-center gap-3 px-4 py-4">
+      <p class="flex items-center gap-2.5 px-5 pt-5 text-sm font-medium">
         <MapIcon icon={node.icon} class="size-5" />
-        <div class="min-w-0">
-          <p class="truncate text-sm font-medium">{node.id}</p>
-          <p class="text-muted-foreground mt-0.5 text-xs">{kinds[node.kind]}</p>
-        </div>
-      </div>
-      <dl class="grid grid-cols-2 gap-x-5 gap-y-4 border-t px-4 pt-4 pb-5 text-xs tabular-nums">
-        {#each [{ name: node.kind === 'service' ? 'Spans' : 'Calls', value: node.total.toLocaleString('en-US') }, { name: 'p95 latency', value: latency(node.p95) }, { name: 'Errors', value: node.errors.toLocaleString('en-US'), bad: node.errors > 0 }, { name: 'Error rate', value: rate(node, 2), bad: failing(node) }] as item (item.name)}
+        <span class="truncate">{node.id}</span>
+      </p>
+      <dl class="grid grid-cols-2 gap-x-5 px-5 pt-5 pb-6 tabular-nums">
+        {#each [{ name: 'Error rate', value: rate(node, 2), bad: failing(node) }, { name: 'p95 latency', value: latency(node.p95) }] as item (item.name)}
           <div>
-            <dt class="text-muted-foreground">{item.name}</dt>
-            <dd class={cn('mt-1 text-base font-medium', item.bad && 'text-destructive')}>
+            <dt class="text-muted-foreground text-xs">{item.name}</dt>
+            <dd
+              class={cn('mt-1 text-xl font-medium tracking-tight', item.bad && 'text-destructive')}
+            >
               {item.value}
             </dd>
           </div>
         {/each}
       </dl>
-      <div class="min-h-0 flex-1 lg:overflow-y-auto">
+      <div class="min-h-0 flex-1 space-y-4 border-t py-4 lg:overflow-y-auto">
         {#each directions as { title, side, list } (title)}
           {#if list.length}
-            <section class="border-t py-3" aria-label={title}>
-              <h3 class="text-muted-foreground mb-1 px-4 text-xs font-medium">
-                {title}<span class="ml-1.5 font-normal tabular-nums">{list.length}</span>
-              </h3>
+            <section aria-label={title}>
+              <h3 class="text-muted-foreground mb-1 px-5 text-xs">{title}</h3>
               {#each list as edge (edge[side])}
                 {@const other = byId.get(edge[side])!}
                 <Button
                   variant="ghost"
-                  class="mx-1.5 h-auto min-h-11 w-[calc(100%-0.75rem)] justify-between gap-3 px-2.5 py-1.5 text-sm font-normal"
+                  class="mx-2 h-9 w-[calc(100%-1rem)] justify-between gap-3 px-3 text-sm font-normal"
                   onclick={() => pick(other.id)}
                 >
                   <span class="flex min-w-0 items-center gap-2.5">
                     <MapIcon icon={other.icon} />
                     <span class="truncate">{other.id}</span>
                   </span>
-                  <span class="text-muted-foreground shrink-0 text-right text-xs tabular-nums">
-                    <span class="block">{number.format(edge.total)} calls</span>
-                    <span class={cn('block', failing(edge) && 'text-destructive')}
-                      >{rate(edge, 2)} errors</span
-                    >
-                  </span>
+                  <span
+                    class={cn(
+                      'text-muted-foreground shrink-0 text-xs tabular-nums',
+                      failing(edge) && 'text-destructive'
+                    )}>{rate(edge)} errors</span
+                  >
                 </Button>
               {/each}
             </section>

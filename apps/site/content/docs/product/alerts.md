@@ -1,8 +1,8 @@
 ---
 title: Alerts
-seoTitle: Alerting on metrics and request signals
-description: Create metric threshold alert rules over request and OTLP signals with email, Slack, and webhook notifications.
-updated: 2026-12-31
+seoTitle: Create metric alert rules
+description: How to create alert rules in Orvo, with example conditions, filters, notification settings, and what happens when data is missing.
+updated: 2027-01-02
 order: 7
 previous: product/dashboards
 next: product/heartbeats
@@ -25,6 +25,23 @@ Every alert rule evaluates a single numeric metric over a rolling window from on
 - **Ingested OTLP metrics (`POST /v1/metrics`):** Any `gauge`, `sum` (monotonic or non-monotonic), or explicit-bucket `histogram` metric whose type, unit, and monotonicity remain consistent across samples.
 
 New apps come with two enabled default rules: **High error rate** (`$request.error_rate` average `> 5%` over `5` minutes) and **Slow requests** (`$request.duration` `p95` `> 1000 ms` over `15` minutes).
+
+## Example rules
+
+Use these as a starting point, then adjust the threshold to what's normal for your app. Look at the metric over the last week in [Metrics](/docs/product/metrics) first.
+
+| To catch | Metric and measure | Condition | Filters |
+| --- | --- | --- | --- |
+| Failing requests | `$request.error_rate`, **Average** | `> 2%` over `5` minutes | `service.name`, `deployment.environment` |
+| Slow requests | `$request.duration`, **95th percentile (p95)** | `> 1000 ms` over `10` minutes | `service.name` |
+| Traffic that suddenly drops | `$request.count`, **Events per minute** | `<` your quietest normal minute, over `15` minutes | `deployment.environment` |
+| A container running hot | `container.cpu.utilization`, **Average** | `> 85%` over `10` minutes | `container.name` |
+| A server running out of CPU | `system.cpu.utilization`, **Average** | `< 10%` over `10` minutes | `state` is `idle`, and `host.name` |
+| A server running out of memory | `system.memory.utilization`, **Average** | `> 90%` over `10` minutes | `state` is `used`, and `host.name` |
+
+Host CPU and memory arrive as one series per `state`, so add the `state` filter. For CPU, alert when `idle` gets low. Host rules cover the whole app rather than each server, so add `host.name` too or a busy server can hide among quiet ones.
+
+A rule for dropping traffic only fires while some requests still arrive. If traffic stops completely there is nothing to measure and the rule shows **No data**. Use a [Heartbeat](/docs/product/heartbeats) to find out when something stops altogether.
 
 ## Create an alert rule
 

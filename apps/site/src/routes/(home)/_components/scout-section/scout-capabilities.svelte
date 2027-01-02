@@ -91,7 +91,7 @@
             Use Claude, Codex, or Cursor to investigate Orvo telemetry through MCP, with read-only
             access to your organisation.
             <a
-              href="/docs/integrations/mcp"
+              href="/product/mcp-server"
               class="text-foreground inline-flex items-center text-base underline underline-offset-4"
             >
               Explore MCP <IconArrowRight class="ml-1 size-4" aria-hidden="true" />

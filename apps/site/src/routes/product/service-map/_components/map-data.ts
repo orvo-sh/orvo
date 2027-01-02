@@ -1,49 +1,38 @@
-type Icon =
-  | 'nodejs'
-  | 'go'
-  | 'python'
-  | 'rust'
-  | 'postgresql'
-  | 'stripe'
-  | 'redis'
-  | 'kafka'
-  | 'resend';
+type Icon = 'nodejs' | 'go' | 'python' | 'rust' | 'postgresql' | 'stripe' | 'redis' | 'kafka';
 type MapNode = {
   id: string;
   /** Callers sit on the left and what they call on the right. */
   column: 0 | 1 | 2 | 3;
   y: number;
   icon: Icon;
-  kind: 'service' | 'database' | 'messaging' | 'external';
   total: number;
   errors: number;
   p95: number;
 };
 type Edge = { from: string; to: string; total: number; errors: number };
 
-const NODE = { width: 166, height: 104 };
+const NODE = { width: 166, height: 76 };
 const GAP = 42;
 const PAD = 12;
-const ROW = 120;
+const TOP = 24;
+const ROW = 116;
 const WIDTH = PAD * 2 + NODE.width * 4 + GAP * 3;
-const HEIGHT = PAD * 2 + ROW * 4 + NODE.height;
-const row = (index: number) => PAD + index * ROW;
+const HEIGHT = TOP * 2 + ROW * 3 + NODE.height;
+const row = (index: number) => TOP + index * ROW;
 
 // The same shop, hour, and numbers as the product screenshots.
 // prettier-ignore
 const nodes: MapNode[] = [
-  { id: 'api-gateway', column: 0, y: row(1.5), icon: 'go', kind: 'service', total: 518420, errors: 1142, p95: 89 },
-  { id: 'checkout-api', column: 1, y: row(3), icon: 'nodejs', kind: 'service', total: 64820, errors: 612, p95: 412 },
-  { id: 'auth-service', column: 2, y: row(0), icon: 'go', kind: 'service', total: 148200, errors: 14, p95: 38 },
-  { id: 'inventory-service', column: 2, y: row(1), icon: 'python', kind: 'service', total: 94180, errors: 24, p95: 162 },
-  { id: 'shipping-service', column: 2, y: row(2), icon: 'rust', kind: 'service', total: 41920, errors: 12, p95: 94 },
-  { id: 'payments-service', column: 2, y: row(3), icon: 'nodejs', kind: 'service', total: 28450, errors: 1084, p95: 1820 },
-  { id: 'notifications', column: 2, y: row(4), icon: 'nodejs', kind: 'service', total: 22640, errors: 6, p95: 186 },
-  { id: 'redis', column: 3, y: row(0), icon: 'redis', kind: 'database', total: 132680, errors: 0, p95: 11 },
-  { id: 'postgres', column: 3, y: row(1), icon: 'postgresql', kind: 'database', total: 178420, errors: 428, p95: 84 },
-  { id: 'kafka', column: 3, y: row(2), icon: 'kafka', kind: 'messaging', total: 48390, errors: 4, p95: 28 },
-  { id: 'api.stripe.com', column: 3, y: row(3), icon: 'stripe', kind: 'external', total: 24180, errors: 648, p95: 816 },
-  { id: 'api.resend.com', column: 3, y: row(4), icon: 'resend', kind: 'external', total: 18420, errors: 6, p95: 214 }
+  { id: 'api-gateway', column: 0, y: row(1.5), icon: 'go', total: 518420, errors: 1142, p95: 89 },
+  { id: 'checkout-api', column: 1, y: row(3), icon: 'nodejs', total: 64820, errors: 612, p95: 412 },
+  { id: 'auth-service', column: 2, y: row(0), icon: 'go', total: 148200, errors: 14, p95: 38 },
+  { id: 'inventory-service', column: 2, y: row(1), icon: 'python', total: 94180, errors: 24, p95: 162 },
+  { id: 'shipping-service', column: 2, y: row(2), icon: 'rust', total: 41920, errors: 12, p95: 94 },
+  { id: 'payments-service', column: 2, y: row(3), icon: 'nodejs', total: 28450, errors: 1084, p95: 1820 },
+  { id: 'redis', column: 3, y: row(0), icon: 'redis', total: 132680, errors: 0, p95: 11 },
+  { id: 'postgres', column: 3, y: row(1), icon: 'postgresql', total: 178420, errors: 428, p95: 84 },
+  { id: 'kafka', column: 3, y: row(2), icon: 'kafka', total: 48390, errors: 4, p95: 28 },
+  { id: 'api.stripe.com', column: 3, y: row(3), icon: 'stripe', total: 24180, errors: 648, p95: 816 },
 ];
 const edge = (from: string, to: string, total: number, errors: number): Edge => ({
   from,
@@ -61,16 +50,13 @@ const edges: Edge[] = [
   edge('checkout-api', 'inventory-service', 41780, 15),
   edge('checkout-api', 'shipping-service', 41920, 12),
   edge('checkout-api', 'payments-service', 28450, 1084),
-  edge('checkout-api', 'notifications', 18420, 6),
   edge('checkout-api', 'postgres', 62100, 28),
   edge('inventory-service', 'redis', 24180, 0),
   edge('inventory-service', 'postgres', 37300, 0),
   edge('shipping-service', 'redis', 12100, 0),
   edge('payments-service', 'postgres', 44820, 394),
   edge('payments-service', 'api.stripe.com', 24180, 648),
-  edge('payments-service', 'kafka', 27360, 4),
-  edge('notifications', 'kafka', 21030, 0),
-  edge('notifications', 'api.resend.com', 18420, 6)
+  edge('payments-service', 'kafka', 27360, 4)
 ].sort((a, b) => b.total - a.total);
 
 const column = (node: MapNode) => PAD + node.column * (NODE.width + GAP);

@@ -1,8 +1,8 @@
 ---
 title: MCP
-seoTitle: MCP server for AI coding agents
-description: Connect external AI coding assistants to Orvo's read-only OAuth MCP server and its 14 telemetry tools.
-updated: 2026-12-31
+seoTitle: Connect an MCP client
+description: How to connect Claude Code, Cursor, Codex, or another MCP client to Orvo, and what each of its 14 read-only tools returns.
+updated: 2027-01-02
 order: 5
 previous: integrations/github
 next: reference/api

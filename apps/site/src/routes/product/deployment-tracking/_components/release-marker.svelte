@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Portrait from '$lib/crayon/portrait.svelte';
   import { Card } from '@repo/components/ui/card';
   import { clock, minuteByMinute, SHIPPED } from '../../_components/checkout-hour';
   import LineChart from '../../_components/line-chart.svelte';
@@ -37,8 +38,10 @@
     <p class="text-muted-foreground">
       feat: tighten pg-pool checkout acquisition timeout to 1800ms
     </p>
-    <p class="text-muted-foreground flex justify-between gap-2">
-      <span>Alex Rivera</span><span class="tabular-nums">Nov 26, 2:24 PM</span>
+    <p class="text-muted-foreground flex items-center justify-between gap-2">
+      <span class="flex items-center gap-1.5"
+        ><Portrait name="alex" class="size-5" />Alex Rivera</span
+      ><span class="tabular-nums">Nov 26, 2:24 PM</span>
     </p>
   </div>
 </Card>

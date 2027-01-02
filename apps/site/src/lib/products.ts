@@ -33,7 +33,7 @@ const products = [
   {
     slug: 'deployment-tracking',
     title: 'Deployment tracking',
-    content: 'Record releases from CI/CD, see them on charts, and spot post-deploy regressions.'
+    content: 'Record releases and see what changed after each one.'
   },
   {
     slug: 'scout-ai',

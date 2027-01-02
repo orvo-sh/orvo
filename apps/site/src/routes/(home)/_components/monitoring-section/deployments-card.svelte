@@ -220,7 +220,7 @@
       Record releases from GitHub Actions or any CI/CD pipeline, annotate charts, and compare before
       and after performance.
       <a
-        href="/docs/product/deployments"
+        href="/product/deployment-tracking"
         class="text-foreground inline-flex items-center text-base underline underline-offset-4"
       >
         Explore deployments <IconArrowRight class="ml-1 size-4" aria-hidden="true" />

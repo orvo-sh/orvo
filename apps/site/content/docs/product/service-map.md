@@ -1,8 +1,8 @@
 ---
 title: Service map
-seoTitle: Service map and dependency visualization
-description: Visualize service dependencies, databases, queues, and external APIs observed in your traces.
-updated: 2026-12-31
+seoTitle: Read the service map
+description: How to read the Orvo service map, work out which service is causing a problem, and open the traces behind it.
+updated: 2027-01-02
 order: 4
 previous: product/traces
 next: product/metrics
@@ -16,6 +16,20 @@ The **Service map** page builds a live dependency graph from your OpenTelemetry 
   <img src="/docs/screenshots/product/service-map.webp" alt="Cartlane service map showing instrumented services, databases, Kafka, Stripe, and Resend dependencies with elevated errors on payments-service" loading="lazy" />
   <figcaption>The Service map showing instrumented services alongside external databases, queues, and third-party APIs.</figcaption>
 </figure>
+
+## Find the cause of a problem
+
+When several services look unhealthy at once, work from left to right. Errors and latency usually travel back to whoever made the call, so the cause is often the last red node on the path.
+
+| What you see | What to check |
+| --- | --- |
+| A service is red and everything it calls is healthy | The problem is probably inside that service. Click **View traces** and look for its own failing span. |
+| A service and something it calls are both red | Start with the one being called. |
+| A database or API is red for one caller but not the others | Click it and compare the callers under **Upstream**. The caller's own connection pool, query, or credentials are more likely than an outage. |
+| Nothing is red, but p95 latency is high along a path | Follow the highest p95 downstream, then open its traces and sort by **Duration**. |
+| A connection you didn't expect | Click the service and check **Downstream**. |
+
+Change the time range to an hour before the problem started and compare. That tells you whether a high number is new or normal for that service.
 
 ## What data it needs
 
@@ -58,7 +72,7 @@ In the inspector you can:
 
 ## Query the service map from an assistant
 
-The Service map page does not have a header **Open Scout** button—open [Scout](/docs/product/scout) from the sidebar instead. Both **Scout** and the [MCP server](/docs/integrations/mcp) expose `get_service_graph`, which returns up to 50 nodes and 100 edges for a given `time` window.
+The Service map page does not have a header **Open Scout** button—ask [Scout](/docs/product/scout) from **Home** instead. Both **Scout** and the [MCP server](/docs/integrations/mcp) expose `get_service_graph`, which returns up to 50 nodes and 100 edges for a given `time` window.
 
 ## Troubleshooting
 

@@ -1,7 +1,4 @@
 <script lang="ts">
-  import { NodejsIcon } from '@repo/components/icons/nodejs';
-  import { PostgresqlIcon } from '@repo/components/icons/postgresql';
-  import { StripeIcon } from '@repo/components/icons/stripe';
   import DetailCard from '../../_components/app-ui/detail-card.svelte';
   import Segmented from '../../_components/app-ui/segmented.svelte';
   import { failedCheckout, healthyCheckout } from '../../_components/app-ui/spans';
@@ -16,11 +13,6 @@
     value,
     label: `payments ${value}`
   }));
-  const technologies = {
-    nodejs: { name: 'Node.js', icon: NodejsIcon },
-    postgresql: { name: 'PostgreSQL', icon: PostgresqlIcon },
-    stripe: { name: 'Stripe', icon: StripeIcon }
-  };
 
   let version = $state<Version>('v2.14.3');
   let picked = $state<Record<Version, string>>({
@@ -29,9 +21,6 @@
   });
   const trace = $derived(releases[version]);
   const span = $derived(trace.spans.find(({ id }) => id === picked[version])!);
-  const technology = $derived(
-    span.icon && span.icon !== 'http' ? technologies[span.icon] : undefined
-  );
   const duration = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(2)}s` : `${ms}ms`);
   const clock = (offset: number) =>
     `Nov 26, 2026, ${new Date(trace.at + offset).toISOString().slice(11, 23)}`;
@@ -74,12 +63,7 @@
       <!-- As tall as the waterfall on wide screens, with the rest a scroll away, as in the app. -->
       <div class="lg:absolute lg:inset-0 lg:overflow-y-auto">
         <p class="border-b px-4 py-3 text-sm">{span.name}</p>
-        <div class="flex flex-col gap-3 p-3 pt-1">
-          {#if technology}
-            <p class="text-secondary-foreground flex items-center gap-2 px-2 pt-2 text-xs">
-              <technology.icon class="size-4 rounded-[3px]" alt="" />{technology.name}
-            </p>
-          {/if}
+        <div class="flex flex-col gap-3 p-3">
           <DetailCard title="Overview" fields={overview} />
           {#if attributes.length}<DetailCard title="Span attributes" fields={attributes} />{/if}
         </div>

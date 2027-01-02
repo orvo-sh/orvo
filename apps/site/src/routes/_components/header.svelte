@@ -1,22 +1,24 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
+  import ProductDoodle from '$lib/crayon/product-doodle.svelte';
   import { products } from '$lib/products';
   import { track } from '@repo/analytics';
-  import { cn } from '@repo/components';
   import { GitHubIcon } from '@repo/components/icons/github';
   import { OrvoLogo } from '@repo/components/icons/orvo-logo';
   import { Button, buttonVariants } from '@repo/components/ui/button';
   import * as NavigationMenu from '@repo/components/ui/navigation-menu';
   import * as Sheet from '@repo/components/ui/sheet';
   import { IconMenu, IconX } from '@tabler/icons-svelte';
-  import type { HTMLAttributes } from 'svelte/elements';
 
-  const productFeatures = products.map(({ slug, title, content }) => ({
-    href: `/product/${slug}`,
-    title,
-    content
-  }));
+  const pages = [
+    { href: '/pricing', title: 'Pricing' },
+    { href: '/docs', title: 'Docs' },
+    { href: '/blog', title: 'Blog' }
+  ] as const;
 
   let mobileSheetOpen = $state(false);
+  // Let the link be followed before the sheet takes it off the page.
+  const closeSheet = () => queueMicrotask(() => (mobileSheetOpen = false));
   let scrollY = $state(0);
 </script>
 
@@ -30,22 +32,40 @@
   <div
     class="relative mx-auto flex max-w-6xl items-center justify-between px-3 py-2 sm:px-6 sm:py-3 lg:py-4"
   >
-    <a href="/">
+    <a href={resolve('/')}>
       <OrvoLogo class="size-10" />
     </a>
 
     <NavigationMenu.Root viewport={false} class="ml-auto hidden justify-end lg:flex">
       <NavigationMenu.List class="gap-2">
-        <NavigationMenu.Item>
+        <!-- Not positioned, so the menu lines up with the end of the bar instead of this item. -->
+        <NavigationMenu.Item class="static">
           <NavigationMenu.Trigger
             class={buttonVariants({ variant: 'link', class: 'text-foreground bg-transparent!' })}
           >
             Product
           </NavigationMenu.Trigger>
-          <NavigationMenu.Content class="left-0 w-[440px] p-2 md:w-[440px]">
-            <ul class="grid grid-cols-2 gap-1">
-              {#each productFeatures as feature (feature.href)}
-                {@render ListItem(feature)}
+          <NavigationMenu.Content class="right-0 left-auto w-[820px] p-2 md:w-[820px]">
+            <ul class="grid grid-cols-3 gap-1">
+              {#each products as { slug, title, content } (slug)}
+                <li>
+                  <NavigationMenu.Link>
+                    {#snippet child()}
+                      <a
+                        href={resolve(`/product/${slug}`)}
+                        class="hover:bg-accent focus-visible:bg-accent flex h-full gap-3.5 rounded-lg p-3 leading-snug transition-colors outline-none select-none"
+                      >
+                        <ProductDoodle {slug} class="mt-0.5 size-8 shrink-0" />
+                        <span class="min-w-0 space-y-1">
+                          <span class="text-foreground block text-sm font-medium">{title}</span>
+                          <span class="text-muted-foreground block text-sm leading-snug"
+                            >{content}</span
+                          >
+                        </span>
+                      </a>
+                    {/snippet}
+                  </NavigationMenu.Link>
+                </li>
               {/each}
             </ul>
           </NavigationMenu.Content>
@@ -119,7 +139,7 @@
     </NavigationMenu.Root>
     <Sheet.Root bind:open={mobileSheetOpen}>
       <Sheet.Trigger>
-        {#snippet child({ props }: { props: any })}
+        {#snippet child({ props }: { props: Record<string, unknown> })}
           <Button variant="outline" size="icon" class="lg:hidden" {...props}>
             <IconMenu data-slot="button-icon" />
             <span class="sr-only">Open menu</span>
@@ -129,164 +149,79 @@
 
       <Sheet.Content
         side="right"
-        class="w-full max-w-sm gap-0 p-0 lg:hidden"
+        class="gap-0 p-0 data-[side=right]:w-full lg:hidden"
         showCloseButton={false}
       >
-        <Sheet.Header class="flex-row items-center justify-between border-b px-3 py-2">
-          <Sheet.Title>Menu</Sheet.Title>
+        <!-- Same height and spacing as the bar behind it, so the logo and button stay put. -->
+        <Sheet.Header
+          class="flex-row items-center justify-between border-b px-3 py-2 sm:px-6 sm:py-3"
+        >
+          <Sheet.Title class="sr-only">Menu</Sheet.Title>
+          <a href={resolve('/')} onclick={closeSheet}><OrvoLogo class="size-10" /></a>
           <Sheet.Close>
             {#snippet child({ props })}
-              <Button size="icon-xl" variant="ghost" {...props}>
+              <Button variant="outline" size="icon" {...props}>
                 <IconX data-slot="button-icon" />
                 <span class="sr-only">Close menu</span>
               </Button>
             {/snippet}
           </Sheet.Close>
         </Sheet.Header>
-        <div class="flex flex-1 flex-col overflow-y-auto px-3 py-2">
-          <div class="space-y-2">
-            <Button
-              href="/pricing"
-              size="xl"
-              variant="ghost"
-              class="w-full justify-start"
-              onclick={() => {
-                queueMicrotask(() => {
-                  mobileSheetOpen = false;
-                });
-              }}
-            >
-              Pricing
-            </Button>
 
-            <Button
-              href="/docs"
-              size="xl"
-              variant="ghost"
-              class="w-full justify-start"
-              onclick={() => {
-                queueMicrotask(() => {
-                  mobileSheetOpen = false;
-                });
-              }}
-            >
-              Docs
-            </Button>
-
-            <Button
-              href="/blog"
-              size="xl"
-              variant="ghost"
-              class="w-full justify-start"
-              onclick={() => {
-                queueMicrotask(() => {
-                  mobileSheetOpen = false;
-                });
-              }}
-            >
-              Blog
-            </Button>
-
-            <Button
-              href="https://app.orvo.sh/sign-in"
-              size="xl"
-              variant="ghost"
-              class="w-full justify-start"
-              onclick={() => {
-                queueMicrotask(() => {
-                  mobileSheetOpen = false;
-                });
-              }}
-            >
-              Sign in
-            </Button>
-          </div>
-
-          <div class="border-border mt-3 space-y-2 border-t pt-2">
-            <p class="text-primary px-4 py-2 text-xs font-medium tracking-[0.16em] uppercase">
-              Product
-            </p>
-
-            {#each productFeatures as productFeature, i (i)}
-              <Button
-                href={productFeature.href}
-                size="xl"
-                variant="ghost"
-                class="w-full justify-start"
-                onclick={() => {
-                  queueMicrotask(() => {
-                    mobileSheetOpen = false;
-                  });
-                }}
-              >
-                {productFeature.title}
-              </Button>
+        <nav class="flex-1 overflow-y-auto px-3 pt-4 pb-6 sm:px-6" aria-label="Menu">
+          <p class="text-muted-foreground px-2 pb-1 text-sm">Product</p>
+          <ul>
+            {#each products as { slug, title } (slug)}
+              <li>
+                <a
+                  href={resolve(`/product/${slug}`)}
+                  onclick={closeSheet}
+                  class="active:bg-accent focus-visible:bg-accent flex h-11 items-center gap-3.5 rounded-lg px-2 text-base font-medium outline-none"
+                >
+                  <ProductDoodle {slug} class="size-7 shrink-0" />{title}
+                </a>
+              </li>
             {/each}
-          </div>
-        </div>
+          </ul>
+          <ul class="mt-3 border-t pt-3">
+            {#each pages as { href, title } (href)}
+              <li>
+                <a
+                  href={resolve(href)}
+                  onclick={closeSheet}
+                  class="active:bg-accent focus-visible:bg-accent flex h-11 items-center rounded-lg px-2 text-base font-medium outline-none"
+                >
+                  {title}
+                </a>
+              </li>
+            {/each}
+          </ul>
+        </nav>
 
-        <Sheet.Footer class="bg-secondary gap-3 border-t p-3 pb-4">
+        <Sheet.Footer
+          class="grid grid-cols-2 gap-2 border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6"
+        >
+          <Button
+            href="https://app.orvo.sh/sign-in"
+            size="xl"
+            variant="outline"
+            onclick={closeSheet}
+          >
+            Sign in
+          </Button>
           <Button
             variant="ink"
             href="https://app.orvo.sh/sign-up"
             size="xl"
-            class="w-full"
             onclick={() => {
               track('signup_clicked', { placement: 'mobile_header' });
-              queueMicrotask(() => {
-                mobileSheetOpen = false;
-              });
+              closeSheet();
             }}
           >
             Start free trial
-          </Button>
-          <Button
-            href="https://app.orvo.sh/sign-in"
-            size="xl"
-            class="w-full"
-            variant="outline"
-            onclick={() => {
-              queueMicrotask(() => {
-                mobileSheetOpen = false;
-              });
-            }}
-          >
-            Sign in
           </Button>
         </Sheet.Footer>
       </Sheet.Content>
     </Sheet.Root>
   </div>
 </header>
-
-{#snippet ListItem({
-  title,
-  content,
-  href,
-  class: className,
-  ...restProps
-}: HTMLAttributes<HTMLAnchorElement> & {
-  title: string;
-  href: string;
-  content: string;
-})}
-  <li>
-    <NavigationMenu.Link>
-      {#snippet child()}
-        <a
-          {href}
-          class={cn(
-            'hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground block space-y-1 rounded-lg p-2.5 leading-snug no-underline transition-colors outline-none select-none',
-            className
-          )}
-          {...restProps}
-        >
-          <div class="text-foreground text-sm font-medium">{title}</div>
-          <p class="text-muted-foreground text-sm leading-snug">
-            {content}
-          </p>
-        </a>
-      {/snippet}
-    </NavigationMenu.Link>
-  </li>
-{/snippet}

@@ -1,7 +1,9 @@
 <script lang="ts">
+  import Portrait from '$lib/crayon/portrait.svelte';
   import { IconTrendingDown, IconTrendingUp } from '@tabler/icons-svelte';
   import { cn } from '@repo/components';
   import { Card } from '@repo/components/ui/card';
+  import type { ComponentProps } from 'svelte';
   import LineChart from '../../_components/line-chart.svelte';
 
   type Pair = [before: number, after: number];
@@ -9,7 +11,7 @@
     version: string;
     service: string;
     author: string;
-    initials: string;
+    portrait: ComponentProps<typeof Portrait>['name'];
     ago: string;
     message: string;
     shippedAt: number;
@@ -22,7 +24,7 @@
       version: 'v2.14.3',
       service: 'payments-service',
       author: 'Alex Rivera',
-      initials: 'AR',
+      portrait: 'alex',
       ago: '6m ago',
       message: 'feat: tighten pg-pool checkout acquisition timeout to 1800ms',
       shippedAt: 14 * 60 + 24,
@@ -34,7 +36,7 @@
       version: 'v2.14.2',
       service: 'checkout-api',
       author: 'Maria Gomez',
-      initials: 'MG',
+      portrait: 'maria',
       ago: '2h ago',
       message: 'chore: upgrade stripe sdk and retry backoff jitter',
       shippedAt: 12 * 60 + 30,
@@ -46,7 +48,7 @@
       version: 'v1.8.4',
       service: 'cart-service',
       author: 'Jordan Lee',
-      initials: 'JL',
+      portrait: 'jordan',
       ago: '1d ago',
       message: 'perf: cache regional tax lookup per currency',
       shippedAt: 14 * 60 + 30,
@@ -100,13 +102,6 @@
   const change = ([before, after]: Pair) => ((after - before) / before) * 100;
 </script>
 
-{#snippet avatar(initials: string)}
-  <span
-    class="bg-muted text-muted-foreground grid size-8 shrink-0 place-items-center rounded-full text-xs font-medium"
-    aria-hidden="true">{initials}</span
-  >
-{/snippet}
-
 <div
   class="border-foreground/20 bg-background grid grid-cols-1 overflow-hidden rounded-xl border lg:grid-cols-[18rem_minmax(0,1fr)]"
 >
@@ -123,7 +118,7 @@
             item.version === picked && 'bg-muted/70'
           )}
         >
-          {@render avatar(item.initials)}
+          <Portrait name={item.portrait} class="size-10" />
           <span class="min-w-0 flex-1">
             <span class="block font-medium">{item.version}</span>
             <span class="text-muted-foreground block truncate">{item.service}</span>
@@ -136,7 +131,7 @@
 
   <div class="min-w-0 space-y-5 p-4 md:p-5">
     <div class="flex items-start gap-3 text-sm">
-      {@render avatar(release.initials)}
+      <Portrait name={release.portrait} class="size-11" />
       <div class="min-w-0 space-y-1">
         <p class="flex flex-wrap items-center gap-2 font-medium">
           {release.version}

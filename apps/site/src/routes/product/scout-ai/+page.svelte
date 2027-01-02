@@ -2,7 +2,7 @@
   import ScoutHome from '$lib/assets/product/scout-home.webp';
   import type { Pt } from '$lib/crayon/geometry';
   import Scribble from '$lib/crayon/scribble.svelte';
-  import { PRO_PLAN, SCOUT_CREDIT_METER } from '$lib/pricing';
+  import { PRO_PLAN } from '$lib/pricing';
   import { OrvoLogo } from '@repo/components/icons/orvo-logo';
   import { Avatar, AvatarFallback } from '@repo/components/ui/avatar';
   import { Card } from '@repo/components/ui/card';
@@ -72,22 +72,18 @@
     [-800, 610]
   ];
 
-  // The worked example in the Scout docs: 10,000 tokens read, 1,000 written.
-  const exampleCredits = Math.ceil(
-    (10_000 + SCOUT_CREDIT_METER.outputWeight * 1_000) * SCOUT_CREDIT_METER.multiplier
-  );
   const allowances = [
     {
       value: PRO_PLAN.includedScoutCredits.toLocaleString('en-US'),
       label: 'Scout credits every month'
     },
     {
-      value: `${exampleCredits} credits`,
-      label: 'For a question that reads 10,000 tokens and writes 1,000'
+      value: '$0',
+      label: 'Extra, unless you allow overages'
     },
     {
       value: `$${PRO_PLAN.scoutOveragePerThousandCredits}`,
-      label: 'Per 1,000 extra credits, if you turn overages on'
+      label: 'Per 1,000 extra credits if you do'
     },
     { value: 'Unlimited', label: 'Team members' }
   ];

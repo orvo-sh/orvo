@@ -1,8 +1,8 @@
 ---
 title: Metrics
-seoTitle: Metrics monitoring and exploration
-description: Explore OTLP metrics and trace-derived request signals, choose aggregations, and overlay deployments.
-updated: 2026-12-31
+seoTitle: Explore metrics and aggregations
+description: How to query metrics in Orvo, which aggregation answers which question, and how to overlay deployments on a chart.
+updated: 2027-01-02
 order: 5
 previous: product/service-map
 next: product/dashboards
@@ -16,6 +16,21 @@ The **Metrics** explorer under **Telemetry → Metrics** lets you search numeric
   <img src="/docs/screenshots/product/metrics.webp" alt="Metrics explorer showing the metric catalog sidebar, $request.duration p95 summary cards, per-service time-series chart, and deployment markers" loading="lazy" />
   <figcaption>The Metrics explorer comparing p95 request duration across services with the Deploys overlay active.</figcaption>
 </figure>
+
+## Common questions
+
+| To answer | Metric | Aggregation |
+| --- | --- | --- |
+| Are requests getting slower? | `$request.duration` | **95th percentile (p95)** |
+| Is a typical request slower, or only the worst ones? | `$request.duration` | Compare **Median (p50)** with **99th percentile (p99)** |
+| What share of requests fail? | `$request.error_rate` | **Average** |
+| How much traffic is each service handling? | `$request.count` | **Events per minute** |
+| How fast is a counter of mine growing? | Your monotonic `sum` | **Events per second** |
+| How deep is a queue right now? | Your `gauge` | **Latest** |
+
+If p50 is steady while p99 climbs, a small group of requests is slow. Filter [Traces](/docs/product/traces) by `trace.duration` to find them. If both climb together, something every request depends on has changed, so turn on the **Deploys** overlay and look at the [Service map](/docs/product/service-map).
+
+The `$request.*` metrics come from your traces, so you don't need to send any metrics to use them.
 
 ## What data it needs
 
