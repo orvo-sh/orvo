@@ -328,7 +328,7 @@ const createServerContainer = (logger: Logger) => {
         : undefined,
   });
   const mcpOauthGrantService = new McpOauthGrantService(db, logger);
-  const mcpService = new McpService(services);
+  const mcpService = new McpService({ ...services, agentService });
   const appSearchService = new AppSearchService(
     db,
     logger,

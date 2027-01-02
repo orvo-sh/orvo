@@ -353,6 +353,111 @@ const compactServiceGraph = (value: unknown) => {
   };
 };
 
+const compactHost = (value: unknown) => {
+  const host = asRecord(value);
+  if (!host) return null;
+  return defined({
+    id: host.id,
+    hostId: host.hostId,
+    displayName: host.displayName,
+    hostName: host.hostName,
+    status: host.status,
+    environment: host.environment,
+    operatingSystem: host.operatingSystem,
+    architecture: host.architecture,
+    agentVersion: host.agentVersion,
+    latestAgentVersion: host.latestAgentVersion,
+    updateAvailable: host.updateAvailable,
+    installedAt: host.installedAt ?? host.createdAt,
+    lastSeen: host.lastSeen,
+    cpuUtilization: host.cpuUtilization,
+    memoryUtilization: host.memoryUtilization,
+    diskUsedBytes: host.diskUsedBytes,
+    diskTotalBytes: host.diskTotalBytes,
+    load1m: host.load1m,
+  });
+};
+
+const compactDashboard = (value: unknown) => {
+  const dashboard = asRecord(value);
+  if (!dashboard) return null;
+  const panels = Array.isArray(dashboard.panels) ? dashboard.panels : [];
+  // Keep whole panels so each one stays a valid query_dashboard_panel input.
+  let remaining = 60_000;
+  const kept: unknown[] = [];
+  for (const item of panels) {
+    const panel = { ...asRecord(item) };
+    panel.text = truncate(panel.text, 1_000);
+    remaining -= JSON.stringify(panel).length;
+    if (remaining < 0) break;
+    kept.push(panel);
+  }
+  return defined({
+    id: dashboard.id,
+    name: dashboard.name,
+    description: dashboard.description,
+    timeRange: dashboard.timeRange,
+    revision: dashboard.revision,
+    isDraft: dashboard.isDraft,
+    updatedAt: dashboard.updatedAt,
+    panelCount: panels.length,
+    panels: kept,
+    omittedPanels: panels.length - kept.length || undefined,
+  });
+};
+
+const compactPanelData = (value: unknown) => {
+  const data = asRecord(value);
+  const series = Array.isArray(data?.series) ? data.series : [];
+  const logs = Array.isArray(data?.logs) ? data.logs : [];
+  const buckets = series
+    .map((item) => asRecord(item)?.buckets)
+    .find((item) => Array.isArray(item) && item.length > 1) as
+    | unknown[]
+    | undefined;
+  const [first, second] = (buckets ?? []).map((item) =>
+    Date.parse(String(asRecord(item)?.time)),
+  );
+  return defined({
+    window: defined({
+      start: data?.startAt || undefined,
+      end: data?.endAt || undefined,
+      bucketSeconds:
+        first !== undefined && second !== undefined
+          ? (second - first) / 1_000
+          : undefined,
+    }),
+    unit: data?.unit,
+    total: data?.total,
+    seriesCount: data?.seriesCount,
+    series: series.slice(0, 10).map((item) => {
+      const row = asRecord(item);
+      return defined({
+        name: truncate(row?.name, 255),
+        value: row?.value,
+        previousValue: row?.previousValue,
+        values:
+          Array.isArray(row?.buckets) && row.buckets.length
+            ? row.buckets
+                .slice(0, 60)
+                .map((bucket) => asRecord(bucket)?.value ?? null)
+            : undefined,
+      });
+    }),
+    logs: logs.length
+      ? logs.slice(0, 50).map((item) => {
+          const log = asRecord(item);
+          return defined({
+            time: log?.time,
+            service: truncate(log?.service, 100),
+            severity: truncate(log?.severity, 100),
+            message: truncate(log?.message, 500),
+          });
+        })
+      : undefined,
+  });
+};
+
 const compactToolOutput = (toolName: string, value: unknown) => {
   const output = asRecord(value);
   if (!output) return compactValue(value);
@@ -520,6 +625,7 @@ const compactToolOutput = (toolName: string, value: unknown) => {
             : undefined,
           comparison: comparison
             ? defined({
+                error: comparison.error,
                 window: comparison.window,
                 matchedEnvironment: comparison.matchedEnvironment,
                 isPartialWindow: comparison.isPartialWindow,
@@ -554,6 +660,33 @@ const compactToolOutput = (toolName: string, value: unknown) => {
         }),
       };
     }
+    case "list_hosts":
+      return {
+        data: defined({
+          total: data?.total,
+          hosts: Array.isArray(data?.hosts)
+            ? data.hosts.slice(0, 25).map(compactHost)
+            : [],
+          telemetryError: data?.telemetryError,
+        }),
+      };
+    case "get_host": {
+      const metrics = asRecord(data?.metrics);
+      return {
+        data: {
+          host: compactHost(data?.host),
+          time: data?.time,
+          // The longest range, 7d, has at most 85 two-hour buckets.
+          metrics: compactValue(metrics, { maxDepth: 3, maxEntries: 100 }),
+        },
+      };
+    }
+    case "list_dashboards":
+      return compactValue(value, { maxDepth: 4, maxEntries: 25 });
+    case "get_dashboard":
+      return { data: { dashboard: compactDashboard(data?.dashboard) } };
+    case "query_dashboard_panel":
+      return { data: compactPanelData(data) };
     case "get_app_overview":
       return compactValue(value, { maxDepth: 5, maxEntries: 20 });
     default:

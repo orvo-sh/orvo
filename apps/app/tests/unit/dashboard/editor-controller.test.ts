@@ -227,3 +227,44 @@ test("invalid and stale arrangements leave the entire dashboard unchanged", asyn
   ).toMatchObject({ error: expect.stringContaining("changed") });
   expect(h.getForm().name).toBe("My changes");
 });
+
+test("rate panels default to metrics, and rejected rates explain the fix without changing the dashboard", async () => {
+  const h = harness();
+  const upsert = async (panel: Record<string, unknown>) => {
+    const current = await h.controller.execute("get_dashboard_editor", target);
+    return h.controller.execute("upsert_dashboard_panel", {
+      ...target,
+      revision: (current as { data: { revision: number } }).data.revision,
+      panel,
+    });
+  };
+  const network = {
+    id: "network",
+    title: "Network I/O",
+    metricName: "system.network.io",
+    aggregation: "rate_per_sec",
+  };
+  expect(await upsert(network)).not.toHaveProperty("error");
+  expect(h.getForm().panels).toMatchObject([
+    { id: "network", source: "metrics", measure: "value" },
+  ]);
+
+  const before = structuredClone(h.getForm());
+  for (const metricTransform of ["percent", "cpu_busy"]) {
+    expect(
+      await upsert({ ...network, id: "cpu", title: "CPU", metricTransform }),
+    ).toMatchObject({
+      error: expect.stringMatching(
+        /^Panel "CPU" \(aggregation\): .*value transform to none/,
+      ),
+    });
+  }
+  expect(
+    await upsert({ id: "network", source: "traces", measure: "count" }),
+  ).toMatchObject({
+    error: expect.stringMatching(
+      /^Panel "Network I\/O" \(aggregation\): .*source to metrics/,
+    ),
+  });
+  expect(h.getForm()).toEqual(before);
+});

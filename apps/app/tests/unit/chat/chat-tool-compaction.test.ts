@@ -40,6 +40,95 @@ describe("chat tool result compaction", () => {
     );
   });
 
+  it("keeps the largest dashboard, panel, and host results whole enough to use and under the MCP limit", () => {
+    const panels = Array.from({ length: 100 }, (_, index) => ({
+      id: `panel-${index}`,
+      title: "t".repeat(120),
+      visualization: "text",
+      metricName: "m".repeat(255),
+      text: "x".repeat(10_000),
+    }));
+    const dashboard = compactToolOutput("get_dashboard", {
+      data: { dashboard: { id: "dashboard", panels } },
+    }) as {
+      data: {
+        dashboard: {
+          panels: unknown[];
+          panelCount: number;
+          omittedPanels: number;
+        };
+      };
+    };
+    expect(JSON.stringify(dashboard).length).toBeLessThan(80_000);
+    expect(dashboard.data.dashboard.panelCount).toBe(100);
+    expect(
+      dashboard.data.dashboard.panels.length +
+        dashboard.data.dashboard.omittedPanels,
+    ).toBe(100);
+
+    const start = Date.parse("2027-01-01T00:00:00.000Z");
+    const time = (index: number) =>
+      new Date(start + index * 60_000).toISOString();
+    const panelData = compactToolOutput("query_dashboard_panel", {
+      data: {
+        startAt: time(0),
+        endAt: time(60),
+        series: Array.from({ length: 8 }, (_, index) => ({
+          name: `${index}`.repeat(255),
+          value: 1 / 3,
+          previousValue: null,
+          buckets: Array.from({ length: 60 }, (__, bucket) => ({
+            time: time(bucket),
+            value: bucket / 7,
+          })),
+        })),
+        logs: [],
+      },
+    }) as { data: { window: unknown; series: { values: number[] }[] } };
+    expect(JSON.stringify(panelData).length).toBeLessThan(80_000);
+    expect(panelData.data.window).toEqual({
+      start: time(0),
+      end: time(60),
+      bucketSeconds: 60,
+    });
+    expect(panelData.data.series).toHaveLength(8);
+    expect(panelData.data.series[7]!.values[59]).toBe(59 / 7);
+
+    const panelLogs = compactToolOutput("query_dashboard_panel", {
+      data: {
+        series: [],
+        logs: Array.from({ length: 50 }, () => ({
+          time: time(0),
+          service: "checkout",
+          severity: "ERROR",
+          message: '"'.repeat(50_000),
+        })),
+      },
+    }) as { data: { logs: unknown[] } };
+    expect(JSON.stringify(panelLogs).length).toBeLessThan(80_000);
+    expect(panelLogs.data.logs).toHaveLength(50);
+
+    const host = compactToolOutput("get_host", {
+      data: {
+        host: { id: "host" },
+        time: "7d",
+        metrics: {
+          series: Array.from({ length: 85 }, (_, index) => ({
+            timestamp: time(index),
+            cpuUtilization: index / 7,
+            memoryUtilization: index / 7,
+            diskUsedBytes: 123_456_789_012,
+            load1m: index / 7,
+          })),
+        },
+      },
+    }) as { data: { metrics: { series: unknown[] } } };
+    expect(JSON.stringify(host).length).toBeLessThan(80_000);
+    expect(host.data.metrics.series[84]).toMatchObject({
+      cpuUtilization: 84 / 7,
+    });
+  });
+
   it("replays signed approval responses exactly for tool execution", async () => {
     const { messages } = prepareMessagesForModel(
       [

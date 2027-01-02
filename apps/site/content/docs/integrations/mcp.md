@@ -28,7 +28,7 @@ All 22 MCP tools are **read-only** (`readOnlyHint: true`). Any serialized tool r
 
 ## Available MCP tools (22)
 
-Every app-scoped tool accepts an optional `appId` parameter (`appId` may be omitted only when the authorized organization contains a single app). Time-windowed tools default to `last_hour`.
+Every app-scoped tool accepts an optional `appId` parameter (`appId` may be omitted only when the authorized organization contains a single app). Time-windowed tools default to `last_hour`, except `list_deployments`, which defaults to `last_24_hours`.
 
 | Tool | What it returns | Key parameters & limits |
 | --- | --- | --- |
@@ -49,7 +49,7 @@ Every app-scoped tool accepts an optional `appId` parameter (`appId` may be omit
 | `list_deployments` | Lists recent deployments with service, environment, version, status, commit, and author | `appId?`, `time?` (default `last_24_hours`), `service?`, `environment?`, `status?`, `limit?` (`1–25`, default `10`) |
 | `get_deployment_impact` | Loads one deployment, its related incidents, and error rate, p95 latency, and throughput before and after | `appId?`, `id` (required), `window?` (`15m`, `30m`, `1h` default, `6h`, `24h`) |
 | `get_heartbeat_check_in_history` | Loads a monitor's latest `30` expected intervals and latest `60` check-ins | `appId?`, `id` (required) |
-| `list_hosts` | Lists enrolled hosts with reporting status and current CPU, memory, disk, and load | `appId?`, `limit?` (`1–25`, default `20`) |
+| `list_hosts` | Lists enrolled hosts with status (`reporting`, `offline`, or `waiting` if they never reported) and current CPU, memory, disk, and load | `appId?`, `limit?` (`1–25`, default `20`) |
 | `get_host` | Loads one host with its details, filesystems, and CPU, memory, disk, and load over time | `appId?`, `id` (required), `time?` (`1h` default, `4h`, `24h`, `7d`) |
 | `list_dashboards` | Lists saved dashboards | `appId?` |
 | `get_dashboard` | Loads one saved dashboard and the configuration of its panels | `appId?`, `id` (required) |
