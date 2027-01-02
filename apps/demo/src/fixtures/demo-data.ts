@@ -47,7 +47,7 @@ const minsAgoIso = (minutes: number) => minsAgoDate(minutes).toISOString();
 
 // Connected Cartlane story timestamps:
 // - v2.14.2 deployed 120m ago (healthy baseline: 0.42% error rate, 192ms p95)
-// - v2.14.3 deployed 18m ago (tightened pg-pool acquisition timeout to 1800ms -> pool exhaustion)
+// - v2.14.3 deployed 18m ago (release preceded the observed regression; causation is not established)
 // - High checkout error rate incident opened 14m ago
 // - Featured failed checkout trace `8f3a9c2e7b104d65a1f092bc4e836d70` occurred 12m ago with correlated logs
 const DEPLOY_V2143_MINS_AGO = 18;
@@ -62,7 +62,7 @@ const deploymentsList = [
     environment: "production",
     version: "v2.14.3",
     commitSha: "9f82c1a4e7b6d5c3a2f1098e7d6c5b4a3f2e1d0c",
-    commitMessage: "feat: tighten pg-pool checkout acquisition timeout to 1800ms",
+    commitMessage: "release: payments-service v2.14.3",
     repositoryUrl: null,
     commitUrl: null,
     author: "Alex Rivera",
@@ -1145,8 +1145,8 @@ const demoLogs: LogRecord[] = demoTraces.flatMap((trace, traceIndex) => {
       resource_schema_url: "", scope_name: service === "payments-service" ? "pg-pool" : "cartlane", scope_version: version,
       scope_attributes: {}, scope_schema_url: "",
       log_attributes: severity === "ERROR" && service === "payments-service" ? {
-        "error.type": "PoolAcquireTimeout", "db.system.name": "postgresql", "db.pool.active": "20", "db.pool.idle": "0", "db.pool.wait_ms": String(featured ? 1800 : duration - 20),
-      } : { "event.name": eventIndex === 0 ? "request.started" : failed ? "checkout.failed" : "request.completed" },
+        "event.name": "db.pool.timeout", "error.type": "PoolAcquireTimeout", "db.system.name": "postgresql", "db.pool.active": "20", "db.pool.idle": "0", "db.pool.wait_ms": String(featured ? 1800 : duration - 20),
+      } : { "event.name": featured ? ["request.started", "cart.loaded", "inventory.reserved", "shipping.quoted", "db.pool.saturated", "db.pool.timeout", "inventory.released", "checkout.failed"][eventIndex]! : eventIndex === 0 ? "request.started" : severity === "ERROR" ? "request.failed" : severity === "DEBUG" ? "request.lookup" : "request.completed" },
       service_name: String(service), deployment_environment: trace.environment,
     };
   });

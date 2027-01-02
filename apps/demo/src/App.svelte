@@ -117,10 +117,16 @@
 
   onMount(() => {
     const handleUnsupportedLive = (event: MouseEvent) => {
-      if (!(event.target instanceof Element) || !event.target.closest('[data-testid="live-refresh-toggle"]')) return;
+      if (
+        !(event.target instanceof Element) ||
+        !event.target.closest('[data-testid="live-refresh-toggle"]')
+      )
+        return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      toast.info("Live streaming is unavailable in this static demo. Refresh reads retained records.");
+      toast.info(
+        "Live streaming is unavailable in this static demo. Refresh reads retained records.",
+      );
     };
     const handleClick = (event: MouseEvent) => {
       if (
@@ -173,7 +179,9 @@
     window.addEventListener("click", handleClick);
     window.addEventListener("popstate", handlePopState, { capture: true });
     return () => {
-      window.removeEventListener("click", handleUnsupportedLive, { capture: true });
+      window.removeEventListener("click", handleUnsupportedLive, {
+        capture: true,
+      });
       window.removeEventListener("click", handleClick);
       window.removeEventListener("popstate", handlePopState, { capture: true });
     };
@@ -198,8 +206,12 @@
             billingSummary={null}
           />
 
-          <Sidebar.Inset class="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden">
-            <div class="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+          <Sidebar.Inset
+            class="demo-workspace h-dvh min-h-0 min-w-0 overflow-hidden"
+          >
+            <div
+              class="demo-product flex min-h-0 min-w-0 flex-1 overflow-hidden"
+            >
               <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                 {#if section === "overview"}
                   {#key overviewData.time}
@@ -213,7 +225,9 @@
                   <DeploymentsPage data={deploymentsData as never} />
                 {:else if section === "deployments" && subId}
                   {#key subId}
-                    <DeploymentDetailPage data={deploymentDetailData as never} />
+                    <DeploymentDetailPage
+                      data={deploymentDetailData as never}
+                    />
                   {/key}
                 {:else if section === "traces" && !subId}
                   <TracesPage data={tracesData as never} />
@@ -261,16 +275,21 @@
                   <OverviewPage data={overviewData as never} />
                 {/if}
                 {#if (section === "traces" && !subId) || section === "logs"}
-                  <p class="shrink-0 border-t border-border px-3 py-1.5 text-[11px] leading-snug text-muted-foreground" data-demo-sampling>
-                    Synthetic investigation sample · errors retained more densely. Release charts show full traffic; lists and log volume show retained records.
+                  <p
+                    class="border-border text-muted-foreground shrink-0 border-t px-3 py-1.5 text-[11px] leading-snug"
+                    data-demo-sampling
+                  >
+                    Synthetic investigation sample · errors retained more
+                    densely. Release charts show full traffic; lists and log
+                    volume show retained records.
                   </p>
                 {/if}
               </div>
               <Chat.Rail />
             </div>
+            <DemoGuide />
           </Sidebar.Inset>
           <RightRail.Host />
-          <DemoGuide />
         </LeftRail.Provider>
       </Sidebar.Provider>
     </RightRail.Provider>

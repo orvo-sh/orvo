@@ -57,32 +57,6 @@ a[aria-label^='Inspect deployment'] {
   overflow-wrap: anywhere;
 }
 
-/* A single non-interactive pulse marks the current actionable guide target. */
-.demo-target-highlight {
-  position: fixed;
-  z-index: 59;
-  pointer-events: none;
-  border: 2px solid var(--primary);
-  border-radius: 6px;
-  animation: demo-target-pulse 1.35s ease-out infinite;
-}
-
-@keyframes demo-target-pulse {
-  from {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent);
-  }
-  75%,
-  to {
-    box-shadow: 0 0 0 6px transparent;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .demo-target-highlight {
-    animation: none;
-  }
-}
-
 /* Detail values need words and timestamps to remain readable in 352px rails. */
 :is([data-testid='span-detail-panel'], [data-testid='log-detail-panel']) .break-all {
   word-break: normal;
@@ -99,39 +73,231 @@ a[aria-label^='Inspect deployment'] {
   width: 6.5rem;
   font-size: 0.75rem;
 }
-@media (prefers-reduced-motion: reduce) {
-  [data-testid='demo-coachmark'] {
-    transition: none;
+
+.demo-workspace {
+  display: flex;
+  flex-direction: row;
+}
+.incident-brief {
+  width: 304px;
+  flex-shrink: 0;
+  min-height: 0;
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
+  background: var(--background);
+}
+.incident-brief.collapsed {
+  width: 48px;
+}
+.brief-toggle {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--background);
+  border-bottom: 1px solid var(--border);
+}
+.brief-toggle-button {
+  width: 100%;
+  height: 48px;
+  justify-content: flex-start;
+  border-radius: 0;
+  padding: 0 16px;
+  gap: 8px;
+  font-size: 12px;
+}
+.brief-toggle-status {
+  margin-left: auto;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 400;
+}
+.collapsed .brief-toggle-button {
+  writing-mode: vertical-rl;
+  height: auto;
+  padding: 16px 0;
+  gap: 12px;
+}
+.collapsed .brief-toggle-status,
+.brief-current {
+  display: none;
+}
+.brief-content {
+  padding: 24px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.brief-content h2 {
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.brief-content h3 {
+  font-weight: 550;
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.brief-content p {
+  color: var(--muted-foreground);
+}
+.brief-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.brief-intro strong {
+  color: var(--foreground);
+  font-weight: 500;
+}
+.brief-dataset {
+  font-size: 11px;
+  padding: 3px 8px;
+  background: var(--muted);
+  border-radius: 4px;
+  align-self: flex-start;
+}
+.brief-content a:not([data-slot='button']) {
+  text-underline-offset: 3px;
+  text-decoration: underline;
+}
+.brief-milestones {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-block: 1px solid var(--border);
+  padding-block: 12px;
+}
+.brief-milestones button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  min-height: 36px;
+  padding: 6px;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.brief-milestones button[aria-current] {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.brief-milestones button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.brief-milestones button:hover:not(:disabled) {
+  background: var(--muted);
+}
+.brief-content :is(button, a):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.brief-task,
+.brief-finding {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.brief-caption {
+  font-size: 11px;
+  line-height: 1.5;
+}
+.brief-evidence {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.brief-evidence h3 {
+  display: flex;
+  justify-content: space-between;
+}
+.brief-evidence h3 span {
+  color: var(--muted-foreground);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.brief-evidence a {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  text-decoration: none !important;
+}
+.brief-evidence svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--muted-foreground);
+}
+.brief-finding {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.brief-footnote {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  font-size: 11px;
+}
+.demo-requested-target {
+  outline: 2px solid var(--primary) !important;
+  outline-offset: -2px;
+}
+@media (max-width: 1023px) {
+  .demo-workspace {
+    flex-direction: column;
+  }
+  .incident-brief,
+  .incident-brief.collapsed {
+    order: -1;
+    width: 100%;
+    border-left: 0;
+    border-bottom: 1px solid var(--border);
+    max-height: 46dvh;
+  }
+  .incident-brief.collapsed {
+    flex-shrink: 0;
+  }
+  .brief-toggle-button,
+  .collapsed .brief-toggle-button {
+    writing-mode: horizontal-tb;
+    height: 44px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .collapsed .brief-toggle-status {
+    display: inline;
+  }
+  .brief-current {
+    display: block;
+    font-size: 11px;
+    padding: 0 12px 8px 36px;
+    color: var(--muted-foreground);
+  }
+  .brief-content {
+    padding: 16px;
+    gap: 12px;
+  }
+  .brief-content h2 {
+    font-size: 20px;
+  }
+  .brief-content h2 br {
+    display: none;
+  }
+  .brief-milestones button {
+    min-height: 44px;
   }
 }
-
-/* Guide copy lets pointer/touch exploration pass through; only controls capture. */
-[data-testid='demo-coachmark'] {
-  pointer-events: none;
-}
-[data-testid='demo-coachmark'] :is(button, a) {
-  pointer-events: auto;
-}
-
 @media (max-width: 767px) {
   [data-slot='sheet-content']:has(
     :is([data-testid='span-detail-panel'], [data-testid='log-detail-panel'])
   ) {
     width: 100%;
     max-width: none;
-  }
-  [data-demo-guide-root][data-inline] {
-    flex-shrink: 0;
-  }
-  [data-demo-guide-root][data-inline] [data-testid='demo-coachmark'] {
-    position: relative;
-    inset: auto;
-    width: auto;
-    margin: 10px 12px;
-    transform: none !important;
-  }
-  [data-demo-guide-root][data-inline] [data-testid='demo-coachmark'] > span[aria-hidden] {
-    left: 50% !important;
-    right: auto;
   }
 }

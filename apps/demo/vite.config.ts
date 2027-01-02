@@ -24,7 +24,10 @@ const resolveFromDemoRoot = (): Plugin => ({
     ) {
       return null;
     }
-    if (importer.includes("/apps/app/") || importer.includes("/tools/screenshots/")) {
+    if (
+      importer.includes("/apps/app/") ||
+      importer.includes("/tools/screenshots/")
+    ) {
       return this.resolve(source, demoAnchorImporter, {
         ...options,
         skipSelf: true,
@@ -71,6 +74,10 @@ export default defineConfig({
   resolve: {
     alias: [
       {
+        find: /^.*deployment-status-badge\.svelte$/,
+        replacement: fromHere("./src/stubs/demo-deployment-status.svelte"),
+      },
+      {
         find: /^\.\/_components\/chart-card\.svelte$/,
         replacement: fromHere("./src/stubs/demo-chart-card.svelte"),
       },
@@ -78,18 +85,48 @@ export default defineConfig({
         find: /^\.\/_components\/span-detail-panel\.svelte$/,
         replacement: fromHere("./src/stubs/demo-span-panel.svelte"),
       },
-      { find: "@repo/analytics", replacement: fromHere("./src/stubs/analytics.ts") },
-      { find: "$app/state", replacement: fromHere("./src/stubs/app-state.svelte.ts") },
-      { find: "$app/navigation", replacement: fromHere("./src/stubs/app-navigation.ts") },
+      {
+        find: "@repo/analytics",
+        replacement: fromHere("./src/stubs/analytics.ts"),
+      },
+      {
+        find: "$app/state",
+        replacement: fromHere("./src/stubs/app-state.svelte.ts"),
+      },
+      {
+        find: "$app/navigation",
+        replacement: fromHere("./src/stubs/app-navigation.ts"),
+      },
       { find: "$app/paths", replacement: fromHere("./src/stubs/app-paths.ts") },
-      { find: "$app/environment", replacement: fromHere("./src/stubs/app-environment.ts") },
-      { find: "$env/dynamic/public", replacement: fromHere("./src/stubs/env-public.ts") },
-      { find: "$lib/navigation/catalog", replacement: fromHere("./src/stubs/navigation-catalog.ts") },
+      {
+        find: "$app/environment",
+        replacement: fromHere("./src/stubs/app-environment.ts"),
+      },
+      {
+        find: "$env/dynamic/public",
+        replacement: fromHere("./src/stubs/env-public.ts"),
+      },
+      {
+        find: "$lib/navigation/catalog",
+        replacement: fromHere("./src/stubs/navigation-catalog.ts"),
+      },
       { find: "$lib/chat", replacement: fromHere("./src/stubs/chat/index.ts") },
-      { find: "$lib/left-rail", replacement: fromHere("./src/stubs/left-rail.ts") },
-      { find: "$lib/auth-client", replacement: fromHere("./src/stubs/auth-client.ts") },
-      { find: "$lib/feedback", replacement: fromHere("./src/stubs/feedback.ts") },
-      { find: "$lib/upload-file", replacement: fromHere("./src/stubs/upload-file.ts") },
+      {
+        find: "$lib/left-rail",
+        replacement: fromHere("./src/stubs/left-rail.ts"),
+      },
+      {
+        find: "$lib/auth-client",
+        replacement: fromHere("./src/stubs/auth-client.ts"),
+      },
+      {
+        find: "$lib/feedback",
+        replacement: fromHere("./src/stubs/feedback.ts"),
+      },
+      {
+        find: "$lib/upload-file",
+        replacement: fromHere("./src/stubs/upload-file.ts"),
+      },
       {
         find: "$lib/components/app-switcher.svelte",
         replacement: fromHere("./src/stubs/sidebar/demo-app-badge.svelte"),
@@ -118,12 +155,21 @@ export default defineConfig({
         find: "$lib/preferences/deployment-markers",
         replacement: fromHere("./src/stubs/deployment-markers.ts"),
       },
-      { find: "$lib/browser/auto-refresh", replacement: fromHere("./src/stubs/auto-refresh.ts") },
+      {
+        find: "$lib/browser/auto-refresh",
+        replacement: fromHere("./src/stubs/auto-refresh.ts"),
+      },
       { find: "$lib/stores/now", replacement: fromHere("./src/stubs/now.ts") },
-      { find: /^.*\.remote(\.ts)?$/, replacement: fromHere("./src/stubs/remote.ts") },
+      {
+        find: /^.*\.remote(\.ts)?$/,
+        replacement: fromHere("./src/stubs/remote.ts"),
+      },
       { find: "$lib", replacement: fromHere("../../apps/app/src/lib") },
       { find: "@app", replacement: fromHere("../../apps/app/src") },
-      { find: "@screenshots", replacement: fromHere("../../tools/screenshots/src") },
+      {
+        find: "@screenshots",
+        replacement: fromHere("../../tools/screenshots/src"),
+      },
     ],
   },
   server: {

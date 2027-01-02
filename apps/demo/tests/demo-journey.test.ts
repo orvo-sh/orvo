@@ -152,6 +152,17 @@ describe("Orvo static interactive demo contracts", () => {
     expect(correlated.time.kind).toBe("range");
     expect(correlated.logs).toHaveLength(8);
     expect(
+      correlated.logs
+        .filter((log) => ["INFO", "DEBUG"].includes(log.severity_text))
+        .every((log) => log.log_attributes["event.name"] !== "checkout.failed"),
+    ).toBe(true);
+    expect(
+      correlated.logs.find((log) => log.id === "cartlane-003")?.log_attributes[
+        "error.type"
+      ],
+    ).toBe("PoolAcquireTimeout");
+
+    expect(
       correlated.volumeBuckets.reduce((sum, bucket) => sum + bucket.total, 0),
     ).toBe(8);
     expect(correlated.logs.map((log) => log.service_name)).toEqual(
@@ -181,7 +192,9 @@ describe("Orvo static interactive demo contracts", () => {
       );
       for (const span of spans) {
         expect(span.trace_id).toBe(trace.id);
-        expect(span.resource_attributes["service.name"]).toBe(span.service_name);
+        expect(span.resource_attributes["service.name"]).toBe(
+          span.service_name,
+        );
         expect(Date.parse(span.end_time) - Date.parse(span.start_time)).toBe(
           span.duration_ns / 1_000_000,
         );
@@ -206,7 +219,9 @@ describe("Orvo static interactive demo contracts", () => {
         const owningSpan = spans.find((span) => span.span_id === log.span_id);
         expect(owningSpan).toBeDefined();
         expect(log.service_name).toBe(owningSpan!.service_name);
-        expect(log.resource_attributes["service.version"]).toBe(owningSpan!.resource_attributes["service.version"]);
+        expect(log.resource_attributes["service.version"]).toBe(
+          owningSpan!.resource_attributes["service.version"],
+        );
       }
     }
   });
@@ -224,7 +239,9 @@ describe("Orvo static interactive demo contracts", () => {
     expect(window.location.search).toBe("?window=1h");
     const onSameRouteNavigation = vi.fn();
     window.addEventListener("popstate", onSameRouteNavigation);
-    await goto("/a/app_orvo/deployments/dep_v2_14_3?window=30m", { state: { from: "overview" } });
+    await goto("/a/app_orvo/deployments/dep_v2_14_3?window=30m", {
+      state: { from: "overview" },
+    });
     expect(onSameRouteNavigation).toHaveBeenCalledOnce();
     expect(window.history.state).toEqual({ from: "overview" });
     window.removeEventListener("popstate", onSameRouteNavigation);
@@ -237,8 +254,15 @@ describe("Orvo static interactive demo contracts", () => {
       getUnsupportedReason(new URL("https://demo.orvo.sh/a/app_orvo/uptime")),
     ).toMatch(/excluded/i);
 
-    expect(getTracesPageData(new URL("https://demo.orvo.sh/a/app_orvo/traces?live=1")).live).toBe(false);
-    expect(getLogsPageData(new URL("https://demo.orvo.sh/a/app_orvo/logs?live=true")).live).toBe(false);
+    expect(
+      getTracesPageData(
+        new URL("https://demo.orvo.sh/a/app_orvo/traces?live=1"),
+      ).live,
+    ).toBe(false);
+    expect(
+      getLogsPageData(new URL("https://demo.orvo.sh/a/app_orvo/logs?live=true"))
+        .live,
+    ).toBe(false);
     expect((await resolveScoutNavigation()).success).toBe(false);
     expect((await createDashboardCommand()).success).toBe(false);
     expect((await resolveIncidentCommand()).success).toBe(false);
