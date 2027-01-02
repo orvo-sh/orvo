@@ -3,6 +3,7 @@
   import { useChatState } from '@app/lib/chat/chat-state.svelte';
   import { track } from '@repo/analytics';
   import { Button } from '@repo/components/ui/button';
+  import { IconAsterisk } from '@tabler/icons-svelte';
   import type { ComponentProps } from 'svelte';
   import { SIGN_UP_URL, TRIAL_TERMS } from '../sign-up';
   import { getDemoQuestions } from './answers';
@@ -28,7 +29,9 @@
         onclick={() => track('signup_clicked', { placement: 'demo_scout' })}
         >Start free trial</Button
       >
-      <span class="text-muted-foreground text-sm">{TRIAL_TERMS}</span>
+      <span class="text-muted-foreground flex items-center gap-x-0.5 text-sm"
+        ><IconAsterisk class="size-3" aria-hidden="true" />{TRIAL_TERMS}</span
+      >
     </div>
     <div class="flex flex-wrap gap-2" role="group" aria-label="Questions you can ask in this demo">
       {#each questions as question (question)}

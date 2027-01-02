@@ -1,6 +1,6 @@
 const SIGN_UP_URL = 'https://app.orvo.sh/sign-up';
 const SETUP_GUIDE_URL = 'https://orvo.sh/docs/getting-started/send-your-first-telemetry';
-const TRIAL_TERMS = '14 days free, no card required.';
+const TRIAL_TERMS = '14 days free, no card required';
 
 const limits = new Set<string>();
 

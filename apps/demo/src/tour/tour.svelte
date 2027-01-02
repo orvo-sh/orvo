@@ -3,7 +3,13 @@
   import { track } from '@repo/analytics';
   import { Button } from '@repo/components/ui/button';
   import * as Dialog from '@repo/components/ui/dialog';
-  import { IconPointer, IconRotateClockwise, IconRoute, IconX } from '@tabler/icons-svelte';
+  import {
+    IconAsterisk,
+    IconPointerFilled,
+    IconRotateClockwise,
+    IconRoute,
+    IconX
+  } from '@tabler/icons-svelte';
   import { onMount, tick, untrack } from 'svelte';
   import { fade, fly } from 'svelte/transition';
   import { FEATURED_TRACE_ID } from '../fixtures/demo-data';
@@ -432,8 +438,8 @@
           {cardStep.body}
         </p>
         {#if cardStep.hint?.()}
-          <p class="mt-2 flex items-center gap-1.5 text-sm leading-5">
-            <IconPointer class="text-primary size-4 shrink-0" aria-hidden="true" />{cardStep.hint()}
+          <p class="text-secondary-foreground mt-2 flex items-center gap-1.5 text-sm leading-5">
+            <IconPointerFilled class="size-3.5 shrink-0" aria-hidden="true" />{cardStep.hint()}
           </p>
         {/if}
       </div>
@@ -519,15 +525,17 @@
         Connect your app with OpenTelemetry and Scout can do the same with your traffic.
       </Dialog.Description>
       <Button
-        size="lg"
-        class="mt-6 w-full"
+        class="mt-5"
         href={SIGN_UP_URL}
         target="_blank"
         rel="noopener"
         onclick={() => track('signup_clicked', { placement: 'demo_tour_finished' })}
         >Start free trial</Button
       >
-      <p class="text-muted-foreground mt-2.5 text-center text-sm">{TRIAL_TERMS}</p>
+      <p class="text-muted-foreground mt-2 flex items-center gap-x-0.5 text-sm">
+        <IconAsterisk class="size-3" aria-hidden="true" />
+        <span>{TRIAL_TERMS}</span>
+      </p>
     </div>
     <div class="flex justify-between border-t p-2">
       <Button
