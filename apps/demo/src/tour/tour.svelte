@@ -420,55 +420,42 @@
       <Button size="sm" onclick={start}>Show me</Button>
     </div>
   </section>
-{:else if tour.status === 'paused'}
+{:else if tour.status === 'paused' || tour.status === 'off'}
   <div
-    class="tour-pill tour-pill-active"
+    class="tour-dock"
     class:above-composer={onChatPage}
     style:--inset={`${panelWidth}px`}
-    data-testid="tour-paused"
+    data-testid={tour.status === 'paused' ? 'tour-paused' : 'tour-restart'}
     in:appear
   >
-    <button
-      type="button"
-      class="tour-pill-main"
-      onclick={() => {
-        pausedByClick = false;
-        void tour.resume();
-      }}
-    >
-      <svg viewBox="0 0 20 20" class="size-5 -rotate-90" aria-hidden="true">
-        <circle cx="10" cy="10" r="8" class="tour-ring-track" />
-        <circle
-          cx="10"
-          cy="10"
-          r="8"
-          class="tour-ring-progress"
-          pathLength={stepCount}
-          stroke-dasharray={`${reached} ${stepCount}`}
-        />
-      </svg>
-      Continue tour
-      <span class="tabular-nums opacity-65">{reached} of {stepCount}</span>
-    </button>
-    <button type="button" class="tour-pill-close" aria-label="End tour" onclick={tour.stop}
-      ><IconX class="size-4" /></button
-    >
-  </div>
-{:else if tour.status === 'off'}
-  <div
-    class="tour-pill"
-    class:above-composer={onChatPage}
-    style:--inset={`${panelWidth}px`}
-    data-testid="tour-restart"
-    in:appear
-  >
-    <button type="button" class="tour-pill-main" onclick={start}>
-      {#if tour.completed}
-        <IconRotateClockwise class="size-4" aria-hidden="true" /> Replay tour
-      {:else}
-        <IconRoute class="size-4" aria-hidden="true" /> Take the tour
-      {/if}
-    </button>
+    {#if tour.status === 'paused'}
+      <Button
+        variant="ink"
+        class="rounded-r-none"
+        onclick={() => {
+          pausedByClick = false;
+          void tour.resume();
+        }}
+      >
+        Continue tour
+        <span class="tabular-nums opacity-60">{reached} of {stepCount}</span>
+      </Button>
+      <Button
+        variant="ink"
+        size="icon"
+        class="border-l-background/20 rounded-l-none bg-clip-border"
+        aria-label="End tour"
+        onclick={tour.stop}><IconX data-slot="button-icon" /></Button
+      >
+    {:else}
+      <Button variant="ink" onclick={start}>
+        {#if tour.completed}
+          <IconRotateClockwise data-slot="button-icon" /> Replay tour
+        {:else}
+          <IconRoute data-slot="button-icon" /> Take the tour
+        {/if}
+      </Button>
+    {/if}
   </div>
 {/if}
 
@@ -535,82 +522,19 @@
     border-radius: 12px;
   }
 
-  .tour-pill {
+  .tour-dock {
     position: fixed;
     z-index: 45;
     right: calc(16px + var(--inset, 0px));
     bottom: 16px;
     display: flex;
-    align-items: center;
-    height: 40px;
-    padding: 3px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--popover);
-    color: var(--popover-foreground);
-    font-size: 0.875rem;
-    font-weight: 500;
-    box-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.3);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.35);
   }
 
   /* Clear the docked composer and its send button. */
-  .tour-pill.above-composer {
+  .tour-dock.above-composer {
     bottom: 132px;
-  }
-
-  /* Inverted while there is something to go back to. */
-  .tour-pill-active {
-    border-color: transparent;
-    background: var(--foreground);
-    color: var(--background);
-  }
-
-  .tour-pill button {
-    display: inline-flex;
-    align-items: center;
-    height: 100%;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: background-color 150ms ease-out;
-  }
-
-  .tour-pill button:hover {
-    background: color-mix(in oklab, currentColor 12%, transparent);
-  }
-
-  .tour-pill button:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: -2px;
-  }
-
-  .tour-pill-main {
-    gap: 8px;
-    padding-inline: 10px 12px;
-  }
-
-  .tour-pill-close {
-    justify-content: center;
-    width: 32px;
-    opacity: 0.7;
-  }
-
-  .tour-pill-close:hover {
-    opacity: 1;
-  }
-
-  .tour-ring-track,
-  .tour-ring-progress {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.5;
-  }
-
-  .tour-ring-track {
-    opacity: 0.25;
-  }
-
-  .tour-ring-progress {
-    transition: stroke-dasharray 300ms ease-out;
   }
 
   /* Dims the corner the invite sits in. Everything is centered on the corner,
@@ -706,7 +630,7 @@
       bottom: 12px;
     }
 
-    .tour-pill {
+    .tour-dock {
       right: 12px;
       bottom: 12px;
     }

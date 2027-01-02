@@ -44,7 +44,7 @@ a sheet.
   own controls all keep the tour in step.
 - A spotlight dims everything but the target and glides between targets. It
   never blocks: a click elsewhere still lands and pauses the tour, leaving a
-  **Continue tour** pill. Escape pauses too.
+  **Continue tour** button. Escape pauses too.
 - The invite sits in a dark corner with pulsing rings, gone once answered.
 - Reduced motion removes the movement. Declined or finished tours don't return
   unless started from the corner button.
