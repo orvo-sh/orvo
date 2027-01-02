@@ -13,7 +13,10 @@
     IconBinaryTree2,
     IconChartLine,
     IconHeartbeat,
+    IconLayoutGrid,
     IconNetwork,
+    IconRocket,
+    IconServer,
     IconTerminal2
   } from '@tabler/icons-svelte';
   import CodeTabs from '../_components/code-tabs.svelte';
@@ -106,6 +109,12 @@ codex mcp login orvo`,
       tools: ['list_apps', 'get_app_overview', 'get_service_graph']
     },
     {
+      title: 'Deployments',
+      icon: IconRocket,
+      text: 'Check what shipped, and compare errors and latency before and after.',
+      tools: ['list_deployments', 'get_deployment_impact']
+    },
+    {
       title: 'Incidents and alerts',
       icon: IconAlertTriangle,
       text: 'Check what’s open, what caused it, and which rule was watching.',
@@ -115,7 +124,19 @@ codex mcp login orvo`,
       title: 'Heartbeats',
       icon: IconHeartbeat,
       text: 'Find scheduled jobs that are late or have missed a check-in.',
-      tools: ['list_heartbeat_monitors', 'get_heartbeat_monitor']
+      tools: ['list_heartbeat_monitors', 'get_heartbeat_monitor', 'get_heartbeat_check_in_history']
+    },
+    {
+      title: 'Hosts',
+      icon: IconServer,
+      text: 'See which servers are reporting, and their CPU, memory, and disk.',
+      tools: ['list_hosts', 'get_host']
+    },
+    {
+      title: 'Dashboards',
+      icon: IconLayoutGrid,
+      text: 'Read your team’s dashboards, or group results by endpoint, status code, or model.',
+      tools: ['list_dashboards', 'get_dashboard', 'query_dashboard_panel']
     }
   ];
 </script>
@@ -157,7 +178,7 @@ codex mcp login orvo`,
   <section aria-labelledby="abilities-heading" class="py-14 md:py-20">
     <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
       <SectionIntro id="abilities-heading" title="Everything your agent needs to investigate.">
-        The server has 14 tools for exploring your telemetry, and your agent chooses which ones to
+        The server has 22 tools for exploring your telemetry, and your agent chooses which ones to
         use.
       </SectionIntro>
       <ul class="mt-9 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -241,8 +262,8 @@ codex mcp login orvo`,
             Use Scout when you’re in Orvo or Slack
           </h3>
           <p class="text-muted-foreground mt-1.5 text-base leading-relaxed">
-            Scout knows what you’re looking at. It can also compare deployments, build dashboards,
-            and create alert rules with your approval.
+            Scout knows what you’re looking at. It can also build dashboards and create alert rules
+            with your approval.
             <!-- eslint-disable svelte/no-navigation-without-resolve -->
             <a
               href="/product/scout-ai"
@@ -276,7 +297,7 @@ codex mcp login orvo`,
       {
         question: 'Can my agent change or delete anything in Orvo?',
         answer:
-          'No. All 14 tools are read-only. Creating alert rules, editing dashboards, and resolving incidents aren’t available through MCP.'
+          'No. All 22 tools are read-only. Creating alert rules, editing dashboards, and resolving incidents aren’t available through MCP.'
       },
       {
         question: 'What can my AI provider see?',

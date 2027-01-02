@@ -53,9 +53,9 @@
                     {#snippet child()}
                       <a
                         href={resolve(`/product/${slug}`)}
-                        class="hover:bg-accent focus-visible:bg-accent flex h-full gap-3.5 rounded-lg p-3 leading-snug transition-colors outline-none select-none"
+                        class="hover:bg-accent focus-visible:bg-accent flex h-full gap-3 rounded-lg p-3 leading-snug transition-colors outline-none select-none"
                       >
-                        <ProductDoodle {slug} class="mt-0.5 size-8 shrink-0" />
+                        <ProductDoodle {slug} class="size-5 shrink-0" />
                         <span class="min-w-0 space-y-1">
                           <span class="text-foreground block text-sm font-medium">{title}</span>
                           <span class="text-muted-foreground block text-sm leading-snug"
@@ -176,9 +176,9 @@
                 <a
                   href={resolve(`/product/${slug}`)}
                   onclick={closeSheet}
-                  class="active:bg-accent focus-visible:bg-accent flex h-11 items-center gap-3.5 rounded-lg px-2 text-base font-medium outline-none"
+                  class="active:bg-accent focus-visible:bg-accent flex h-11 items-center gap-3 rounded-lg px-2 text-base font-medium outline-none"
                 >
-                  <ProductDoodle {slug} class="size-7 shrink-0" />{title}
+                  <ProductDoodle {slug} class="size-5 shrink-0" />{title}
                 </a>
               </li>
             {/each}

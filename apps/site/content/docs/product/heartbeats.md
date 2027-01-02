@@ -110,7 +110,7 @@ When a check-in arrives for a **Missed** or **Grace** monitor, Orvo immediately 
 ## Manage heartbeats from an assistant
 
 - **Scout:** Every heartbeat detail page shows the header sparkle button (**Open Scout**), passing the monitor's current status, expected interval, grace period, last check-in timestamp, and open incident count. [Scout](/docs/product/scout) can inspect monitors and check-in history (`list_heartbeat_monitors`, `get_heartbeat_monitor`, `get_heartbeat_check_in_history`) and perform approval-gated actions: create `1–20` monitors, update configuration, pause/resume, delete, **regenerate the check-in secret** (`regenerate_heartbeat_monitor_secret`), and **send a test alert** (`send_heartbeat_monitor_test_alert`).
-- **MCP:** The external [MCP server](/docs/integrations/mcp) exposes read-only `list_heartbeat_monitors` and `get_heartbeat_monitor`.
+- **MCP:** The external [MCP server](/docs/integrations/mcp) exposes read-only `list_heartbeat_monitors`, `get_heartbeat_monitor`, and `get_heartbeat_check_in_history`.
 
 ## Troubleshooting
 

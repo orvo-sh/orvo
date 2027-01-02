@@ -95,7 +95,7 @@ Select any panel in edit mode to open **Details** in the left **Dashboard editor
 
 ## Build and inspect dashboards with Scout
 
-Every dashboard detail page includes the header sparkle button (**Open Scout**), and **Create with Scout** starts a fresh draft with the rail open. While editing a dashboard, Scout uses live browser tools (`get_dashboard_editor`, `edit_dashboard`, `upsert_dashboard_panel`, `layout_dashboard`, `review_dashboard_layout`, `remove_dashboard_panel`, `preview_dashboard_panel`, `save_dashboard`) to build or rearrange panels directly in the grid. From general chat, Scout can also run `list_dashboards`, `get_dashboard`, and `query_dashboard_panel`. Dashboards are not exposed through the external [MCP server](/docs/integrations/mcp).
+Every dashboard detail page includes the header sparkle button (**Open Scout**), and **Create with Scout** starts a fresh draft with the rail open. While editing a dashboard, Scout uses live browser tools (`get_dashboard_editor`, `edit_dashboard`, `upsert_dashboard_panel`, `layout_dashboard`, `review_dashboard_layout`, `remove_dashboard_panel`, `preview_dashboard_panel`, `save_dashboard`) to build or rearrange panels directly in the grid. From general chat, Scout can also run `list_dashboards`, `get_dashboard`, and `query_dashboard_panel`. The external [MCP server](/docs/integrations/mcp) exposes read-only `list_dashboards`, `get_dashboard`, and `query_dashboard_panel`.
 
 ## Troubleshooting
 
