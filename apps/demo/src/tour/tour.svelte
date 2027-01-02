@@ -3,18 +3,12 @@
   import { track } from '@repo/analytics';
   import { Button } from '@repo/components/ui/button';
   import * as Dialog from '@repo/components/ui/dialog';
-  import {
-    IconAsterisk,
-    IconPointerFilled,
-    IconRotateClockwise,
-    IconRoute,
-    IconX
-  } from '@tabler/icons-svelte';
+  import { IconPointerFilled, IconRotateClockwise, IconRoute, IconX } from '@tabler/icons-svelte';
   import { onMount, tick, untrack } from 'svelte';
   import { fade, fly } from 'svelte/transition';
   import { FEATURED_TRACE_ID } from '../fixtures/demo-data';
   import { getDemoQuestions } from '../scout/answers';
-  import { SETUP_GUIDE_URL, SIGN_UP_URL, TRIAL_TERMS } from '../sign-up';
+  import { SETUP_GUIDE_URL, SIGN_UP_URL } from '../sign-up';
   import { goto } from '../stubs/app-navigation';
   import { APP_ID, DEFAULT_PATH, page } from '../stubs/app-state.svelte';
   import { dockCard, placeCard, type Box, type Side } from './placement';
@@ -128,6 +122,7 @@
   let reducedMotion = false;
   let card = $state<HTMLElement>();
   let action = $state<HTMLElement | null>(null);
+  let trialButton = $state<HTMLElement | null>(null);
   let spotlight = $state<Box | null>(null);
   let cardAt = $state({ x: 0, y: 0 });
 
@@ -513,6 +508,11 @@
   <Dialog.Content
     class="gap-0 overflow-hidden p-0 sm:max-w-md"
     showCloseButton={false}
+    onOpenAutoFocus={(event) => {
+      // Not the link in the text, which comes first.
+      event.preventDefault();
+      trialButton?.focus();
+    }}
     data-testid="tour-finished"
   >
     <ReleaseChart />
@@ -522,31 +522,26 @@
       >
       <Dialog.Description class="text-muted-foreground mt-2 text-sm leading-5">
         You went from an alert to a full connection pool in {stepCount === 4 ? 'four' : 'five'} steps.
-        Connect your app with OpenTelemetry and Scout can do the same with your traffic.
+        <a
+          href={SETUP_GUIDE_URL}
+          target="_blank"
+          rel="noopener"
+          class="text-foreground underline underline-offset-4"
+          onclick={() => track('setup_guide_clicked', { placement: 'demo_tour_finished' })}
+          >Connect your app with OpenTelemetry</a
+        > and Scout can do the same with your traffic.
       </Dialog.Description>
-      <Button
-        class="mt-5"
-        href={SIGN_UP_URL}
-        target="_blank"
-        rel="noopener"
-        onclick={() => track('signup_clicked', { placement: 'demo_tour_finished' })}
-        >Start free trial</Button
-      >
-      <p class="text-muted-foreground mt-2 flex items-center gap-x-0.5 text-sm">
-        <IconAsterisk class="size-3" aria-hidden="true" />
-        <span>{TRIAL_TERMS}</span>
-      </p>
-    </div>
-    <div class="flex justify-between border-t p-2">
-      <Button
-        variant="ghost"
-        href={SETUP_GUIDE_URL}
-        target="_blank"
-        rel="noopener"
-        onclick={() => track('setup_guide_clicked', { placement: 'demo_tour_finished' })}
-        >See how setup works</Button
-      >
-      <Button variant="ghost" onclick={tour.stop}>Keep exploring</Button>
+      <div class="mt-6 flex flex-col gap-2 sm:flex-row sm:*:flex-1">
+        <Button
+          bind:ref={trialButton}
+          href={SIGN_UP_URL}
+          target="_blank"
+          rel="noopener"
+          onclick={() => track('signup_clicked', { placement: 'demo_tour_finished' })}
+          >Start free trial</Button
+        >
+        <Button variant="outline" onclick={tour.stop}>Keep exploring</Button>
+      </div>
     </div>
   </Dialog.Content>
 </Dialog.Root>
