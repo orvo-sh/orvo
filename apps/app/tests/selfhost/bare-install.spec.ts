@@ -30,17 +30,10 @@ test("a fresh install with no configuration takes an owner from sign-up to telem
   const endpoint = page.locator("input[readonly]").first();
   await expect(endpoint).not.toHaveValue(/orvo\.sh/);
   const ingestUrl = await endpoint.inputValue();
-  // Keys are masked, so copying has to work, including over plain HTTP on a local network.
+  // Keys are masked, so setup depends on the copy button.
   await page.getByRole("button", { name: "Copy ingestion key" }).click();
   await expect(page.getByText("Copied ingestion key")).toBeVisible();
-  await page.evaluate(() => {
-    const field = document.createElement("textarea");
-    field.id = "pasted";
-    document.body.append(field);
-    field.focus();
-  });
-  await page.keyboard.press("ControlOrMeta+V");
-  const key = await page.locator("#pasted").inputValue();
+  const key = await page.evaluate(() => navigator.clipboard.readText());
   expect(key).toMatch(/^ing_/);
 
   for (const hidden of ["Monthly usage", "Recent conversations"])

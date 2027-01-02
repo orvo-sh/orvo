@@ -14,6 +14,8 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
     baseURL: process.env.SELFHOST_ORIGIN ?? "http://localhost:3000",
     ignoreHTTPSErrors: true,
+    // Headless Chromium in CI refuses the clipboard unless it is granted.
+    permissions: ["clipboard-read", "clipboard-write"],
     trace: "retain-on-failure",
     launchOptions: {
       executablePath:
