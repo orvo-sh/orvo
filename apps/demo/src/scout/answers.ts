@@ -8,7 +8,13 @@ import {
 } from '../fixtures/demo-data';
 
 type ScoutStep = { tool: string; intent: string };
-type ScoutAnswer = { title: string; steps: ScoutStep[]; text: string };
+type ScoutAnswer = {
+  /** Names the answer in analytics. */
+  id: string;
+  title: string;
+  steps: ScoutStep[];
+  text: string;
+};
 type Recorded = {
   matches: (prompt: string, context: ChatContextDescriptor | null) => boolean;
   answer: (context: ChatContextDescriptor | null) => ScoutAnswer;
@@ -20,6 +26,7 @@ const release = '[payments-service v2.14.3](orvo://deployment/dep_v2_14_3)';
 const failedCheckout = `[this failed checkout](orvo://trace/${FEATURED_TRACE_ID})`;
 
 const regression: ScoutAnswer = {
+  id: 'release_regression',
   title: 'Checkout errors after v2.14.3',
   steps: [
     { tool: 'get_incident', intent: 'Read the open checkout incident' },
@@ -43,6 +50,7 @@ Traffic held steady, so load doesn't explain it. In ${failedCheckout}, 1.80 of 1
 };
 
 const failing: ScoutAnswer = {
+  id: 'payments_failing',
   title: 'Why payments-service is failing',
   steps: [
     { tool: 'search_traces', intent: 'Searched failed payments traces' },
@@ -59,6 +67,7 @@ Roll back to v2.14.2 first. If errors persist, look for code that holds a connec
 };
 
 const latency: ScoutAnswer = {
+  id: 'latency',
   title: 'What slowed p95 latency',
   steps: [
     { tool: 'query_metrics', intent: 'Charted p95 latency by service' },
@@ -73,6 +82,7 @@ Checkout waits on payments, so it slows down too. Inventory, cart and shipping a
 };
 
 const spike: ScoutAnswer = {
+  id: 'error_spike',
   title: 'What caused the error spike',
   steps: [
     { tool: 'query_metrics', intent: 'Located the spike in the error rate' },
@@ -87,6 +97,7 @@ No other service deployed in that window.`
 };
 
 const slowService = (service: string): ScoutAnswer => ({
+  id: 'slow_service',
   title: `What slows ${service}`,
   steps: [
     { tool: 'search_traces', intent: `Searched the slowest ${service} traces` },
@@ -100,6 +111,7 @@ Fixing payments should bring ${service} back down without changing it.`
 });
 
 const lastDay: ScoutAnswer = {
+  id: 'last_24_hours',
   title: 'The last 24 hours',
   steps: [
     { tool: 'list_deployments', intent: 'Listed deployments from the last day' },
@@ -117,7 +129,8 @@ const lastDay: ScoutAnswer = {
 Start with ${failedCheckout}, then come back to the inventory rollout.`
 };
 
-const heartbeat = (title: string, intent: string, text: string) => ({
+const heartbeat = (id: string, title: string, intent: string, text: string): ScoutAnswer => ({
+  id,
   title,
   steps: [{ tool: 'get_heartbeat_monitor', intent }],
   text
@@ -133,6 +146,7 @@ const reviewRule = (context: ChatContextDescriptor | null): ScoutAnswer => {
     .map(({ name }) => `**${name}**`)
     .join(' and ');
   return {
+    id: 'alert_rule_review',
     title: `Review of ${rule.name}`,
     steps: [{ tool: 'get_alert_rule', intent: 'Read the alert rule' }],
     text: `**This rule is in good shape.**
@@ -152,6 +166,7 @@ ${
 const threshold = (context: ChatContextDescriptor | null): ScoutAnswer => {
   const isErrorRate = currentRule(context).id === 'alrt_checkout_err';
   return {
+    id: 'alert_threshold',
     title: 'Choosing a threshold',
     steps: [
       { tool: 'get_alert_rule', intent: 'Read the alert rule' },
@@ -214,6 +229,7 @@ const recorded: Recorded[] = [
     matches: starts("Review this heartbeat's recent check-in history"),
     answer: () =>
       heartbeat(
+        'heartbeat_reliability',
         'Billing sync reliability',
         'Read the check-in history',
         '**Yes, apart from one gap.** The job checks in every hour and the latest check-in was 18 minutes ago.\n\nIt missed one check-in about 19 hours ago and recovered 17 minutes later. One more landed late about 12 hours ago, inside the grace period.'
@@ -223,6 +239,7 @@ const recorded: Recorded[] = [
     matches: starts("Review this heartbeat's expected interval"),
     answer: () =>
       heartbeat(
+        'heartbeat_interval',
         'Billing sync interval',
         'Compared the schedule with check-ins',
         "**The settings fit the job.** It's expected every hour, and recent check-ins land an hour apart.\n\nThe 5 minute grace period covers a slow run without hiding a real miss. I'd only raise it if the sync regularly runs longer."
@@ -232,6 +249,7 @@ const recorded: Recorded[] = [
     matches: starts('Review the notification destinations configured'),
     answer: () =>
       heartbeat(
+        'heartbeat_notifications',
         'Who hears about a missed sync',
         'Read the notification settings',
         '**Two places:** the **#ops-alerts** Slack channel and **On-call email**.\n\nBoth are told when a check-in is more than 5 minutes late, and again when the job recovers.'

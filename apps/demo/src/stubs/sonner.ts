@@ -1,3 +1,4 @@
+import { track } from '@repo/analytics';
 import {
   toast as baseToast,
   Toaster
@@ -8,17 +9,21 @@ type Show = typeof baseToast.error;
 
 const orSignUp =
   (show: Show): Show =>
-  (message, options) =>
-    isDemoLimit(message)
-      ? baseToast(message, {
-          id: 'demo-limit',
-          duration: 8000,
-          action: {
-            label: 'Start free trial',
-            onClick: () => window.open(SIGN_UP_URL, '_blank', 'noopener')
-          }
-        })
-      : show(message, options);
+  (message, options) => {
+    if (!isDemoLimit(message)) return show(message, options);
+    track('demo_limit_reached', { limit: message });
+    return baseToast(message, {
+      id: 'demo-limit',
+      duration: 8000,
+      action: {
+        label: 'Start free trial',
+        onClick: () => {
+          track('signup_clicked', { placement: 'demo_limit' });
+          window.open(SIGN_UP_URL, '_blank', 'noopener');
+        }
+      }
+    });
+  };
 
 const toast = Object.assign(
   (...args: Parameters<typeof baseToast>) => baseToast(...args),

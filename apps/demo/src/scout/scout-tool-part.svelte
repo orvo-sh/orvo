@@ -1,6 +1,7 @@
 <script lang="ts">
   import ChatToolPart from '@app/lib/chat/chat-tool-part.svelte';
   import { useChatState } from '@app/lib/chat/chat-state.svelte';
+  import { track } from '@repo/analytics';
   import { Button } from '@repo/components/ui/button';
   import type { ComponentProps } from 'svelte';
   import { SIGN_UP_URL, TRIAL_TERMS } from '../sign-up';
@@ -19,7 +20,14 @@
 {#if props.part.toolName === SIGN_UP_TOOL}
   <div class="mt-4 flex flex-col gap-5" data-testid="scout-sign-up">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <Button size="sm" href={SIGN_UP_URL} target="_blank" rel="noopener">Start free trial</Button>
+      <Button
+        size="sm"
+        href={SIGN_UP_URL}
+        target="_blank"
+        rel="noopener"
+        onclick={() => track('signup_clicked', { placement: 'demo_scout' })}
+        >Start free trial</Button
+      >
       <span class="text-muted-foreground text-sm">{TRIAL_TERMS}</span>
     </div>
     <div class="flex flex-wrap gap-2" role="group" aria-label="Questions you can ask in this demo">

@@ -1,8 +1,9 @@
 <script lang="ts">
   import { useChatState } from '@app/lib/chat/chat-state.svelte';
+  import { track } from '@repo/analytics';
   import { Button } from '@repo/components/ui/button';
   import * as Dialog from '@repo/components/ui/dialog';
-  import { IconRotateClockwise, IconRoute, IconX } from '@tabler/icons-svelte';
+  import { IconPointer, IconRotateClockwise, IconRoute, IconX } from '@tabler/icons-svelte';
   import { onMount, tick, untrack } from 'svelte';
   import { fade, fly } from 'svelte/transition';
   import { FEATURED_TRACE_ID } from '../fixtures/demo-data';
@@ -11,6 +12,7 @@
   import { goto } from '../stubs/app-navigation';
   import { APP_ID, DEFAULT_PATH, page } from '../stubs/app-state.svelte';
   import { dockCard, placeCard, type Box, type Side } from './placement';
+  import ReleaseChart from './release-chart.svelte';
   import { tour } from './state.svelte';
 
   type Step = {
@@ -19,6 +21,8 @@
     target: () => Element | null | undefined;
     title: string;
     body: string;
+    /** What to do on the page itself, when the target can be used directly. */
+    hint?: () => string;
     action: string;
     next: () => void | Promise<void>;
     sides?: Side[];
@@ -62,6 +66,8 @@
           : find('[data-testid="chat-suggested-prompts"] button'),
       title: 'Start with a question',
       body: 'Scout has seen the open incident and suggests what to ask first.',
+      hint: () =>
+        chat.composerDraft.trim() ? 'Press send to ask it.' : 'Click the question to use it.',
       action: 'Ask Scout',
       next: askScout,
       sides: ['bottom']
@@ -71,7 +77,8 @@
       matches: (url) => url.pathname.startsWith(`/a/${APP_ID}/chat/`),
       target: () => releaseLink()?.closest('[data-chat-message]'),
       title: 'An answer you can check',
-      body: 'Scout read the incident, the release and a failed request. Each link opens the evidence.',
+      body: 'Scout read the incident, the release and a failed request, and links to each one.',
+      hint: () => 'Click v2.14.3 in the answer.',
       action: 'Open the release',
       next: () => releaseLink()?.click()
     },
@@ -90,10 +97,11 @@
       target: () => find('[data-span-id="pool"]'),
       title: "Here's the wait",
       body: 'This checkout took 1.84 seconds. It spent 1.80 of them queueing for a database connection.',
+      hint: () => (isPhone ? '' : 'Click the highlighted row.'),
       action: 'Look inside',
       next: () => {
         // Phones show span details in a sheet that would cover the tour.
-        if (isPhone) return tour.finish();
+        if (isPhone) return finish();
         (find('[data-span-id="pool"]') as HTMLElement | null)?.click();
       },
       sides: ['bottom', 'top']
@@ -105,7 +113,7 @@
       title: 'No connections left',
       body: "The pool had 20 connections active and 0 idle. That's what checkout was waiting for.",
       action: 'Finish',
-      next: () => tour.finish(),
+      next: () => finish(),
       sides: ['left']
     }
   ];
@@ -129,12 +137,44 @@
   // leads to the next step anyway, the tour picks up again by itself.
   let pausedByClick = false;
 
+  // How the visitor reached the step: our button, or the product itself.
+  let via: 'start' | 'button' | 'back' | 'product' = 'product';
+  let trackedStep = '';
+  const stepProperties = () => ({
+    step: cardStep.id,
+    step_number: cardIndex + 1
+  });
+  const leave = (reason: 'closed' | 'escape' | 'clicked_away' | 'navigated') => {
+    pausedByClick = reason === 'clicked_away';
+    track('demo_tour_paused', { ...stepProperties(), reason });
+    tour.pause();
+  };
+  const finish = () => {
+    track('demo_tour_completed');
+    tour.finish();
+  };
+  const next = () => {
+    via = 'button';
+    void cardStep.next();
+  };
+
+  $effect(() => {
+    if (!shown) return;
+    const id = cardStep.id;
+    untrack(() => {
+      if (trackedStep === id) return;
+      trackedStep = id;
+      track('demo_tour_step_viewed', { ...stepProperties(), via });
+      via = 'product';
+    });
+  });
+
   $effect(() => {
     const at = index;
     const href = page.url.pathname + page.url.search;
     untrack(() => {
       if (at < 0) {
-        if (tour.status === 'active') tour.pause();
+        if (tour.status === 'active') leave('navigated');
         return;
       }
       if (tour.status === 'paused' && pausedByClick && at >= tour.visited.length) tour.activate();
@@ -157,16 +197,32 @@
   let panelWidth = $state(0);
 
   const start = () => {
+    track('demo_tour_started', {
+      source: tour.status === 'invite' ? 'invite' : tour.completed ? 'replay' : 'corner'
+    });
+    via = 'start';
+    trackedStep = '';
     chat.composerDraft = '';
     return tour.start();
   };
+  const decline = () => {
+    track('demo_tour_declined');
+    tour.stop();
+  };
+  const resume = () => {
+    pausedByClick = false;
+    track('demo_tour_resumed', { step_number: reached });
+    return tour.resume();
+  };
+  const end = () => {
+    track('demo_tour_ended', { step_number: reached });
+    tour.stop();
+  };
   const back = async () => {
     const previous = tour.visited[index - 1];
-    if (previous) await goto(previous);
-  };
-  const pause = () => {
-    pausedByClick = false;
-    tour.pause();
+    if (!previous) return;
+    via = 'back';
+    await goto(previous);
   };
 
   // Move focus with the tour, without taking it from someone who is typing.
@@ -314,13 +370,12 @@
     const onPointerDown = (event: PointerEvent) => {
       if (!shown || !(event.target instanceof Element)) return;
       if (card?.contains(event.target) || current?.contains(event.target)) return;
-      pausedByClick = true;
-      tour.pause();
+      leave('clicked_away');
     };
     const onKeydown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || !shown) return;
       event.preventDefault();
-      pause();
+      leave('escape');
     };
     window.addEventListener('pointerdown', onPointerDown, { capture: true });
     window.addEventListener('keydown', onKeydown);
@@ -338,21 +393,15 @@
   const appear = (node: Element) =>
     fly(node, { y: reducedMotion ? 0 : 8, duration: reducedMotion ? 0 : 220 });
   const dim = (node: Element) => fade(node, { duration: reducedMotion ? 0 : 200 });
-
-  const findings = [
-    { value: '2.38%', label: 'checkout errors, up from 0.42%' },
-    { value: 'v2.14.3', label: 'the release it started with' },
-    { value: '1.80 s', label: 'spent waiting for a database connection' }
-  ];
 </script>
 
 {#if shown && spotlight}
   <div
     class="tour-spotlight"
-    style:left={`${spotlight.x}px`}
-    style:top={`${spotlight.y}px`}
-    style:width={`${spotlight.width}px`}
-    style:height={`${spotlight.height}px`}
+    style:left={`${Math.round(spotlight.x)}px`}
+    style:top={`${Math.round(spotlight.y)}px`}
+    style:width={`${Math.round(spotlight.width)}px`}
+    style:height={`${Math.round(spotlight.height)}px`}
     transition:dim
     aria-hidden="true"
     data-testid="tour-spotlight"
@@ -374,7 +423,7 @@
       size="icon-sm"
       class="text-muted-foreground absolute top-2 right-2"
       aria-label="Pause tour"
-      onclick={pause}><IconX data-slot="button-icon" /></Button
+      onclick={() => leave('closed')}><IconX data-slot="button-icon" /></Button
     >
     {#key cardStep.id}
       <div in:dim aria-live="polite">
@@ -382,6 +431,11 @@
         <p id="tour-body" class="text-muted-foreground mt-1 text-sm leading-5">
           {cardStep.body}
         </p>
+        {#if cardStep.hint?.()}
+          <p class="mt-2 flex items-center gap-1.5 text-sm leading-5">
+            <IconPointer class="text-primary size-4 shrink-0" aria-hidden="true" />{cardStep.hint()}
+          </p>
+        {/if}
       </div>
     {/key}
     <div class="mt-4 flex items-center gap-1">
@@ -391,7 +445,7 @@
       {#if cardIndex > 0 && tour.visited[cardIndex - 1]}
         <Button variant="ghost" size="sm" onclick={back}>Back</Button>
       {/if}
-      <Button bind:ref={action} size="sm" onclick={() => void cardStep.next()}
+      <Button bind:ref={action} size="sm" onclick={next}
         >{isPhone && cardIndex === stepCount - 1 ? 'Finish' : cardStep.action}</Button
       >
     </div>
@@ -400,9 +454,6 @@
 
 {#if tour.status === 'invite'}
   <div class="tour-halo" transition:dim aria-hidden="true" data-testid="tour-halo">
-    <span class="tour-halo-ring"></span>
-    <span class="tour-halo-ring"></span>
-    <span class="tour-halo-ring"></span>
     <span class="tour-halo-shade"></span>
   </div>
   <section
@@ -416,7 +467,7 @@
       Follow one incident from the first question to the cause. It takes about a minute.
     </p>
     <div class="mt-4 flex justify-end gap-1">
-      <Button variant="ghost" size="sm" onclick={tour.stop}>I'll look around</Button>
+      <Button variant="ghost" size="sm" onclick={decline}>I'll look around</Button>
       <Button size="sm" onclick={start}>Show me</Button>
     </div>
   </section>
@@ -429,14 +480,7 @@
     in:appear
   >
     {#if tour.status === 'paused'}
-      <Button
-        variant="ink"
-        class="rounded-r-none"
-        onclick={() => {
-          pausedByClick = false;
-          void tour.resume();
-        }}
-      >
+      <Button variant="ink" class="rounded-r-none" onclick={() => void resume()}>
         Continue tour
         <span class="tabular-nums opacity-60">{reached} of {stepCount}</span>
       </Button>
@@ -445,7 +489,7 @@
         size="icon"
         class="border-l-background/20 rounded-l-none bg-clip-border"
         aria-label="End tour"
-        onclick={tour.stop}><IconX data-slot="button-icon" /></Button
+        onclick={end}><IconX data-slot="button-icon" /></Button
       >
     {:else}
       <Button variant="ink" onclick={start}>
@@ -460,51 +504,62 @@
 {/if}
 
 <Dialog.Root open={tour.status === 'finished'} onOpenChange={(open) => !open && tour.stop()}>
-  <Dialog.Content class="gap-0 p-6 sm:max-w-md" data-testid="tour-finished">
-    <Dialog.Title class="pr-8 text-lg font-medium tracking-tight"
-      >From alert to answer in a minute</Dialog.Title
-    >
-    <Dialog.Description class="text-muted-foreground mt-1 text-sm leading-5">
-      Payments ran out of database connections right after a release. Connect your app and ask about
-      your own traffic.
-    </Dialog.Description>
-    <dl class="mt-5 divide-y border-y">
-      {#each findings as { value, label } (value)}
-        <div class="flex items-baseline gap-4 py-2.5">
-          <dt class="text-muted-foreground order-2 text-sm">{label}</dt>
-          <dd class="w-16 shrink-0 text-sm font-medium tabular-nums">{value}</dd>
-        </div>
-      {/each}
-    </dl>
-    <Button size="lg" class="mt-6 w-full" href={SIGN_UP_URL} target="_blank" rel="noopener"
-      >Start free trial</Button
-    >
-    <p class="text-muted-foreground mt-2 text-center text-sm">{TRIAL_TERMS}</p>
-    <div class="mt-4 flex justify-center gap-1">
-      <Button variant="ghost" size="sm" onclick={tour.stop}>Keep exploring</Button>
-      <Button variant="ghost" size="sm" href={SETUP_GUIDE_URL} target="_blank" rel="noopener"
+  <Dialog.Content
+    class="gap-0 overflow-hidden p-0 sm:max-w-md"
+    showCloseButton={false}
+    data-testid="tour-finished"
+  >
+    <ReleaseChart />
+    <div class="p-6">
+      <Dialog.Title class="text-xl font-medium tracking-tight text-balance"
+        >Now ask about your own app</Dialog.Title
+      >
+      <Dialog.Description class="text-muted-foreground mt-2 text-sm leading-5">
+        You went from an alert to a full connection pool in {stepCount === 4 ? 'four' : 'five'} steps.
+        Connect your app with OpenTelemetry and Scout can do the same with your traffic.
+      </Dialog.Description>
+      <Button
+        size="lg"
+        class="mt-6 w-full"
+        href={SIGN_UP_URL}
+        target="_blank"
+        rel="noopener"
+        onclick={() => track('signup_clicked', { placement: 'demo_tour_finished' })}
+        >Start free trial</Button
+      >
+      <p class="text-muted-foreground mt-2.5 text-center text-sm">{TRIAL_TERMS}</p>
+    </div>
+    <div class="flex justify-between border-t p-2">
+      <Button
+        variant="ghost"
+        href={SETUP_GUIDE_URL}
+        target="_blank"
+        rel="noopener"
+        onclick={() => track('setup_guide_clicked', { placement: 'demo_tour_finished' })}
         >See how setup works</Button
       >
+      <Button variant="ghost" onclick={tour.stop}>Keep exploring</Button>
     </div>
   </Dialog.Content>
 </Dialog.Root>
 
 <style>
-  /* One element draws both the dimming and the edge, so they can't drift. */
   .tour-spotlight {
     position: fixed;
     z-index: 70;
-    border-radius: 10px;
     pointer-events: none;
-    box-shadow:
-      0 0 0 1.5px var(--background),
-      0 0 0 200vmax rgb(9 9 11 / 0.5);
   }
 
-  :global(.dark) .tour-spotlight {
+  /* The dimming fades to clear around the target. The outer shadow covers the
+     page and the inset one carries on from the same edge. Keep that edge square:
+     on a curve the join between them shows. */
+  .tour-spotlight::before {
+    position: absolute;
+    inset: -26px;
     box-shadow:
-      0 0 0 1.5px rgb(255 255 255 / 0.35),
-      0 0 0 200vmax rgb(0 0 0 / 0.66);
+      inset 0 0 14px 16px var(--overlay),
+      0 0 0 200vmax var(--overlay);
+    content: '';
   }
 
   .tour-card {
@@ -537,8 +592,7 @@
     bottom: 132px;
   }
 
-  /* Dims the corner the invite sits in. Everything is centered on the corner,
-     and the rings leave from where the dimming fades out. */
+  /* Dims the corner the invite sits in, centered on the corner. */
   .tour-halo {
     --reach: min(34rem, 105vw);
     position: fixed;
@@ -578,40 +632,6 @@
       rgb(var(--shade) / 0.24) 78%,
       transparent
     );
-  }
-
-  .tour-halo-ring {
-    border: 2px solid var(--primary);
-    opacity: 0;
-    animation: tour-pulse 3.6s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
-  }
-
-  .tour-halo-ring:nth-child(2) {
-    animation-delay: 1.2s;
-  }
-
-  .tour-halo-ring:nth-child(3) {
-    animation-delay: 2.4s;
-  }
-
-  @keyframes tour-pulse {
-    from {
-      transform: scale(0.86);
-      opacity: 0;
-    }
-    18% {
-      opacity: 0.55;
-    }
-    to {
-      transform: scale(1.3);
-      opacity: 0;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .tour-halo-ring {
-      animation: none;
-    }
   }
 
   .tour-corner {

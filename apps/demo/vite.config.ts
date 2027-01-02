@@ -24,6 +24,11 @@ const resolveFromDemoRoot = (): Plugin => ({
     ) {
       return null;
     }
+    // Shared app code reports real product use. In the demo it reports nothing;
+    // the demo sends its own events instead.
+    if (source === "@repo/analytics" && importer.includes("/apps/app/")) {
+      return fromHere("./src/stubs/analytics.ts");
+    }
     // The app's own chat state runs unchanged; only its network transport is
     // replaced, by one that replays recorded answers.
     if (source === "ai" && importer.endsWith("/lib/chat/chat-state.svelte.ts")) {
@@ -41,6 +46,29 @@ const resolveFromDemoRoot = (): Plugin => ({
     return null;
   },
 });
+
+/** The page may reach PostHog only, and only in builds that enable it. */
+const allowAnalytics = (): Plugin => {
+  let sources = "";
+  return {
+    name: "orvo-demo-analytics-csp",
+    configResolved({ env }) {
+      if (env.VITE_POSTHOG_ENABLED !== "true" || !env.VITE_POSTHOG_HOST) return;
+      const host = new URL(env.VITE_POSTHOG_HOST);
+      const assets = new URL(host);
+      // PostHog Cloud serves project settings from a sibling host.
+      assets.hostname = host.hostname.replace(
+        /^(eu|us)\.i\.posthog\.com$/,
+        "$1-assets.i.posthog.com",
+      );
+      sources = [...new Set([host.origin, assets.origin])].join(" ");
+    },
+    transformIndexHtml: (html) =>
+      sources
+        ? html.replace("connect-src 'none'", `connect-src ${sources}`)
+        : html,
+  };
+};
 
 const standaloneTsTransform = (): Plugin => ({
   name: "orvo-demo-ts-transform",
@@ -62,6 +90,7 @@ export default defineConfig({
   oxc: false,
   plugins: [
     resolveFromDemoRoot(),
+    allowAnalytics(),
     standaloneTsTransform(),
     tailwindcss(),
     svelte({
@@ -78,10 +107,6 @@ export default defineConfig({
   ],
   resolve: {
     alias: [
-      {
-        find: "@repo/analytics",
-        replacement: fromHere("./src/stubs/analytics.ts"),
-      },
       {
         find: "$app/state",
         replacement: fromHere("./src/stubs/app-state.svelte.ts"),

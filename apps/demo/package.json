@@ -12,6 +12,7 @@
   "dependencies": {
     "@ai-sdk/svelte": "^5.0.52",
     "@internationalized/date": "^3.12.0",
+    "@repo/analytics": "workspace:*",
     "@repo/components": "workspace:*",
     "@repo/utils": "workspace:*",
     "@tabler/icons-svelte": "^3.44.0",

@@ -1,5 +1,6 @@
 import type { ChatContextDescriptor } from '@app/lib/chat/types';
 import type { ChatTransport, UIMessage, UIMessageChunk } from 'ai';
+import { track } from '@repo/analytics';
 import { getScoutAnswer } from './answers';
 import { replyParts, saveExchange } from './conversations';
 
@@ -46,13 +47,15 @@ class DefaultChatTransport implements ChatTransport<UIMessage> {
   }) => {
     const prompt = getText(messages.at(-1));
     const answer = getScoutAnswer(prompt, this.#body?.().pageContext ?? null);
+    // Never the question itself: people type real details into a box like this.
+    track('demo_question_asked', { answer: answer?.id ?? null, answered: !!answer });
     const messageId = `reply-${crypto.randomUUID()}`;
     const parts = replyParts(answer, messageId);
     saveExchange(
       chatId,
       messages,
       { id: messageId, role: 'assistant', parts },
-      answer?.title ?? (prompt.slice(0, 60) || 'New chat')
+      answer?.title ?? 'Your question'
     );
 
     return new ReadableStream<UIMessageChunk>({

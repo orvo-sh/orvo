@@ -2,8 +2,8 @@
 
 Static interactive Orvo demo backed by deterministic Cartlane fixtures and real
 `apps/app` Svelte components. Vite builds a Cloudflare-hostable SPA (`dist/`) with
-no backend, credentials, database connections, or production analytics. A document
-CSP disallows connections; all executable assets, fonts, and images are local.
+no backend, credentials, or database connections. A document CSP disallows
+connections, except to PostHog when analytics is on; all executable assets, fonts, and images are local.
 
 ```bash
 pnpm dev:demo
@@ -45,9 +45,33 @@ a sheet.
 - A spotlight dims everything but the target and glides between targets. It
   never blocks: a click elsewhere still lands and pauses the tour, leaving a
   **Continue tour** button. Escape pauses too.
-- The invite sits in a dark corner with pulsing rings, gone once answered.
+- The invite sits in a dark corner, gone once answered.
+- Steps whose target can be used directly say so, and its own click moves the tour on.
 - Reduced motion removes the movement. Declined or finished tours don't return
   unless started from the corner button.
+
+## Analytics
+
+Off unless the build sets `VITE_POSTHOG_ENABLED=true`, `VITE_POSTHOG_PROJECT_TOKEN`
+and `VITE_POSTHOG_HOST`, like the marketing site. The build then lets the CSP reach
+that host, and nothing loads from PostHog's CDN.
+
+| Event                                  | Properties                                                            |
+| -------------------------------------- | --------------------------------------------------------------------- |
+| `demo_tour_started`                    | `source`: invite, corner, replay                                      |
+| `demo_tour_declined`                   |                                                                       |
+| `demo_tour_step_viewed`                | `step`, `step_number`, `via`: start, button, product, back            |
+| `demo_tour_paused`                     | `step`, `step_number`, `reason`                                       |
+| `demo_tour_resumed`, `demo_tour_ended` | `step_number`                                                         |
+| `demo_tour_completed`                  |                                                                       |
+| `demo_question_asked`                  | `answered`, `answer`                                                  |
+| `demo_limit_reached`                   | `limit`                                                               |
+| `signup_clicked`                       | `placement`: demo_sidebar, demo_scout, demo_limit, demo_tour_finished |
+| `setup_guide_clicked`                  | `placement`                                                           |
+
+Never send what someone typed. Unscripted conversations are titled "Your question"
+because page titles and button labels are captured too. Shared app code resolves
+`@repo/analytics` to a stub here, so demo use doesn't count as product use.
 
 ## Limits
 
