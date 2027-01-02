@@ -434,7 +434,10 @@
         </p>
         {#if cardStep.hint?.()}
           <p class="text-secondary-foreground mt-2 flex items-center gap-1.5 text-sm leading-5">
-            <IconPointerFilled class="size-3.5 shrink-0" aria-hidden="true" />{cardStep.hint()}
+            <IconPointerFilled
+              class="text-muted-foreground size-3.5 shrink-0"
+              aria-hidden="true"
+            />{cardStep.hint()}
           </p>
         {/if}
       </div>
