@@ -126,7 +126,7 @@
       Follow requests across services to see how they run, where time is spent, and which calls
       fail.
       <a
-        href="/docs/product/traces"
+        href="/product/distributed-tracing"
         class="text-foreground inline-flex items-center text-base underline underline-offset-4"
       >
         Explore traces <IconArrowRight class="ml-1 size-4" aria-hidden="true" />

@@ -1,5 +1,17 @@
+import type { AgentService } from "$lib/server/services/agent";
+import { getHostInputSchema } from "$lib/server/services/agent";
 import type { AlertRuleService } from "$lib/server/services/alert-rule";
 import type { AppService } from "$lib/server/services/app";
+import type { DashboardService } from "$lib/server/services/dashboard";
+import {
+  dashboardIdInputSchema,
+  dashboardPanelDataInputSchema,
+} from "$lib/server/services/dashboard";
+import type { DeploymentService } from "$lib/server/services/deployments";
+import {
+  deploymentComparisonWindowSchema,
+  deploymentStatusSchema,
+} from "$lib/server/services/deployments";
 import type { HeartbeatService } from "$lib/server/services/heartbeat";
 import type { IncidentService } from "$lib/server/services/incident";
 import {
@@ -82,8 +94,11 @@ const createToolResult = (
 
 const createMcpServer = (
   dependencies: {
+    agentService: AgentService;
     alertRuleService: AlertRuleService;
     appService: AppService;
+    dashboardService: DashboardService;
+    deploymentsService: DeploymentService;
     heartbeatService: HeartbeatService;
     incidentService: IncidentService;
     logsService: LogsService;
@@ -96,7 +111,7 @@ const createMcpServer = (
     { name: "orvo", version: "1.0.0" },
     {
       instructions:
-        "Read Orvo observability data for one organization. Start with list_apps, then use app IDs to investigate logs, traces, metrics, incidents, heartbeat monitors, and alert rules. Prefer narrow time windows and follow trace IDs across signals.",
+        "Read Orvo observability data for one organization. Start with list_apps, then use app IDs to investigate logs, traces, metrics, incidents, deployments, hosts, dashboards, heartbeat monitors, and alert rules. Check list_deployments when a problem may follow a release. Prefer narrow time windows and follow trace IDs across signals.",
     },
   );
 
@@ -476,6 +491,29 @@ const createMcpServer = (
   );
 
   server.registerTool(
+    "get_heartbeat_check_in_history",
+    {
+      title: "Get heartbeat check-in history",
+      description:
+        "Read a heartbeat's latest thirty configured check-in intervals and its latest sixty actual check-ins. Includes received, pending, grace, and missed windows. This is a bounded history, not lifetime reliability.",
+      inputSchema: z.object({
+        appId: appIdSchema,
+        id: z.string().trim().min(1),
+      }),
+      annotations: readOnlyAnnotations,
+    },
+    async ({ appId, id }) =>
+      withApp(appId, async (app) =>
+        createToolResult(
+          "get_heartbeat_check_in_history",
+          await dependencies.heartbeatService.getHeartbeatCheckInHistory(id, {
+            appId: app.id,
+          }),
+        ),
+      ),
+  );
+
+  server.registerTool(
     "list_alert_rules",
     {
       title: "List alert rules",
@@ -521,6 +559,220 @@ const createMcpServer = (
         createToolResult(
           "get_alert_rule",
           await dependencies.alertRuleService.getAlertRule(id, {
+            appId: app.id,
+          }),
+        ),
+      ),
+  );
+
+  server.registerTool(
+    "list_deployments",
+    {
+      title: "List deployments",
+      description:
+        "List recent deployments, optionally filtered by time, service, environment, or status. Use to check whether a release occurred near an anomaly, without treating timing alone as proof of causation.",
+      inputSchema: z.object({
+        appId: appIdSchema,
+        time: timeFilterSchema
+          .optional()
+          .default({ kind: "preset", preset: "last_24_hours" }),
+        service: z.string().trim().min(1).optional(),
+        environment: z.string().trim().min(1).optional(),
+        status: deploymentStatusSchema.optional(),
+        limit: z.number().int().min(1).max(25).default(10),
+      }),
+      annotations: readOnlyAnnotations,
+    },
+    async ({ appId, limit, ...input }) =>
+      withApp(appId, async (app) =>
+        createToolResult(
+          "list_deployments",
+          await dependencies.deploymentsService.listDeployments(
+            { ...input, page: 1, pageSize: limit },
+            { appId: app.id },
+          ),
+        ),
+      ),
+  );
+
+  server.registerTool(
+    "get_deployment_impact",
+    {
+      title: "Get deployment impact",
+      description:
+        "Load one deployment's metadata, related incidents, and before/after error rate, latency, and throughput comparison.",
+      inputSchema: z.object({
+        appId: appIdSchema,
+        id: z.string().trim().min(1),
+        window: deploymentComparisonWindowSchema.optional().default("1h"),
+      }),
+      annotations: readOnlyAnnotations,
+    },
+    async ({ appId, id, window }) =>
+      withApp(appId, async (app) => {
+        const [detail, comparison] = await Promise.all([
+          dependencies.deploymentsService.getDeployment(
+            { id },
+            { appId: app.id },
+          ),
+          dependencies.deploymentsService.getDeploymentComparison(
+            { id, window },
+            { appId: app.id },
+          ),
+        ]);
+        if (!detail.success) {
+          return createToolResult("get_deployment_impact", detail);
+        }
+        return createToolResult("get_deployment_impact", {
+          success: true,
+          data: {
+            deployment: detail.data.deployment,
+            relatedIncidents: detail.data.relatedIncidents,
+            comparison: comparison.success
+              ? comparison.data
+              : { error: comparison.error },
+          },
+        });
+      }),
+  );
+
+  server.registerTool(
+    "list_hosts",
+    {
+      title: "List hosts",
+      description:
+        "List hosts running the Orvo agent with their reporting status and current CPU, memory, disk, and load. Hosts that have never reported have status waiting.",
+      inputSchema: z.object({
+        appId: appIdSchema,
+        limit: z.number().int().min(1).max(25).default(20),
+      }),
+      annotations: readOnlyAnnotations,
+    },
+    async ({ appId, limit }) =>
+      withApp(appId, async (app) => {
+        const [inventory, telemetry] = await Promise.all([
+          dependencies.agentService.getHosts({ appId: app.id }),
+          dependencies.agentService.getHostTelemetry({ appId: app.id }),
+        ]);
+        if (!inventory.success) {
+          return createToolResult("list_hosts", inventory);
+        }
+        const telemetryByHost = new Map(
+          telemetry.success
+            ? telemetry.data.hosts.map((host) => [host.hostId, host])
+            : [],
+        );
+        return createToolResult("list_hosts", {
+          success: true,
+          data: {
+            total: inventory.data.hosts.length,
+            hosts: inventory.data.hosts.slice(0, limit).map((host) => {
+              const metrics = telemetryByHost.get(host.hostId);
+              return {
+                ...host,
+                ...metrics,
+                hostName: metrics?.hostName || host.hostName,
+                environment:
+                  host.environment || metrics?.environment || "production",
+                operatingSystem:
+                  metrics?.operatingSystem || host.operatingSystem,
+                architecture: metrics?.architecture || host.architecture,
+                status: !telemetry.success
+                  ? "unknown"
+                  : !metrics
+                    ? "waiting"
+                    : metrics.reporting
+                      ? "reporting"
+                      : "offline",
+              };
+            }),
+            ...(telemetry.success ? {} : { telemetryError: telemetry.error }),
+          },
+        });
+      }),
+  );
+
+  server.registerTool(
+    "get_host",
+    {
+      title: "Get host",
+      description:
+        "Load one host by the id from list_hosts, with current usage, filesystems, and CPU, memory, disk, and load over time.",
+      inputSchema: getHostInputSchema.extend({ appId: appIdSchema }),
+      annotations: readOnlyAnnotations,
+    },
+    async ({ appId, ...input }) =>
+      withApp(appId, async (app) => {
+        const result = await dependencies.agentService.getHost(input, {
+          appId: app.id,
+        });
+        if (!result.success) return createToolResult("get_host", result);
+        const metrics = await result.data.metrics;
+        return createToolResult("get_host", {
+          success: true,
+          data: {
+            ...result.data,
+            metrics: metrics.success ? metrics.data : { error: metrics.error },
+          },
+        });
+      }),
+  );
+
+  server.registerTool(
+    "list_dashboards",
+    {
+      title: "List dashboards",
+      description: "List saved dashboards with their panel counts.",
+      inputSchema: z.object({ appId: appIdSchema }),
+      annotations: readOnlyAnnotations,
+    },
+    async ({ appId }) =>
+      withApp(appId, async (app) =>
+        createToolResult(
+          "list_dashboards",
+          await dependencies.dashboardService.getDashboards({
+            appId: app.id,
+            userId: context.userId,
+          }),
+        ),
+      ),
+  );
+
+  server.registerTool(
+    "get_dashboard",
+    {
+      title: "Get dashboard",
+      description:
+        "Load one saved dashboard and its panel configurations. Pass a panel and the dashboard's timeRange to query_dashboard_panel to read its data.",
+      inputSchema: dashboardIdInputSchema.extend({ appId: appIdSchema }),
+      annotations: readOnlyAnnotations,
+    },
+    async ({ appId, id }) =>
+      withApp(appId, async (app) =>
+        createToolResult(
+          "get_dashboard",
+          await dependencies.dashboardService.getDashboard(
+            { id },
+            { appId: app.id },
+          ),
+        ),
+      ),
+  );
+
+  server.registerTool(
+    "query_dashboard_panel",
+    {
+      title: "Query dashboard panel",
+      description:
+        "Query a panel's real data, using a panel from get_dashboard or one you write. Nothing is saved. Series values are evenly spaced from window.start by window.bucketSeconds. An empty result means no matching telemetry.",
+      inputSchema: dashboardPanelDataInputSchema.extend({ appId: appIdSchema }),
+      annotations: readOnlyAnnotations,
+    },
+    async ({ appId, ...input }) =>
+      withApp(appId, async (app) =>
+        createToolResult(
+          "query_dashboard_panel",
+          await dependencies.dashboardService.getPanelData(input, {
             appId: app.id,
           }),
         ),

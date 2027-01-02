@@ -1,8 +1,8 @@
 ---
 title: Heartbeats
-seoTitle: Heartbeat and cron job monitoring
-description: Monitor cron jobs, queue workers, and scheduled tasks with HTTP GET or POST check-ins.
-updated: 2026-12-31
+seoTitle: Set up heartbeat monitors
+description: How to monitor cron jobs and scheduled tasks in Orvo, with check-in examples for cron, GitHub Actions, and Node.js.
+updated: 2027-01-02
 order: 8
 previous: product/alerts
 next: product/hosts
@@ -33,6 +33,51 @@ No `Authorization` header is needed—the 48-character `{token}` in the URL path
 | `404 Not Found` | `{"error": "heartbeat_monitor_not_found"}` — invalid, deleted, or rotated token. |
 | `402 Payment Required` | `{"error": "billing_required"}` — organization lacks active billing access. |
 | `405 Method Not Allowed` | Method other than `GET` or `POST`. |
+
+## Check-in examples
+
+Send the check-in as the last step, so that it only happens when the job has succeeded. Keep the URL in a secret or environment variable, because anyone who has it can check in.
+
+### Cron
+
+`&&` skips the check-in when the job exits with an error:
+
+```bash
+0 2 * * * /usr/local/bin/nightly-billing-sync && curl -fsS -m 10 --retry 3 "https://ingest.orvo.sh/v1/heartbeats/{token}" > /dev/null
+```
+
+### GitHub Actions
+
+A step only runs when the ones before it passed, so put this last:
+
+```yaml
+- name: Check in with Orvo
+  run: curl -fsS -m 10 --retry 3 "${{ secrets.ORVO_HEARTBEAT_URL }}"
+```
+
+### Node.js
+
+```js
+await syncInvoices();
+
+// A failed check-in shouldn't fail the job itself.
+await fetch(process.env.ORVO_HEARTBEAT_URL, {
+  method: 'POST',
+  signal: AbortSignal.timeout(10_000)
+}).catch(console.error);
+```
+
+### Choose an interval and grace period
+
+Set the interval to the job's schedule, and the grace period to its longest normal run plus a few minutes. The check-in arrives when the job finishes, so a run that takes longer than usual also makes it late.
+
+| Job | Expect every | Grace period |
+| --- | --- | --- |
+| Queue worker that checks in each minute | `1 minute` | `2 minutes` |
+| Hourly import that takes up to 10 minutes | `1 hour` | `15 minutes` |
+| Nightly backup that takes up to 40 minutes | `1 day` | `1 hour` |
+
+Monitors use a fixed interval rather than a cron expression. For a job that only runs on weekdays, set the interval to its longest normal gap: `3 days` for one that runs Monday to Friday. You'll hear about a missed Tuesday run later than you would with a daily job.
 
 ## Create a heartbeat monitor
 
@@ -65,7 +110,7 @@ When a check-in arrives for a **Missed** or **Grace** monitor, Orvo immediately 
 ## Manage heartbeats from an assistant
 
 - **Scout:** Every heartbeat detail page shows the header sparkle button (**Open Scout**), passing the monitor's current status, expected interval, grace period, last check-in timestamp, and open incident count. [Scout](/docs/product/scout) can inspect monitors and check-in history (`list_heartbeat_monitors`, `get_heartbeat_monitor`, `get_heartbeat_check_in_history`) and perform approval-gated actions: create `1–20` monitors, update configuration, pause/resume, delete, **regenerate the check-in secret** (`regenerate_heartbeat_monitor_secret`), and **send a test alert** (`send_heartbeat_monitor_test_alert`).
-- **MCP:** The external [MCP server](/docs/integrations/mcp) exposes read-only `list_heartbeat_monitors` and `get_heartbeat_monitor`.
+- **MCP:** The external [MCP server](/docs/integrations/mcp) exposes read-only `list_heartbeat_monitors`, `get_heartbeat_monitor`, and `get_heartbeat_check_in_history`.
 
 ## Troubleshooting
 

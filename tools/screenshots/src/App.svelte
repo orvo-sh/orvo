@@ -19,25 +19,45 @@
   import { fastApiTrace } from './fixtures/trace-fixture';
   import ScoutScene from './scenes/scout-scene.svelte';
   import ServiceMapScene from './scenes/service-map-scene.svelte';
+  import TraceSpanScene from './scenes/trace-span-scene.svelte';
+  import AlertRuleScene from './scenes/alert-rule-scene.svelte';
+  import TracesPage from '@app/routes/(dashboard)/a/[app_id]/traces/+page.svelte';
+  import SettingsLayout from '@app/routes/(dashboard)/a/[app_id]/settings/+layout.svelte';
+  import McpSettingsPage from '@app/routes/(dashboard)/a/[app_id]/settings/integrations/mcp/+page.svelte';
   import { dashboards } from './fixtures/dashboards';
   import {
     alertsData,
     deploymentDetailData,
     deploymentsListData,
+    dailyHeartbeatData,
     heartbeatDetailData,
     hostsData,
     incidentDetailData,
     metricsDetailData,
+    metricsErrorRateData,
     metricsLayoutData,
-    homeData
+    homeData,
+    slowTracesData
   } from './fixtures/product-fixtures';
 
   const params = new URLSearchParams(window.location.search);
   const scene = params.get('scene');
-  const docsScene = scene?.endsWith('-docs') || params.get('docs') === '1';
+  const docsScene =
+    scene?.endsWith('-docs') ||
+    [
+      'home',
+      'metrics-errors',
+      'trace-span',
+      'traces-slow',
+      'alert-rule',
+      'heartbeat-daily',
+      'mcp-settings'
+    ].includes(scene ?? '') ||
+    params.get('docs') === '1';
   const dashboard = dashboards.find((d) => d.slug === params.get('dashboard')) ?? dashboards[0];
 
   const titles: Record<string, string> = {
+    home: 'Home',
     'home-marker-docs': 'Home',
     'logs-docs': 'Cartlane logs',
     trace: 'Cartlane checkout trace',
@@ -53,8 +73,15 @@
     'incidents-docs': 'High checkout error rate · Incidents',
     'deployments-docs': 'Deployments',
     'deployment-detail-docs': 'v2.14.3 · Deployments',
-    'scout-chat': 'Scout investigation'
+    'scout-chat': 'Scout investigation',
+    'metrics-errors': '$request.error_rate · Metrics',
+    'trace-span': 'Cartlane checkout trace',
+    'traces-slow': 'Traces',
+    'alert-rule': 'High checkout error rate · Alerts',
+    'heartbeat-daily': 'Nightly billing sync · Heartbeats',
+    'mcp-settings': 'MCP'
   };
+  const homeDashboards = dashboards.map(({ slug, name }) => ({ id: slug, name }));
   const pageTitle = (scene && titles[scene]) || dashboard.name;
 </script>
 
@@ -90,7 +117,9 @@
     }}
   />
   <Sidebar.Inset class="h-dvh min-w-0 overflow-hidden">
-    {#if scene === 'home-marker-docs'}
+    {#if scene === 'home'}
+      <HomePage data={{ ...homeData, dashboards: homeDashboards } as never} />
+    {:else if scene === 'home-marker-docs'}
       <HomePage data={homeData as never} />
     {:else if scene === 'service-map' || scene === 'service-map-docs'}
       <ServiceMapScene />
@@ -112,6 +141,20 @@
       <DeploymentsPage data={deploymentsListData as never} />
     {:else if scene === 'deployment-detail-docs'}
       <DeploymentDetailPage data={deploymentDetailData as never} />
+    {:else if scene === 'metrics-errors'}
+      <MetricsLayout data={{ ...metricsLayoutData, aggregation: 'avg' } as never}>
+        <MetricDetailPage data={metricsErrorRateData as never} />
+      </MetricsLayout>
+    {:else if scene === 'heartbeat-daily'}
+      <HeartbeatDetailPage data={dailyHeartbeatData as never} />
+    {:else if scene === 'trace-span'}
+      <TraceSpanScene />
+    {:else if scene === 'traces-slow'}
+      <TracesPage data={slowTracesData as never} />
+    {:else if scene === 'alert-rule'}
+      <AlertRuleScene />
+    {:else if scene === 'mcp-settings'}
+      <SettingsLayout><McpSettingsPage /></SettingsLayout>
     {:else if scene === 'scout-chat'}
       <ScoutScene />
     {:else if scene === 'fastapi-trace-docs'}

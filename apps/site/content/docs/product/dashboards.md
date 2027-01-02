@@ -1,8 +1,8 @@
 ---
 title: Custom dashboards
-seoTitle: Custom observability dashboards
-description: Build dashboards from templates, eight panel visualizations, five data sources, or Scout.
-updated: 2026-12-31
+seoTitle: Build custom dashboards
+description: How to build a dashboard in Orvo, with example panels, templates, data sources, and every panel setting.
+updated: 2027-01-02
 order: 6
 previous: product/metrics
 next: product/alerts
@@ -42,6 +42,21 @@ Open **Dashboards** and use the split header button:
 - **Create with Scout:** Creates a blank draft and opens the [Scout](/docs/product/scout) rail connected to the live dashboard editor.
 - **Duplicate:** Open `⋯` on any saved dashboard row to create an editable draft copy (`<name> (copy)`).
 
+## Example panels
+
+Each of these is one panel. The settings are in the **Details** tab when you select a panel in edit mode.
+
+| To show | Panel | Settings |
+| --- | --- | --- |
+| Slowest endpoints | **Table** | **Traces**, **Duration**, `p95`, span scope **HTTP server requests**, grouped by **HTTP endpoint** |
+| Error rate for each service | **Time series** | **Traces**, **Error rate**, grouped by **Service** |
+| Which model uses the most tokens | **Bar chart** | **Traces**, **Total tokens**, span scope **AI model calls**, grouped by **Model** |
+| CPU for each host | **Time series** | **Metrics**, `system.cpu.utilization`, `Average`, metric state `idle`, transform **Busy CPU from idle ratio**, grouped by **Host** |
+| Errors by severity | **Bar chart** | **Logs**, **Log count**, grouped by **Severity** |
+| Heartbeats by status | **Donut chart** | **Heartbeat monitors (current)**, **Count**, grouped by **Status** |
+
+For a dashboard people will use during an incident, put the numbers that customers feel at the top (error rate, p95 latency, and traffic) and the systems behind them underneath.
+
 ## Panel types
 
 Click **Add panel** (`+`) in the editor rail to choose from eight visualizations:
@@ -80,7 +95,7 @@ Select any panel in edit mode to open **Details** in the left **Dashboard editor
 
 ## Build and inspect dashboards with Scout
 
-Every dashboard detail page includes the header sparkle button (**Open Scout**), and **Create with Scout** starts a fresh draft with the rail open. While editing a dashboard, Scout uses live browser tools (`get_dashboard_editor`, `edit_dashboard`, `upsert_dashboard_panel`, `layout_dashboard`, `review_dashboard_layout`, `remove_dashboard_panel`, `preview_dashboard_panel`, `save_dashboard`) to build or rearrange panels directly in the grid. From general chat, Scout can also run `list_dashboards`, `get_dashboard`, and `query_dashboard_panel`. Dashboards are not exposed through the external [MCP server](/docs/integrations/mcp).
+Every dashboard detail page includes the header sparkle button (**Open Scout**), and **Create with Scout** starts a fresh draft with the rail open. While editing a dashboard, Scout uses live browser tools (`get_dashboard_editor`, `edit_dashboard`, `upsert_dashboard_panel`, `layout_dashboard`, `review_dashboard_layout`, `remove_dashboard_panel`, `preview_dashboard_panel`, `save_dashboard`) to build or rearrange panels directly in the grid. From general chat, Scout can also run `list_dashboards`, `get_dashboard`, and `query_dashboard_panel`. The external [MCP server](/docs/integrations/mcp) exposes read-only `list_dashboards`, `get_dashboard`, and `query_dashboard_panel`.
 
 ## Troubleshooting
 

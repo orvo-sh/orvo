@@ -1,8 +1,8 @@
 ---
 title: Traces
-seoTitle: Distributed tracing with OpenTelemetry
-description: Search OpenTelemetry traces, filter by attributes or duration, and inspect span waterfalls.
-updated: 2027-01-01
+seoTitle: Search and inspect traces
+description: How to find a trace in Orvo, with example filters for slow and failed requests, and how to read its waterfall.
+updated: 2027-01-02
 order: 3
 previous: product/logs
 next: product/service-map
@@ -11,6 +11,22 @@ next: product/service-map
 # Traces
 
 The **Traces** page under **Telemetry → Traces** lists distributed traces received in the selected time range. Filter traces by status, duration, service, dependency, or span attributes, then open any trace to inspect its span waterfall, technology icons, events, links, and attributes.
+
+## Common searches
+
+Open **Filter and search traces** and add these one condition at a time. Conditions are joined with `AND`. Replace the names and values with your own.
+
+| To find | Filters |
+| --- | --- |
+| Failed requests through one service | `service.name = checkout-api`, `trace.status = error` |
+| Requests slower than a second | `trace.duration ≥ 1s` |
+| Every trace that hit one endpoint | `span.http.route = /v1/checkout` |
+| Traces that called Stripe | `dependency.name = api.stripe.com` |
+| A specific error message | `status.message contains timeout` |
+| Traces with a suspicious number of calls | `trace.span_count > 200` |
+| Requests handled by one release | `resource.service.version = v2.14.3` |
+
+To see the slowest first, leave the filters as they are and sort by **Duration · Desc**. A very high span count often means a query running inside a loop.
 
 ## What data it needs
 
@@ -106,7 +122,7 @@ When applicable, the panel displays the detected technology badge at the top fol
 
 ## Query traces from an assistant
 
-- **Scout:** Every trace detail page shows the sparkle button (**Open Scout**) in the header, passing `traceId` and the root span name to [Scout](/docs/product/scout). (The Traces list page does not have a header Scout button; press `F` for natural-language **Find** or open **Scout** from the sidebar.)
+- **Scout:** Every trace detail page shows the sparkle button (**Open Scout**) in the header, passing `traceId` and the root span name to [Scout](/docs/product/scout). (The Traces list page does not have a header Scout button; press `F` for natural-language **Find** or ask Scout from **Home**.)
 - **Scout & MCP tools:** Both [Scout](/docs/product/scout) and the read-only [MCP server](/docs/integrations/mcp) expose:
   - `search_traces`: filter by `time`, `search`, `services`, `environments`, `scopes`, `statusCodes`, `statuses` (`ok` / `error`), `operations`, `traceIds`, `conditions`, `minDurationNs`, `maxDurationNs`, `sortBy`, `sortOrder`, `cursor`, and `limit` (1–25, default 20).
   - `get_trace`: load up to 50 prioritized root, error, and slow spans for a trace ID.

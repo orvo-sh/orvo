@@ -461,7 +461,7 @@
     "svelte-check": "^4.4.6",
     "typescript": "5.9.3",
     "typescript-eslint": "^8.57.1",
-    "vite": "^8.0.7",
+    "vite": "^8.4.6",
     "vite-node": "^5.2.0"
   }
 }

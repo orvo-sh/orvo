@@ -17,7 +17,7 @@
     "@repo/clickhouse": "workspace:^",
     "@repo/logger": "workspace:*",
     "@repo/utils": "workspace:*",
-    "zod": "^4.4.3"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@repo/eslint-config": "workspace:*",
@@ -27,7 +27,7 @@
     "eslint": "^9.39.4",
     "testcontainers": "^11.14.0",
     "typescript": "5.9.3",
-    "vite": "^8.0.7",
+    "vite": "^8.4.6",
     "vite-node": "^5.2.0"
   }
 }

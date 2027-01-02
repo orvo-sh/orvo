@@ -1,8 +1,8 @@
 ---
 title: MCP
-seoTitle: MCP server for AI coding agents
-description: Connect external AI coding assistants to Orvo's read-only OAuth MCP server and its 14 telemetry tools.
-updated: 2026-12-31
+seoTitle: Connect an MCP client
+description: How to connect Claude Code, Cursor, Codex, or another MCP client to Orvo, and what each of its 22 read-only tools returns.
+updated: 2027-01-02
 order: 5
 previous: integrations/github
 next: reference/api
@@ -10,7 +10,7 @@ next: reference/api
 
 # MCP
 
-Orvo's Model Context Protocol (**MCP**) server lets external AI assistants (such as Claude Code, Cursor, or Codex) query your organization's logs, traces, service map, metrics, incidents, alert rules, and heartbeat monitors over Streamable HTTP.
+Orvo's Model Context Protocol (**MCP**) server lets external AI assistants (such as Claude Code, Cursor, or Codex) query your organization's logs, traces, service map, metrics, deployments, incidents, alert rules, heartbeat monitors, hosts, and dashboards over Streamable HTTP.
 
 ## Endpoint and authentication
 
@@ -24,11 +24,11 @@ Orvo's Model Context Protocol (**MCP**) server lets external AI assistants (such
 
 When you authorize an MCP client, the OAuth grant binds to **one Orvo organization**, and Orvo re-verifies your organization membership on every request. Manage or revoke connected MCP clients anytime under **Settings → Integrations → MCP**.
 
-All 14 MCP tools are **read-only** (`readOnlyHint: true`). Any serialized tool response exceeding **`80,000` characters** returns an error (`"The result is too large. Use narrower filters or a smaller limit."`) rather than partial data.
+All 22 MCP tools are **read-only** (`readOnlyHint: true`). Any serialized tool response exceeding **`80,000` characters** returns an error (`"The result is too large. Use narrower filters or a smaller limit."`) rather than partial data.
 
-## Available MCP tools (14)
+## Available MCP tools (22)
 
-Every app-scoped tool accepts an optional `appId` parameter (`appId` may be omitted only when the authorized organization contains a single app). Time-windowed tools default to `last_hour`.
+Every app-scoped tool accepts an optional `appId` parameter (`appId` may be omitted only when the authorized organization contains a single app). Time-windowed tools default to `last_hour`, except `list_deployments`, which defaults to `last_24_hours`.
 
 | Tool | What it returns | Key parameters & limits |
 | --- | --- | --- |
@@ -46,10 +46,18 @@ Every app-scoped tool accepts an optional `appId` parameter (`appId` may be omit
 | `get_heartbeat_monitor` | Loads one heartbeat monitor and its schedule/destinations | `appId?`, `id` (required) |
 | `list_alert_rules` | Lists alert rules, thresholds, destinations, and open incident counts | `appId?` |
 | `get_alert_rule` | Loads one alert rule including scope filters and destinations | `appId?`, `id` (required) |
+| `list_deployments` | Lists recent deployments with service, environment, version, status, commit, and author | `appId?`, `time?` (default `last_24_hours`), `service?`, `environment?`, `status?`, `limit?` (`1–25`, default `10`) |
+| `get_deployment_impact` | Loads one deployment, its related incidents, and error rate, p95 latency, and throughput before and after | `appId?`, `id` (required), `window?` (`15m`, `30m`, `1h` default, `6h`, `24h`) |
+| `get_heartbeat_check_in_history` | Loads a monitor's latest `30` expected intervals and latest `60` check-ins | `appId?`, `id` (required) |
+| `list_hosts` | Lists enrolled hosts with status (`reporting`, `offline`, or `waiting` if they never reported) and current CPU, memory, disk, and load | `appId?`, `limit?` (`1–25`, default `20`) |
+| `get_host` | Loads one host with its details, filesystems, and CPU, memory, disk, and load over time | `appId?`, `id` (required), `time?` (`1h` default, `4h`, `24h`, `7d`) |
+| `list_dashboards` | Lists saved dashboards | `appId?` |
+| `get_dashboard` | Loads one saved dashboard and the configuration of its panels | `appId?`, `id` (required) |
+| `query_dashboard_panel` | Runs a panel configuration, either one from `get_dashboard` or the agent's own, against your telemetry. Nothing is saved | `appId?`, `panel` (required), `timeRange` (required), `time?` |
 
-## What MCP does not expose yet
+## What MCP does not expose
 
-Compared to built-in [Scout](/docs/product/scout), the external MCP server does **not** currently expose **Dashboards**, **Deployments**, **Hosts** inventory (though `system.*` host metrics can be queried via `query_metrics`), **Heartbeat check-in history**, **Notification destinations**, or any write/mutation tools (creating alerts, editing dashboards, resolving incidents). Use **Scout** inside Orvo or Slack for those workflows.
+MCP can't change anything in Orvo. Creating alert rules and heartbeat monitors, editing dashboards, and resolving incidents are only available in Orvo and through [Scout](/docs/product/scout). The list of **Notification destinations** isn't exposed either, although alert rules and heartbeat monitors show the ones they use.
 
 ## Troubleshooting
 

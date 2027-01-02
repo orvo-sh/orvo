@@ -13,6 +13,7 @@ import {
   nextPosition,
 } from "./grid";
 import { reviewDashboardLayout } from "./layout-review";
+import { describeIssues } from "$lib/utils/describe-issues";
 
 const createDashboardEditorController = (options: {
   editorId: string;
@@ -104,7 +105,7 @@ const createDashboardEditorController = (options: {
     if (!isDashboardEditorTool(name))
       return { error: "Unknown dashboard editor action." };
     const parsed = dashboardEditorToolSchemas[name].safeParse(input);
-    if (!parsed.success) return { error: parsed.error.message };
+    if (!parsed.success) return { error: describeIssues(parsed.error) };
     const target = parsed.data;
     if (
       !options.isActive() ||
@@ -131,10 +132,10 @@ const createDashboardEditorController = (options: {
           "The dashboard changed. Read get_dashboard_editor again and preserve the user's changes.",
         );
     };
+    const next = structuredClone(options.getForm());
     busy = true;
     try {
       assertCurrent();
-      const next = structuredClone(options.getForm());
       let panelId: string | undefined;
       if (name === "edit_dashboard")
         Object.assign(
@@ -157,7 +158,13 @@ const createDashboardEditorController = (options: {
         };
         if (
           !previous &&
-          patch.source === "metrics" &&
+          patch.source === undefined &&
+          patch.aggregation === "rate_per_sec"
+        )
+          panel.source = "metrics";
+        if (
+          !previous &&
+          panel.source === "metrics" &&
           patch.measure === undefined
         )
           panel.measure = "value";
@@ -246,9 +253,11 @@ const createDashboardEditorController = (options: {
     } catch (error) {
       return {
         error:
-          error instanceof Error
-            ? error.message
-            : "Dashboard editor action failed.",
+          error instanceof z.ZodError
+            ? describeIssues(error, next.panels)
+            : error instanceof Error
+              ? error.message
+              : "Dashboard editor action failed.",
         data: snapshot(),
       };
     } finally {

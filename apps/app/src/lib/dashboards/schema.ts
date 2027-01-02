@@ -126,12 +126,20 @@ const dashboardPanelSchema = z
   )
   .refine(
     (panel) =>
-      panel.aggregation !== "rate_per_sec" ||
-      (panel.source === "metrics" &&
-        !["percent", "cpu_busy"].includes(panel.metricTransform ?? "none")),
+      panel.aggregation !== "rate_per_sec" || panel.source === "metrics",
     {
       message:
-        "Rates require a counter metric without a utilization transform.",
+        "Counter rate per second is only available for metrics. Set the source to metrics or choose another aggregation.",
+      path: ["aggregation"],
+    },
+  )
+  .refine(
+    (panel) =>
+      panel.aggregation !== "rate_per_sec" ||
+      !["percent", "cpu_busy"].includes(panel.metricTransform ?? "none"),
+    {
+      message:
+        "Counter rate per second can't be combined with a percent or busy CPU transform. Set the value transform to none or choose another aggregation.",
       path: ["aggregation"],
     },
   )

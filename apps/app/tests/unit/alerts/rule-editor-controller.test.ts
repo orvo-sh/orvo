@@ -96,3 +96,17 @@ test("notification selection refreshes choices and rejects unknown IDs", async (
   ).toMatchObject({ data: { revision: 1, tab: "notifications" } });
   expect(refreshDestinations).toHaveBeenCalledTimes(2);
 });
+
+test("rejected rule edits explain the field instead of returning raw validation JSON", async () => {
+  const { editor, state } = setup();
+  const before = structuredClone(state().form);
+  const result = await editor.execute("edit_rule_condition", {
+    ...target,
+    revision: 0,
+    condition: { windowMinutes: 0 },
+  });
+  expect(result).toMatchObject({
+    error: expect.stringMatching(/^condition\.windowMinutes: [^{}[\]]+\.$/),
+  });
+  expect(state().form).toEqual(before);
+});

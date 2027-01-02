@@ -133,7 +133,7 @@
     <p class="text-muted-foreground mt-1.5 max-w-[86%] text-base leading-relaxed">
       Search and filter structured logs with service details, attributes, and trace context.
       <a
-        href="/docs/product/logs"
+        href="/product/log-management"
         class="text-foreground inline-flex items-center text-base underline underline-offset-4"
         >Explore logs <IconArrowRight class="ml-1 size-4" aria-hidden="true" />
       </a>
@@ -213,7 +213,7 @@
                 {/each}
                 {#if log.service === 'payments'}
                   <a
-                    href="/docs/product/traces"
+                    href="/product/distributed-tracing"
                     class="text-primary ml-0.5 inline-flex h-6 items-center gap-1 text-[11px] font-medium underline-offset-4 hover:underline"
                   >
                     View related trace

@@ -5,6 +5,7 @@ import {
   getMetricAggregationOptions,
   getMetricThresholdError,
 } from "$lib/metric-definitions";
+import { describeIssues } from "$lib/utils/describe-issues";
 import { isRuleEditorTool, ruleEditorToolSchemas } from "./editor-schema";
 
 const createRuleEditorController = (options: {
@@ -57,7 +58,7 @@ const createRuleEditorController = (options: {
   const execute = async (name: string, input: unknown) => {
     if (!isRuleEditorTool(name)) return { error: "Unknown editor action." };
     const parsed = ruleEditorToolSchemas[name].safeParse(input);
-    if (!parsed.success) return { error: parsed.error.message };
+    if (!parsed.success) return { error: describeIssues(parsed.error) };
     const target = parsed.data;
     if (
       !options.isActive() ||

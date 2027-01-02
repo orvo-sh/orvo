@@ -1,8 +1,8 @@
 ---
 title: Hosts
-seoTitle: Linux host and server monitoring
-description: Enroll Linux servers with Orvo Agent and track CPU, memory, disk, load, and reporting status.
-updated: 2026-12-31
+seoTitle: Monitor Linux hosts
+description: How to add a Linux server to Orvo, read its CPU, memory, disk, and load, and get an alert when it runs out.
+updated: 2027-01-02
 order: 9
 previous: product/heartbeats
 next: product/incidents
@@ -52,6 +52,19 @@ When a host runs an older agent release than the current version, Orvo displays 
 - **List view:** While a host is **Reporting**, each row shows live 90-second summaries for **CPU**, **Memory**, **Disk** (with used/total tooltip), and **Load (1m)** alongside its environment, OS/architecture, and relative last-reported time.
 - **Detail view:** Switch between **1h** (default, 1-minute buckets), **4h** (5-minute buckets), **24h** (30-minute buckets), and **7d** (2-hour buckets) to inspect four charts—**CPU utilization**, **Memory utilization**, **Disk space used**, and **1 minute load average**—plus a **Filesystems** table (**Mount point**, **Usage**, **Used / total** for mounted `rw` devices while reporting) and **Host details** (**System hostname**, **Host ID**, **Operating system**, **Architecture**, **Agent version**, **Latest agent version**, **Installed**, **Reported environment**).
 
+## Alert on a host
+
+Hosts doesn't send notifications itself. Create a rule in [Alerts](/docs/product/alerts) on the metrics the agent sends:
+
+| To catch | Metric and measure | Condition | Filters |
+| --- | --- | --- | --- |
+| High CPU | `system.cpu.utilization`, **Average** | `< 10%` over `10` minutes | `state` is `idle`, `host.name` is your host |
+| High memory | `system.memory.utilization`, **Average** | `> 90%` over `10` minutes | `state` is `used`, `host.name` is your host |
+
+CPU is reported as a share of time in each `state`, so a busy server is one with little `idle` time left.
+
+Threshold rules need data, so neither of these fires when a server goes down. To hear about that, run a small cron job on the server that checks in with a [Heartbeat](/docs/product/heartbeats) every minute.
+
 ## Edit or delete a host
 
 Open `⋯` (**Manage host**) on a host detail page:
@@ -61,7 +74,7 @@ Open `⋯` (**Manage host**) on a host detail page:
 
 ## Query host metrics from an assistant
 
-The Hosts list and detail pages do not include a header **Open Scout** button or dedicated host inventory MCP tools, but you can query ingested `system.*` metrics through [Scout](/docs/product/scout) or the [MCP server](/docs/integrations/mcp) using `query_metrics`, or plot them with the **Infrastructure monitoring** template in [Custom dashboards](/docs/product/dashboards).
+The external [MCP server](/docs/integrations/mcp) exposes read-only `list_hosts` and `get_host`. The Hosts pages do not include a header **Open Scout** button, but [Scout](/docs/product/scout) can query ingested `system.*` metrics using `query_metrics`. You can also plot them with the **Infrastructure monitoring** template in [Custom dashboards](/docs/product/dashboards).
 
 ## Troubleshooting
 
@@ -74,5 +87,5 @@ The Hosts list and detail pages do not include a header **Open Scout** button or
 
 - [Metrics](/docs/product/metrics): Explore individual `system.*` host metrics over longer presets.
 - [Custom dashboards](/docs/product/dashboards): Create an **Infrastructure monitoring** dashboard across hosts.
-- [Alerts](/docs/product/alerts): Alert on `system.cpu.utilization` or container metrics.
+- [Alerts](/docs/product/alerts): Learn how rules, filters, and notifications work.
 - [Production best practices](/docs/guides/production-best-practices): Combine host telemetry with service traces and alerts.

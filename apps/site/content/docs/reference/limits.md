@@ -63,7 +63,7 @@ These limits apply to Orvo Cloud and the default application configuration unles
 | **Uploads & attachments** | `10 MiB` (`10,485,760` bytes) per file; `5` attachments max per Scout message |
 | **Scout execution** | `12` tool steps max per turn; `120,000`-char tool output budget per run; `40`-message (`100,000`-char) history window; `12` metadata keys (`500` chars each) |
 | **Find (`F`) Scout navigation** | `10` requests per `60` seconds per user; max `120`-char query |
-| **MCP server (`POST /api/mcp`)** | `80,000`-char serialized JSON response cap; `25` rows max on list/search tools (`20` default); `60` metric buckets max (`30` default) |
+| **MCP server (`POST /api/mcp`)** | `80,000`-char serialized JSON response cap; `25` rows max on list/search tools (`20` default, `10` for deployments); `60` metric buckets max (`30` default) |
 | **Auth rate limits** | Password reset: `3` requests per `60s`; email verification OTP: `1` request per `120s` |
 
 ## Next steps
