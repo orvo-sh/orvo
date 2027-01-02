@@ -6,6 +6,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
+  // The first capture also waits for Vite's cold start.
+  timeout: 90000,
   reporter: 'list',
   outputDir: 'node_modules/.cache/capture-results',
   use: {
