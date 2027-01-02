@@ -4,7 +4,6 @@ Static interactive Orvo demo backed by deterministic Cartlane fixtures and real
 `apps/app` Svelte components. Vite builds a Cloudflare-hostable SPA (`dist/`) with
 no backend, credentials, database connections, or production analytics. A document
 CSP disallows connections; all executable assets, fonts, and images are local.
-The final Try Orvo link navigates only when the visitor chooses it.
 
 ```bash
 pnpm dev:demo
@@ -17,19 +16,18 @@ preview, build with `pnpm --filter @orvo/demo exec vite build --outDir /tmp/orvo
 and serve that directory on a separate loopback port. The CSP is intended for the
 static build; Vite's development WebSocket is deliberately blocked.
 
-The optional incident brief sits in a 304px desktop rail beside the actual product.
-On phones and tablets it is an inline collapsible brief, with a compact current
-question while closed. Overview remains visible on entry; there is no welcome
-modal, automatic tooltip, pulse, or compulsory sequence. Visitors can investigate
-checkout failures or explore independently.
+Compact blue coachmarks point to the next actionable control without reserving
+page width or blocking exploration. The release marker starts the question;
+the comparison offers a direct representative failed checkout, followed by the
+native waterfall span, Correlated logs action, and matching timeout event.
+Each hint has an arrow, a non-interactive target ring, observed-fact progress,
+and a dismiss control. Reduced motion disables the pulse.
 
-Four moments structure the case: orient in Cartlane, compare payments-service
-v2.14.3, inspect a failed checkout and correlate its logs, then review the finding.
-Milestone links navigate directly to real screens. Show me focuses and briefly
-outlines a native control only when requested, respecting reduced motion. The
-representative checkout is selected because it failed after the release and has
-matching spans/logs; all error traces remain accessible. The demo-only deployment
-badge says Deployment completed, which describes rollout rather than health.
+The representative checkout failed after v2.14.3 and includes matching spans and
+logs. Its link lives in the real release comparison; all native trace lists and
+filters remain available. Hints follow actual URL and visible evidence state,
+reposition on scroll and resize, and move inside native mobile detail sheets.
+The demo-only Deployment completed badge describes rollout rather than health.
 
 Observed evidence collects only when the native comparison, selected pool detail,
 and matching timeout log detail enter view. The finding requires all three facts:
@@ -38,9 +36,9 @@ errors 0.42% → 2.38% and p95 192 → 418ms after the release; a 1.80s pool wai
 that this request failed waiting for a database connection, without claiming the
 release caused the regression or inventing a code diff.
 
-Session storage preserves evidence, the brief’s collapsed state, and the last case
+Session storage preserves evidence, hint dismissal, and the last case
 URL including filters and selected span. Exploring elsewhere offers Return to
-investigation; reopening the brief preserves progress. Restart investigation
+investigation; resuming hints preserves progress. Restart investigation
 explicitly clears evidence and returns to orientation. Storage restrictions are
 nonfatal. URLs preserve native selections, filters, and browser history.
 
@@ -71,8 +69,8 @@ Before accepting changes, walk the built entry point at desktop and 390×844:
 - Verify no pool answer appears before selecting its real waterfall span.
 - Inspect the pool, follow Correlated logs, open the timeout, and use the native
   reverse Trace link. Confirm all three facts before the final finding appears.
-- Request a hint; verify only the actual target briefly highlights.
-- Close the brief, explore elsewhere, resume the saved selected span, and reload.
+- Verify each hint points to its real target and leaves it clickable.
+- Dismiss hints, explore elsewhere, resume the saved selected span, and reload.
 - Restart and confirm evidence clears; independently explore the full error list.
 - Exercise keyboard and touch, dark mode, reduced motion, and unsupported Scout.
 - Check page/console errors and network requests; none should leave this origin.

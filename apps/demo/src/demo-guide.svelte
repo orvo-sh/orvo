@@ -1,23 +1,17 @@
 <script lang="ts">
-  import { onMount, tick } from "svelte";
-  import { Button } from "@repo/components/ui/button";
-  import {
-    IconChevronDown,
-    IconChevronRight,
-    IconCheck,
-    IconRotateClockwise,
-  } from "@tabler/icons-svelte";
-  import { afterNavigate, goto } from "./stubs/app-navigation";
-  import { page, DEFAULT_PATH } from "./stubs/app-state.svelte";
-  import { buildCorrelatedLogHref } from "./fixtures/demo-data";
+  import { onMount, tick } from 'svelte';
+  import { Button } from '@repo/components/ui/button';
+  import { IconX, IconRotateClockwise } from '@tabler/icons-svelte';
+  import { afterNavigate, goto } from './stubs/app-navigation';
+  import { page, DEFAULT_PATH } from './stubs/app-state.svelte';
 
-  const key = "orvo-demo-incident-v1";
-  const traceId = "8f3a9c2e7b104d65a1f092bc4e836d70";
-  const release = "/a/app_orvo/deployments/dep_v2_14_3";
+  const key = 'orvo-demo-incident-v1';
+  const traceId = '8f3a9c2e7b104d65a1f092bc4e836d70';
+  const release = '/a/app_orvo/deployments/dep_v2_14_3';
   const trace = `/a/app_orvo/traces/${traceId}`;
   const read = () => {
     try {
-      return JSON.parse(sessionStorage.getItem(key) ?? "{}");
+      return JSON.parse(sessionStorage.getItem(key) ?? '{}');
     } catch {
       return {};
     }
@@ -27,57 +21,89 @@
   let started = $state(Boolean(stored.started));
   let evidence = $state<string[]>(
     Array.isArray(stored.evidence)
-      ? stored.evidence.filter((v: string) =>
-          ["release", "pool", "log"].includes(v),
-        )
-      : [],
+      ? stored.evidence.filter((v: string) => ['release', 'pool', 'log'].includes(v))
+      : []
   );
   let saved = $state(
-    typeof stored.saved === "string" && stored.saved.startsWith("/a/app_orvo/")
+    typeof stored.saved === 'string' && stored.saved.startsWith('/a/app_orvo/')
       ? stored.saved
-      : release,
+      : release
   );
-  let hint = $state("");
   let root: HTMLElement;
+  let card = $state<HTMLElement>();
+  let anchor = $state<HTMLElement | null>(null);
+  let placement = $state({ x: 12, y: 60, arrow: 24, below: true });
+  let ring = $state({ x: 0, y: 0, width: 0, height: 0 });
+  let positioned = $state(false);
   const href = $derived(page.url.pathname + page.url.search);
   const inCase = $derived(
     page.url.pathname === release ||
       page.url.pathname === trace ||
-      (page.url.pathname.endsWith("/logs") &&
-        page.url.searchParams.getAll("filter").some((raw) => {
+      (page.url.pathname.endsWith('/logs') &&
+        page.url.searchParams.getAll('filter').some((raw) => {
           try {
             const f = JSON.parse(raw);
             return (
-              ["trace_id", "trace.id"].includes(f.attribute) &&
+              ['trace_id', 'trace.id'].includes(f.attribute) &&
               f.value === traceId &&
-              f.operator === "eq"
+              f.operator === 'eq'
             );
           } catch {
             return false;
           }
-        })),
+        }))
   );
   const moment = $derived(
     page.url.pathname === release
-      ? "compare"
-      : page.url.pathname === trace ||
-          (inCase && page.url.pathname.endsWith("/logs"))
-        ? "inspect"
-        : "orient",
+      ? 'compare'
+      : page.url.pathname === trace || (inCase && page.url.pathname.endsWith('/logs'))
+        ? 'inspect'
+        : 'orient'
   );
-  const complete = $derived(
-    ["release", "pool", "log"].every((v) => evidence.includes(v)),
+  const complete = $derived(['release', 'pool', 'log'].every((v) => evidence.includes(v)));
+  const stage = $derived(
+    !inCase
+      ? started
+        ? 'return'
+        : 'start'
+      : complete
+        ? 'finding'
+        : moment === 'compare'
+          ? 'compare'
+          : page.url.pathname.endsWith('/logs')
+            ? page.url.searchParams.get('log') === 'cartlane-003'
+              ? 'log'
+              : 'logs'
+            : page.url.searchParams.get('span') === 'pool'
+              ? 'pool'
+              : 'trace'
   );
-  const task = $derived(
-    complete
-      ? "Review the finding"
-      : moment === "compare"
-        ? "Did errors, latency or traffic change?"
-        : moment === "inspect"
-          ? page.url.pathname.endsWith("/logs")
-            ? "Does the log match this request?"
-            : "Where did this request wait?"
-          : "Investigate checkout failures",
+  const title = $derived(
+    {
+      start: 'Why is checkout failing?',
+      return: 'Pick up your investigation',
+      compare: 'What changed after v2.14.3?',
+      trace: 'Where does this request wait?',
+      pool: 'Follow the same request',
+      logs: 'What does the timeout say?',
+      log: 'One more piece of evidence',
+      finding: 'Database connection wait'
+    }[stage]
+  );
+  const copy = $derived(
+    {
+      start: 'Checkout errors rose after a payments release. Open the marked release to compare.',
+      return: 'Your evidence and selected request are saved.',
+      compare: evidence.includes('release')
+        ? 'Errors rose 0.42% → 2.38%; p95 192 → 418ms. Inspect a failed checkout from this window.'
+        : 'Compare errors and latency before and after the release, then inspect a failed checkout.',
+      trace: 'Select the longest waiting span in this failed checkout’s waterfall.',
+      pool: '1.80s waiting; 20 active connections, 0 idle. Open Correlated logs for this trace.',
+      logs: 'This trace ID and request time range are set. Open the payments-service timeout event.',
+      log: 'Inspect the release comparison and request span to complete the picture.',
+      finding:
+        'This request failed waiting for a database connection. The release is correlated; these records do not establish causation.'
+    }[stage]
   );
   const observe = (fact: string) => {
     if (!evidence.includes(fact)) evidence = [...evidence, fact];
@@ -89,74 +115,112 @@
       started = true;
     }
     try {
-      sessionStorage.setItem(
-        key,
-        JSON.stringify({ expanded, started, evidence, saved }),
-      );
+      sessionStorage.setItem(key, JSON.stringify({ expanded, started, evidence, saved }));
     } catch {
       /* Storage is optional. */
     }
   });
 
-  $effect(() => {
-    void href;
-    hint = "";
-  });
-
   const navigate = async (target: string) => {
     started = true;
+    expanded = true;
     await goto(target);
-    if (window.innerWidth < 1024) expanded = false;
-    await tick();
-    const heading = document.querySelector<HTMLElement>("h1");
-    heading?.setAttribute("tabindex", "-1");
-    heading?.focus({ preventScroll: true });
   };
   const restart = async () => {
     evidence = [];
     started = false;
     saved = release;
     expanded = true;
-    hint = "";
     await goto(DEFAULT_PATH, { state: {} });
-    await tick();
-    root.querySelector<HTMLElement>("[data-demo-start]")?.focus();
   };
-  const showMe = () => {
-    const selector =
-      moment === "compare"
-        ? 'section[aria-label="Performance comparison"]'
-        : page.url.pathname.endsWith("/logs")
-          ? '[data-log-id="cartlane-003"]'
-          : page.url.searchParams.get("span") === "pool"
-            ? "[data-demo-correlated-logs]"
-            : '[data-span-id="pool"]';
-    const target = [...document.querySelectorAll<HTMLElement>(selector)].find(
-      (el) => el.getBoundingClientRect().width > 0,
-    );
-    if (!target) {
-      hint = "Return to the investigation to see this control.";
-      return;
-    }
-    target.scrollIntoView({
-      block: "center",
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
-    });
-    if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
-    target.focus({ preventScroll: true });
-    target.classList.add("demo-requested-target");
-    setTimeout(() => target.classList.remove("demo-requested-target"), 2400);
-    hint =
-      moment === "compare"
-        ? "Compare the before and after values in Performance comparison."
-        : page.url.pathname.endsWith("/logs")
-          ? "Open the payments-service timeout event."
-          : page.url.searchParams.get("span") === "pool"
-            ? "Use Correlated logs to carry this trace ID and time range."
-            : "Inspect postgres.pool.acquire in the waterfall.";
+  const dismiss = () => {
+    expanded = false;
+    anchor?.focus({ preventScroll: true });
   };
+
+  onMount(() => {
+    let previous = '';
+    let frame = 0;
+    // The representative link lives on the real comparison surface, not in a tour rail.
+    const checkout = document.createElement('a');
+    checkout.href = trace;
+    checkout.textContent = 'Inspect a failed checkout';
+    checkout.className = 'demo-checkout-link';
+    checkout.dataset.demoCheckout = '';
+    checkout.title = 'Recorded checkout after v2.14.3, with matching spans and logs';
+    const visible = (selector: string) =>
+      [...document.querySelectorAll<HTMLElement>(selector)].find(
+        (el) => el.getBoundingClientRect().width > 0 && !el.closest('[inert], [aria-hidden="true"]')
+      );
+    const update = () => {
+      frame = requestAnimationFrame(update);
+      const comparison = document.querySelector('section[aria-label="Performance comparison"]');
+      if (comparison && checkout.parentElement !== comparison)
+        comparison.insertBefore(checkout, comparison.children[1]);
+      if (!expanded) {
+        positioned = false;
+        return;
+      }
+      const selector =
+        stage === 'start'
+          ? `a[aria-label^="Inspect deployment"][href*="dep_v2_14_3"]`
+          : stage === 'compare'
+            ? '[data-demo-checkout]'
+            : stage === 'trace'
+              ? '[data-span-id="pool"]'
+              : stage === 'pool'
+                ? '[data-demo-correlated-logs]'
+                : stage === 'logs'
+                  ? '[data-log-id="cartlane-003"]'
+                  : stage === 'finding' && page.url.pathname.endsWith('/logs')
+                    ? '[data-testid="log-detail-panel"] a[href*="/traces/"]'
+                    : stage === 'finding' && page.url.searchParams.get('span') === 'pool'
+                      ? '[data-demo-correlated-logs]'
+                      : stage === 'finding' && page.url.pathname === trace
+                        ? '[data-span-id="pool"]'
+                        : '[data-demo-resume]';
+      const target = visible(selector) ?? visible('[data-demo-resume]');
+      if (!target || !card) {
+        positioned = false;
+        return;
+      }
+      anchor = target;
+      // Native mobile detail sheets make outside content inert. Keep the hint in that surface.
+      const host = target.closest<HTMLElement>('[data-slot="sheet-content"]') ?? document.body;
+      if (root.parentElement !== host) host.appendChild(root);
+      const token = stage + href;
+      if (previous !== token) {
+        previous = token;
+        if (
+          target.getBoundingClientRect().top < 8 ||
+          target.getBoundingClientRect().bottom > innerHeight - 8
+        )
+          target.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+      const r = target.getBoundingClientRect();
+      const w = card.offsetWidth,
+        h = card.offsetHeight;
+      const below = (stage !== 'compare' && r.bottom + h + 22 < innerHeight) || r.top < h + 22;
+      const x = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2));
+      const y = below ? r.bottom + 14 : r.top - h - 14;
+      const next = {
+        x,
+        y: Math.max(12, Math.min(innerHeight - h - 12, y)),
+        arrow: Math.max(16, Math.min(w - 16, r.left + r.width / 2 - x)),
+        below
+      };
+      if (JSON.stringify(next) !== JSON.stringify(placement)) placement = next;
+      const nextRing = { x: r.left - 3, y: r.top - 3, width: r.width + 6, height: r.height + 6 };
+      if (JSON.stringify(nextRing) !== JSON.stringify(ring)) ring = nextRing;
+      positioned = r.bottom > 0 && r.top < innerHeight;
+    };
+    frame = requestAnimationFrame(update);
+    return () => {
+      cancelAnimationFrame(frame);
+      checkout.remove();
+      root.remove();
+    };
+  });
 
   onMount(() => {
     // Evidence is earned only when its native surface is visible, including sheets.
@@ -171,26 +235,26 @@
             el.matches('section[aria-label="Performance comparison"]') &&
             page.url.pathname === release
           )
-            observe("release");
+            observe('release');
           if (
             el.matches('[data-testid="span-detail-panel"]') &&
             page.url.pathname === trace &&
-            page.url.searchParams.get("span") === "pool"
+            page.url.searchParams.get('span') === 'pool'
           )
-            observe("pool");
+            observe('pool');
           if (
             el.matches('[data-testid="log-detail-panel"]') &&
             inCase &&
-            page.url.searchParams.get("log") === "cartlane-003"
+            page.url.searchParams.get('log') === 'cartlane-003'
           )
-            observe("log");
+            observe('log');
         }
       },
-      { threshold: [0.3] },
+      { threshold: [0.3] }
     );
     const scan = () => {
       for (const el of document.querySelectorAll(
-        'section[aria-label="Performance comparison"], [data-testid="span-detail-panel"], [data-testid="log-detail-panel"]',
+        'section[aria-label="Performance comparison"], [data-testid="span-detail-panel"], [data-testid="log-detail-panel"]'
       )) {
         if (seen.get(el) !== href) {
           seen.set(el, href);
@@ -213,190 +277,65 @@
   });
 </script>
 
-<aside
-  bind:this={root}
-  class="incident-brief"
-  class:collapsed={!expanded}
-  aria-label="Incident brief"
-  data-testid="incident-brief"
+<button
+  class="demo-resume"
+  data-demo-resume
+  onclick={() => {
+    expanded = !expanded;
+  }}
+  aria-expanded={expanded}
+  aria-label="Resume investigation"
 >
-  <div class="brief-toggle">
-    <Button
-      variant="ghost"
-      class="brief-toggle-button"
-      aria-expanded={expanded}
-      aria-controls="incident-brief-content"
-      onclick={() => {
-        expanded = !expanded;
-        if (expanded) root.scrollTop = 0;
-      }}
-    >
-      {#if expanded}<IconChevronDown size={16} />{:else}<IconChevronRight
-          size={16}
-        />{/if}
-      <span>Incident brief</span><span class="brief-toggle-status"
-        >{expanded ? "Collapse" : started ? "Resume" : "Open"}</span
-      >
-    </Button>
-    {#if !expanded}<span class="brief-current">{task}</span>{/if}
-  </div>
+  {expanded ? 'Investigation' : 'Resume investigation'} · {evidence.length}/3
+</button>
+<div bind:this={root} class="demo-coach-host">
   {#if expanded}
-    <div id="incident-brief-content" class="brief-content">
-      <div class="brief-intro">
-        <h2>Checkout failures after a release</h2>
-        <p class="brief-dataset">Recorded synthetic incident</p>
-        {#if !started}
-          <p>
-            Cartlane is a sample shopping app. Checkout calls payments,
-            inventory and shipping.
-          </p>
-          <p>
-            Checkout errors rose after the payments-service <strong
-              >v2.14.3</strong
-            > deployment.
-          </p>
-        {/if}
-      </div>
-      {#if !started}
-        <h3>What is failing, and where does the request spend its time?</h3>
-        <Button class="w-full" data-demo-start onclick={() => navigate(release)}
-          >Investigate checkout failures</Button
+    <div
+      class="demo-target-ring"
+      class:visible={positioned}
+      style={`left:${ring.x}px;top:${ring.y}px;width:${ring.width}px;height:${ring.height}px`}
+    ></div>
+    <section
+      bind:this={card}
+      class="demo-coach"
+      class:visible={positioned}
+      class:below={placement.below}
+      style={`left:${placement.x}px;top:${placement.y}px;--arrow:${placement.arrow}px`}
+      aria-label="Investigation hint"
+      data-testid="incident-coach"
+    >
+      <button class="demo-coach-close" onclick={dismiss} aria-label="Dismiss investigation hints"
+        ><IconX size={16} /></button
+      >
+      <h2>{title}</h2>
+      <p aria-live="polite">{copy}</p>
+      {#if stage === 'return'}<Button size="sm" onclick={() => navigate(saved)}
+          >Return to investigation</Button
+        >{/if}
+      {#if stage === 'start' && anchor?.matches('[data-demo-resume]')}<Button
+          size="sm"
+          onclick={() => navigate(release)}>Compare the release</Button
+        >{/if}
+      {#if stage === 'log'}<Button
+          size="sm"
+          onclick={() => navigate(!evidence.includes('release') ? release : trace)}
+          >Continue investigation</Button
+        >{/if}
+      {#if complete}<details>
+          <summary>3 facts observed</summary>
+          <ul>
+            <li>After v2.14.3: errors 0.42% → 2.38%; p95 192 → 418ms.</li>
+            <li>Pool acquire: 1.80s; 20 active connections, 0 idle.</li>
+            <li>Same-trace log: connection acquisition timed out after 1800ms.</li>
+          </ul>
+        </details>{/if}
+      <footer>
+        <span>{complete ? 'Finding reached' : `${evidence.length}/3 facts observed`}</span><button
+          onclick={restart}
+          aria-label="Restart investigation"><IconRotateClockwise size={13} />Restart</button
         >
-        <Button
-          variant="ghost"
-          class="w-full"
-          onclick={() => {
-            expanded = false;
-          }}>Explore on my own</Button
-        >
-      {:else}
-        {#if complete}
-          <section class="brief-finding" aria-label="Investigation finding">
-            <h3>This request failed waiting for a database connection</h3>
-            <p>
-              The regression follows the deployment. These records establish
-              correlation, not that the release caused it.
-            </p>
-            <a href="/a/app_orvo/traces">Explore related traces</a><Button
-              class="w-full"
-              href="https://orvo.sh"
-              target="_blank"
-              rel="noopener noreferrer">Try Orvo</Button
-            >
-          </section>
-        {/if}
-        <nav class="brief-milestones" aria-label="Investigation milestones">
-          <button
-            aria-current={moment === "compare" ? "step" : undefined}
-            onclick={() => navigate(release)}
-            >{#if evidence.includes("release")}<IconCheck
-                size={15}
-              />{:else}<IconChevronRight size={15} />{/if}Compare the release</button
-          >
-          <button
-            aria-current={moment === "inspect" ? "step" : undefined}
-            onclick={() => navigate(trace)}
-            >{#if evidence.includes("pool")}<IconCheck
-                size={15}
-              />{:else}<IconChevronRight size={15} />{/if}Inspect a failed
-            request</button
-          >
-          <button
-            disabled={!evidence.includes("pool")}
-            onclick={() => navigate(buildCorrelatedLogHref(traceId))}
-            >{#if evidence.includes("log")}<IconCheck
-                size={15}
-              />{:else}<IconChevronRight size={15} />{/if}Correlate the logs</button
-          >
-        </nav>
-        {#if !inCase}
-          <div class="brief-task">
-            <h3>Your investigation is saved</h3>
-            <p>
-              Explore any sample view, then return with your filters and
-              selected span intact.
-            </p>
-            <Button class="w-full" onclick={() => navigate(saved)}
-              >Return to investigation</Button
-            >
-          </div>
-        {:else if !complete}
-          <div class="brief-task">
-            <h3>{task}</h3>
-            {#if moment === "compare"}
-              <p>
-                Compare the release’s before and after windows. Deployment
-                completed describes the rollout, not service health.
-              </p>
-              <Button class="w-full" onclick={() => navigate(trace)}
-                >Show a failed checkout</Button
-              >
-              <p class="brief-caption">
-                Selected because this production checkout failed after v2.14.3
-                and includes matching spans and logs.
-              </p>
-              <a
-                href={"/a/app_orvo/traces?" +
-                  new URLSearchParams({
-                    filter: JSON.stringify({
-                      attribute: "trace.status",
-                      operator: "eq",
-                      value: "error",
-                    }),
-                  })}>Explore all error traces</a
-              >
-            {:else if page.url.pathname === trace}
-              <p>
-                Inspect the waterfall and select a span. Use its Correlated logs
-                action to follow this same request.
-              </p>
-            {:else}
-              <p>
-                The trace ID and a narrow request time range are already set.
-                Open an event to inspect its message and attributes.
-              </p>
-              <a href={`${trace}?span=pool`}>Return to the selected span</a>
-            {/if}
-            <Button variant="outline" size="sm" onclick={showMe}>Show me</Button
-            >
-            {#if hint}<p class="brief-caption" role="status">{hint}</p>{/if}
-          </div>
-        {/if}
-        <section
-          class="brief-evidence"
-          aria-label="Observed evidence"
-          aria-live="polite"
-        >
-          <h3>Observed evidence <span>{evidence.length}/3</span></h3>
-          {#if evidence.length === 0}<p>
-              Facts collect here as you inspect the release, span and log.
-            </p>{/if}
-          {#if evidence.includes("release")}<a href={release}
-              ><IconCheck size={15} /><span
-                >After v2.14.3: errors 0.42% → 2.38%; p95 192 → 418ms.</span
-              ></a
-            >{/if}
-          {#if evidence.includes("pool")}<a href={`${trace}?span=pool`}
-              ><IconCheck size={15} /><span
-                >Pool acquire: 1.80s waiting; 20 active connections, 0 idle.</span
-              ></a
-            >{/if}
-          {#if evidence.includes("log")}<a
-              href={buildCorrelatedLogHref(traceId, "cartlane-003")}
-              ><IconCheck size={15} /><span
-                >Matching payments log: connection acquisition timed out after
-                1800ms.</span
-              ></a
-            >{/if}
-        </section>
-        <Button variant="ghost" size="sm" onclick={restart}
-          ><IconRotateClockwise size={14} />Restart investigation</Button
-        >
-      {/if}
-      <p class="brief-footnote">
-        Local sample data · no live connection<br />Scout is unavailable in this
-        demo.
-      </p>
-    </div>
+      </footer>
+      {#if stage === 'start'}<small>Local sample data · Scout unavailable</small>{/if}
+    </section>
   {/if}
-</aside>
+</div>
