@@ -8,6 +8,18 @@ import { error, type RequestHandler } from "@sveltejs/kit";
 
 export const GET: RequestHandler = async (event) => {
   if (
+    event.params.well_known === "openai-apps-challenge" &&
+    event.url.hostname === "app.orvo.sh"
+  ) {
+    return new Response("zoO6jZO_dVxCRf2fayk3pSRdIr5sOFg4o9h7cXwXB2M", {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+
+  if (
     event.params.well_known === "oauth-authorization-server" ||
     event.params.well_known === "oauth-authorization-server/api/auth"
   ) {
