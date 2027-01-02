@@ -8,6 +8,7 @@ const selectedDashboard =
 
 const resolvePathname = () => {
   switch (scene) {
+    case 'home':
     case 'home-marker-docs':
       return '/a/app_orvo/home';
     case 'logs-docs':

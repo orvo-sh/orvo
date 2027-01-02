@@ -51,7 +51,7 @@
       },
       {
         id: 'payments-service',
-        technology: 'go',
+        technology: 'nodejs',
         name: 'payments-service',
         kind: 'service',
         total: 28450,

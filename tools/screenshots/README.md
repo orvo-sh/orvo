@@ -12,7 +12,7 @@ Run from the repository root (`/home/dfemayi/work/orvo-sh/orvo`):
 # Interactive preview server on http://127.0.0.1:4180
 pnpm dev:screenshots
 
-# Capture all 27 screenshots (6 landing PNGs + 15 docs WebPs + 6 product WebPs)
+# Capture all landing, product, and documentation screenshots
 pnpm capture:screenshots
 
 # Capture only documentation WebPs (or use apps/site script)

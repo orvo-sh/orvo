@@ -45,6 +45,7 @@
   const docsScene =
     scene?.endsWith('-docs') ||
     [
+      'home',
       'metrics-errors',
       'trace-span',
       'traces-slow',
@@ -56,6 +57,7 @@
   const dashboard = dashboards.find((d) => d.slug === params.get('dashboard')) ?? dashboards[0];
 
   const titles: Record<string, string> = {
+    home: 'Home',
     'home-marker-docs': 'Home',
     'logs-docs': 'Cartlane logs',
     trace: 'Cartlane checkout trace',
@@ -79,6 +81,7 @@
     'heartbeat-daily': 'Nightly billing sync · Heartbeats',
     'mcp-settings': 'MCP'
   };
+  const homeDashboards = dashboards.map(({ slug, name }) => ({ id: slug, name }));
   const pageTitle = (scene && titles[scene]) || dashboard.name;
 </script>
 
@@ -114,7 +117,9 @@
     }}
   />
   <Sidebar.Inset class="h-dvh min-w-0 overflow-hidden">
-    {#if scene === 'home-marker-docs'}
+    {#if scene === 'home'}
+      <HomePage data={{ ...homeData, dashboards: homeDashboards } as never} />
+    {:else if scene === 'home-marker-docs'}
       <HomePage data={homeData as never} />
     {:else if scene === 'service-map' || scene === 'service-map-docs'}
       <ServiceMapScene />

@@ -142,6 +142,17 @@ export const manifest: ScreenshotEntry[] = [
   },
 
   // Product landing pages
+  {
+    ...productShot(
+      'scout-home',
+      `home&draft=${encodeURIComponent('Checkout started failing around 14:30. What changed?')}`,
+      'Home',
+      { width: 1440, height: 810 }
+    ),
+    prepare: async (page) => {
+      await expect(page.getByRole('textbox', { name: 'Message Scout' })).toHaveValue(/^Checkout/);
+    }
+  },
   productShot('traces-span', 'trace-span', 'POST /v1/checkout', {
     width: 1520,
     height: 900
@@ -150,6 +161,11 @@ export const manifest: ScreenshotEntry[] = [
     width: 1520,
     height: 760
   }),
+  // The list and its toolbar, without the sidebar.
+  {
+    ...productShot('traces-list', 'traces-slow', 'Traces', { width: 1100, height: 540 }),
+    getClip: async () => ({ x: 240, y: 56, width: 860, height: 484 })
+  },
   productShot('metrics', 'metrics-errors', 'Metrics', {
     width: 1440,
     height: 720
