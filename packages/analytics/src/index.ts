@@ -3,6 +3,8 @@ import { posthog } from 'posthog-js';
 type AnalyticsConfig = {
   projectToken?: string;
   host?: string;
+  /** Load nothing from PostHog's CDN, for pages whose CSP forbids it. */
+  bundledOnly?: boolean;
 };
 
 let initialized = false;
@@ -16,7 +18,8 @@ const init = (config?: AnalyticsConfig) => {
   posthog.init(projectToken, {
     api_host: host,
     defaults: '2026-01-30',
-    capture_pageview: 'history_change'
+    capture_pageview: 'history_change',
+    ...(config?.bundledOnly ? { disable_external_dependency_loading: true } : {})
   });
 };
 
