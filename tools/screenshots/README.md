@@ -12,7 +12,7 @@ Run from the repository root (`/home/dfemayi/work/orvo-sh/orvo`):
 # Interactive preview server on http://127.0.0.1:4180
 pnpm dev:screenshots
 
-# Capture all landing and documentation screenshots
+# Capture all landing, product, and documentation screenshots
 pnpm capture:screenshots
 
 # Capture only documentation WebPs (or use apps/site script)
@@ -20,6 +20,9 @@ pnpm --filter @orvo/screenshots run capture:docs
 
 # Capture only landing-page PNGs
 pnpm --filter @orvo/screenshots run capture:landing
+
+# Capture only the /product page WebPs
+pnpm --filter @orvo/screenshots exec playwright test -g "\[product\]"
 
 # Capture a single screenshot by manifest id
 pnpm --filter @orvo/screenshots exec playwright test -g "deployment-marker-hover"
@@ -36,6 +39,7 @@ Example preview URLs while running `pnpm dev:screenshots`:
 
 - **Documentation screenshots** (`group: "docs"`): encoded with `sharp` as `.webp` (`lossless: true`) in `apps/site/static/docs/screenshots/product/`.
 - **Landing-page assets** (`group: "landing"`): written as `.png` in `apps/site/src/lib/assets/` so static Vite imports on the marketing site remain unchanged.
+- **Product page screenshots** (`group: "product"`): captured at 2x and written as `.webp` in `apps/site/src/lib/assets/product/`.
 
 ## Adding or updating a screenshot
 

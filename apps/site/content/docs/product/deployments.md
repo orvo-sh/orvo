@@ -1,8 +1,8 @@
 ---
 title: Deployments
-seoTitle: Deployment tracking and release comparison
-description: Record releases from CI/CD, inspect before/after performance comparisons, and overlay pins on charts.
-updated: 2026-12-31
+seoTitle: Record and compare deployments
+description: How to send deployments to Orvo from CI/CD, mark a release as rolled back, and compare performance before and after.
+updated: 2027-01-02
 order: 11
 previous: product/incidents
 next: product/scout
@@ -20,7 +20,7 @@ For before/after comparisons and dashboard overlays to match your telemetry, set
 
 - `service.name`
 - `deployment.environment.name` (falling back to `deployment.environment`)
-- Optionally `deployment.version` for extra context on logs and spans
+- Optionally `service.version`, set to the deployed commit SHA or version, so Orvo can match telemetry to the release that produced it
 
 ## Record a deployment
 
@@ -82,6 +82,25 @@ curl -fsS -X POST "https://ingest.orvo.sh/v1/deployments" \
 
 When `Idempotency-Key` is omitted, Orvo derives one automatically from `(service, environment, version, commitSha)`. Sending a request with an existing key updates `status` (returning `200 OK` with `"created": false` instead of `201 Created`) and fills non-empty optional metadata without altering `service`, `environment`, or `version`, letting CI/CD pipelines transition a deploy from `in_progress` to `success`, `failed`, or `rolled_back`.
 
+### Update a deployment
+
+Send the same `Idempotency-Key` again to change the status of a deployment you've already recorded. This marks the release above as rolled back:
+
+```bash
+curl -fsS -X POST "https://ingest.orvo.sh/v1/deployments" \
+  -H "Authorization: Bearer YOUR_INGESTION_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: deploy-checkout-api-v2.14.3" \
+  -d '{
+    "service": "checkout-api",
+    "environment": "production",
+    "version": "v2.14.3",
+    "status": "rolled_back"
+  }'
+```
+
+For a rollout that takes a while, send `in_progress` when it starts and `success` or `failed` when it ends, with the same key both times. If rolling back means deploying the older version again, record that as a new deployment with its own key so that it gets a marker on your charts.
+
 ## Browse deployments
 
 Filter the list using status tabs (**All**, **Success**, **Failed**, **In progress**, **Rolled back**), **Service** and **Environment** dropdowns, and the time range picker (defaults to **All time**; click **Clear filters** to reset). Results paginate at `15` per page, auto-refresh every `10` seconds, and persist filters in the URL.
@@ -110,7 +129,7 @@ Orvo renders deployment markers intentionally on **time-series charts where rele
 
 - **Home:** `⋯ → Deployment markers` across the **Error rate** and **p95 latency** charts
 - **Metrics:** **Deploys (`N`)** toggle button on metric time-series charts
-- **Custom dashboards:** `⋯ → Deployment markers` on time-series panels (`traces`, `metrics`, `logs`, and `ai`), automatically scoped to each panel's **Service** and **Environment** filters when set
+- **Custom dashboards:** `⋯ → Deployment markers` on time-series panels (`traces`, `metrics`, and `logs`), automatically scoped to each panel's **Service** and **Environment** filters when set
 - **Deployment detail:** Always shown on the three before/after comparison charts
 
 Your toggle preference is persisted via browser cookie across **Home**, **Metrics**, and **Dashboards**. Pins within 20 px cluster together using the highest-priority status color (`failed` > `rolled_back` > `in_progress` > `success`). Hover or focus any pin to inspect the release version, status, service, environment, commit message, author, and timestamp—or click straight through to the deployment detail page.

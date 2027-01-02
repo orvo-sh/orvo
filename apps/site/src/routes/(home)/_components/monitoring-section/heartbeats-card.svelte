@@ -22,7 +22,7 @@
       Check that scheduled jobs and monitored processes are reporting in, and get notified when they
       miss a check-in.
       <a
-        href="/docs/product/heartbeats"
+        href="/product/heartbeat-monitoring"
         class="text-foreground inline-flex items-center text-base underline underline-offset-4"
       >
         Explore heartbeats <IconArrowRight class="ml-1 size-4" aria-hidden="true" />

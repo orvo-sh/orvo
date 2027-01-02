@@ -1,10 +1,23 @@
 import Empty from './empty.svelte';
 
+const scene = new URLSearchParams(window.location.search).get('scene');
+
 const useChatState = () => ({
-  railOpen: new URLSearchParams(window.location.search).get('scene') === 'trace',
+  railOpen: scene === 'trace',
   context: null as unknown,
   heartbeatPrompts: [] as unknown[],
-  threads: [] as unknown[],
+  threads:
+    scene === 'home'
+      ? [
+          {
+            id: 'chat_1',
+            title: 'Slow cart page after v1.8.4',
+            contexts: [],
+            updatedAt: '2026-11-25'
+          },
+          { id: 'chat_2', title: 'Missed billing sync', contexts: [], updatedAt: '2026-11-24' }
+        ]
+      : ([] as unknown[]),
   conversationsOpen: false,
   historyLoading: false,
   historyError: null as string | null,

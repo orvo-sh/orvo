@@ -41,7 +41,7 @@
 
       <div class="flex justify-center pt-8 md:pt-10">
         <a
-          href="/docs/product/scout"
+          href="/product/scout-ai"
           class="text-foreground bg-background/70 hover:bg-background inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-base font-medium transition-colors"
         >
           Learn more about Scout AI

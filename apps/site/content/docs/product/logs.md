@@ -1,8 +1,8 @@
 ---
 title: Logs
-seoTitle: Log management and search
-description: Search production logs with the severity histogram, structured filters, live polling, and trace links.
-updated: 2027-01-01
+seoTitle: Search and filter logs
+description: How to search logs in Orvo, with example filters, every operator and attribute, and the links from a log to its trace.
+updated: 2027-01-02
 order: 2
 previous: product/overview
 next: product/traces
@@ -11,6 +11,21 @@ next: product/traces
 # Logs
 
 The **Logs** page under **Telemetry → Logs** shows log volume by severity and a filterable table of log records in the selected time range. Filter on message text or attributes, click a bar in the histogram to zoom into a spike, open a record to inspect its full payload, and follow its trace link into [Traces](/docs/product/traces).
+
+## Common searches
+
+Open **Filter and search logs** and add these one condition at a time. Conditions are joined with `AND`. Replace the service names and values with your own.
+
+| To find | Filters |
+| --- | --- |
+| Errors from one service in production | `service = checkout-api`, `environment = production`, `status = ERROR` |
+| A message when you only remember part of it | `message contains timeout` |
+| Everything one request logged | `trace.id = <trace ID>` |
+| Logs from a single release | `resource.service.version = v2.14.3` |
+| Everything about one order or customer | `attribute.order.id = ord_9f2c` |
+| Errors without the noisy service | `status = ERROR`, `service ≠ image-worker` |
+
+`status` matches the severity text your logger sends, so `ERROR` and `error` are different values. Pick one from the suggestions to get the right one. The attribute examples work when your logs carry those keys. [Attributes](/docs/concepts/attributes) covers which ones are worth adding.
 
 ## What data it needs
 

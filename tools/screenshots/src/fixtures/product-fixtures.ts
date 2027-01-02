@@ -452,6 +452,48 @@ const metricsDetailData = {
   deploymentMarkers: [v2143Marker, v2142Marker]
 };
 
+// Error rate over the last hour. Payments jumps when v2.14.3 ships; checkout follows it up.
+const errorRateBuckets = (before: number, after: number, jitter: number, seed: number) =>
+  makeMetricBuckets(before, null, 0, 0).map((bucket, index, all) => {
+    const shipped = all.length * (54 / 60);
+    const noise = Math.sin(index * 1.9 + seed) * jitter + Math.sin(index * 0.7 + seed * 3) * jitter;
+    const rise = Math.min(1, Math.max(0, (index - shipped + 1) / 2));
+    return {
+      ...bucket,
+      value: Math.max(0.02, before + (after - before) * rise + noise)
+    };
+  });
+const metricsErrorRateData = {
+  ...metricsDetailData,
+  metricName: '$request.error_rate',
+  selectedMetric: metricCatalog[3],
+  aggregation: 'avg' as const,
+  aggregationOptions: [{ value: 'avg' as const, label: 'Average' }],
+  metricsResult: {
+    ...metricsDetailData.metricsResult,
+    data: {
+      ...metricsDetailData.metricsResult.data,
+      series: [
+        {
+          name: 'payments-service',
+          points: 42_180,
+          buckets: errorRateBuckets(0.42, 3.81, 0.05, 1)
+        },
+        {
+          name: 'checkout-api',
+          points: 52_840,
+          buckets: errorRateBuckets(0.31, 2.38, 0.04, 2)
+        },
+        {
+          name: 'cart-service',
+          points: 33_390,
+          buckets: errorRateBuckets(0.1, 0.1, 0.02, 3)
+        }
+      ]
+    }
+  }
+};
+
 const alertsData = {
   rules: [
     {
@@ -629,6 +671,126 @@ const heartbeatDetailData = {
       incidentId: 'inc_hb_past'
     }
   ]
+};
+
+// The same monitor on a real nightly schedule: one late run, one missed run, both recovered.
+const DAY_MS = 24 * 3600_000;
+const nightAt = (daysAgo: number, minutes: number) =>
+  new Date(Date.parse('2026-11-26T00:00:00.000Z') - daysAgo * DAY_MS + minutes * 60_000);
+const dailyHeartbeatData = {
+  ...heartbeatDetailData,
+  monitor: {
+    ...heartbeatMonitor,
+    expectedEverySeconds: 24 * 3600,
+    graceSeconds: 900,
+    lastCheckInAt: nightAt(0, 4)
+  },
+  history: {
+    buckets: Array.from({ length: 30 }, (_, index) => {
+      const startAt = new Date(FIXED_NOW_MS - (30 - index) * DAY_MS);
+      const status =
+        index === 27
+          ? ('missed' as const)
+          : index === 13
+            ? ('grace' as const)
+            : ('healthy' as const);
+      return {
+        startAt,
+        endAt: new Date(startAt.getTime() + DAY_MS),
+        count: status === 'missed' ? 0 : 1,
+        status
+      };
+    }),
+    recentCheckIns: [
+      { checkedInAt: nightAt(0, 4) },
+      { checkedInAt: nightAt(1, 4) },
+      { checkedInAt: nightAt(2, 41) },
+      { checkedInAt: nightAt(3, 4) },
+      { checkedInAt: nightAt(4, 4) }
+    ]
+  },
+  incidentEvents: [
+    {
+      id: 'hevt_3',
+      occurredAt: nightAt(2, 41),
+      eventType: 'heartbeat.recovered' as const,
+      incidentTitle: 'Nightly billing sync missed',
+      incidentId: 'inc_hb_past'
+    },
+    {
+      id: 'hevt_2',
+      occurredAt: nightAt(2, 41),
+      eventType: 'incident.resolved' as const,
+      incidentTitle: 'Nightly billing sync missed',
+      incidentId: 'inc_hb_past'
+    },
+    {
+      id: 'hevt_1',
+      occurredAt: nightAt(2, 19),
+      eventType: 'heartbeat.missed' as const,
+      incidentTitle: 'Nightly billing sync missed',
+      incidentId: 'inc_hb_past'
+    }
+  ]
+};
+
+const slowTrace = (
+  id: string,
+  secondsAgo: number,
+  durationMs: number,
+  name: string,
+  failed: boolean,
+  services: string[],
+  spanCount: number
+) => ({
+  id,
+  trace_id: id,
+  span_id: id,
+  name,
+  trace_name: name,
+  service_name: services[0],
+  service_names: services,
+  start_time: new Date(FIXED_NOW_MS - secondsAgo * 1000).toISOString(),
+  end_time: new Date(FIXED_NOW_MS - secondsAgo * 1000 + durationMs).toISOString(),
+  duration_ns: durationMs * 1_000_000,
+  span_count: spanCount,
+  status_code: failed ? 2 : 1,
+  error_count: failed ? 4 : 0,
+  span_attributes: {
+    'http.request.method': name.split(' ')[0]!,
+    'http.route': name.split(' ')[1]!
+  }
+});
+const checkoutServices = [
+  'checkout-api',
+  'payments-service',
+  'inventory-service',
+  'shipping-service'
+];
+const slowTracesData = {
+  live: false,
+  time: { kind: 'preset', preset: 'last_30_minutes' } as const,
+  sortBy: 'duration' as const,
+  sortOrder: 'desc' as const,
+  filters: {
+    activeFilters: [
+      { attribute: 'trace.duration', operator: 'gte', value: '1s' },
+      { attribute: 'service.name', operator: 'eq', value: 'payments-service' }
+    ]
+  },
+  traces: Array.from({ length: 14 }, (_, index) =>
+    slowTrace(
+      `slow_${index}`,
+      12 + index * 23 + ((index * 37) % 19),
+      [1912, 1887, 1864, 1851, 1842, 1839, 1833, 1828, 1821, 1816, 1398, 1284, 1173, 1046][index]!,
+      index === 11 ? 'POST /v1/refunds' : 'POST /v1/checkout',
+      index < 10,
+      index === 11 ? ['payments-service', 'checkout-api'] : checkoutServices,
+      index === 11 ? 11 : 28 - (index % 3)
+    )
+  ),
+  nextCursor: null,
+  filterAttributes: []
 };
 
 const hostsData = {
@@ -828,6 +990,7 @@ const incidentDetailData = {
 
 export {
   alertsData,
+  dailyHeartbeatData,
   deploymentDetailData,
   deploymentsListData,
   FIXED_NOW_ISO,
@@ -836,6 +999,8 @@ export {
   hostsData,
   incidentDetailData,
   metricsDetailData,
+  metricsErrorRateData,
   metricsLayoutData,
-  homeData
+  homeData,
+  slowTracesData
 };

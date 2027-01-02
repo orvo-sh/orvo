@@ -11,7 +11,7 @@ export type ScreenshotClip = {
 
 export type ScreenshotEntry = {
   id: string;
-  group: 'landing' | 'docs';
+  group: 'landing' | 'product' | 'docs';
   url: string;
   output: string;
   viewport: { width: number; height: number };
@@ -74,6 +74,23 @@ const unionBounds = async (locators: Locator[], padding: number): Promise<Screen
   };
 };
 
+const productShot = (
+  id: string,
+  scene: string,
+  heading: string,
+  viewport: ScreenshotEntry['viewport']
+): ScreenshotEntry => ({
+  id: `product-${id}`,
+  group: 'product',
+  url: `/?scene=${scene}`,
+  output: sitePath(`src/lib/assets/product/${id}.webp`),
+  viewport,
+  waitMs: 900,
+  prepare: async (page) => {
+    await expect(page.getByRole('heading', { name: heading, exact: true }).first()).toBeVisible();
+  }
+});
+
 export const manifest: ScreenshotEntry[] = [
   // Landing page PNGs
   dashboardLanding('api-monitoring', 'API monitoring', 7),
@@ -123,6 +140,48 @@ export const manifest: ScreenshotEntry[] = [
       ).toBeVisible();
     }
   },
+
+  // Product landing pages
+  {
+    ...productShot(
+      'scout-home',
+      `home&draft=${encodeURIComponent('Checkout started failing around 14:30. What changed?')}`,
+      'Home',
+      { width: 1440, height: 810 }
+    ),
+    prepare: async (page) => {
+      await expect(page.getByRole('textbox', { name: 'Message Scout' })).toHaveValue(/^Checkout/);
+    }
+  },
+  productShot('traces-span', 'trace-span', 'POST /v1/checkout', {
+    width: 1520,
+    height: 900
+  }),
+  productShot('traces-slow', 'traces-slow', 'Traces', {
+    width: 1520,
+    height: 760
+  }),
+  // The list and its toolbar, without the sidebar.
+  {
+    ...productShot('traces-list', 'traces-slow', 'Traces', { width: 1100, height: 540 }),
+    getClip: async () => ({ x: 240, y: 56, width: 860, height: 484 })
+  },
+  productShot('metrics', 'metrics-errors', 'Metrics', {
+    width: 1440,
+    height: 720
+  }),
+  productShot('alert-rule', 'alert-rule', 'High checkout error rate', {
+    width: 1440,
+    height: 860
+  }),
+  productShot('heartbeat', 'heartbeat-daily', 'Nightly billing sync', {
+    width: 1440,
+    height: 860
+  }),
+  productShot('mcp-settings', 'mcp-settings', 'MCP', {
+    width: 1440,
+    height: 860
+  }),
 
   // Product docs WebPs
   {

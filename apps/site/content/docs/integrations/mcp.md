@@ -1,7 +1,7 @@
 ---
 title: MCP
-seoTitle: MCP server for AI coding agents
-description: Connect external AI coding assistants to Orvo's read-only OAuth MCP server and its 22 telemetry tools.
+seoTitle: Connect an MCP client
+description: How to connect Claude Code, Cursor, Codex, or another MCP client to Orvo, and what each of its 22 read-only tools returns.
 updated: 2027-01-02
 order: 5
 previous: integrations/github
@@ -10,7 +10,7 @@ next: reference/api
 
 # MCP
 
-Orvo's Model Context Protocol (**MCP**) server lets external AI assistants (such as Claude Code, Cursor, or Codex) query your organization's logs, traces, service map, metrics, incidents, deployments, hosts, dashboards, alert rules, and heartbeat monitors over Streamable HTTP.
+Orvo's Model Context Protocol (**MCP**) server lets external AI assistants (such as Claude Code, Cursor, or Codex) query your organization's logs, traces, service map, metrics, deployments, incidents, alert rules, heartbeat monitors, hosts, and dashboards over Streamable HTTP.
 
 ## Endpoint and authentication
 
@@ -44,20 +44,20 @@ Every app-scoped tool accepts an optional `appId` parameter (`appId` may be omit
 | `get_incident` | Loads one incident with up to `50` events and `20` deliveries | `appId?`, `id` (required) |
 | `list_heartbeat_monitors` | Lists heartbeat monitors and current health | `appId?`, `limit?` (`1–25`, default `20`) |
 | `get_heartbeat_monitor` | Loads one heartbeat monitor and its schedule/destinations | `appId?`, `id` (required) |
-| `get_heartbeat_check_in_history` | Latest `30` expected intervals (received, pending, grace, or missed) and latest `60` check-ins | `appId?`, `id` (required) |
 | `list_alert_rules` | Lists alert rules, thresholds, destinations, and open incident counts | `appId?` |
 | `get_alert_rule` | Loads one alert rule including scope filters and destinations | `appId?`, `id` (required) |
-| `list_deployments` | Lists recent deployments with version, commit, author, and status | `appId?`, `time?` (`last_24_hours` default), `service?`, `environment?`, `status?` (`in_progress`/`success`/`failed`/`rolled_back`), `limit?` (`1–25`, default `10`) |
-| `get_deployment_impact` | Loads one deployment, its related incidents, and before/after error rate, latency, and throughput | `appId?`, `id` (required), `window?` (`15m`/`30m`/`1h`/`6h`/`24h`, default `1h`) |
-| `list_hosts` | Lists hosts with status (`reporting`, `offline`, or `waiting` if they never reported) and current CPU, memory, disk, and load | `appId?`, `limit?` (`1–25`, default `20`) |
-| `get_host` | Loads one host with current usage, filesystems, and usage over time | `appId?`, `id` (required), `time?` (`1h`/`4h`/`24h`/`7d`, default `1h`) |
-| `list_dashboards` | Lists saved dashboards and panel counts | `appId?` |
-| `get_dashboard` | Loads one dashboard and its panel configurations | `appId?`, `id` (required) |
-| `query_dashboard_panel` | Queries data for a panel from `get_dashboard` or one the agent writes, without saving anything | `appId?`, `panel` (required), `timeRange` (required), `time?`, `endAt?`, `fresh?`, `live?` |
+| `list_deployments` | Lists recent deployments with service, environment, version, status, commit, and author | `appId?`, `time?` (default `last_24_hours`), `service?`, `environment?`, `status?`, `limit?` (`1–25`, default `10`) |
+| `get_deployment_impact` | Loads one deployment, its related incidents, and error rate, p95 latency, and throughput before and after | `appId?`, `id` (required), `window?` (`15m`, `30m`, `1h` default, `6h`, `24h`) |
+| `get_heartbeat_check_in_history` | Loads a monitor's latest `30` expected intervals and latest `60` check-ins | `appId?`, `id` (required) |
+| `list_hosts` | Lists enrolled hosts with status (`reporting`, `offline`, or `waiting` if they never reported) and current CPU, memory, disk, and load | `appId?`, `limit?` (`1–25`, default `20`) |
+| `get_host` | Loads one host with its details, filesystems, and CPU, memory, disk, and load over time | `appId?`, `id` (required), `time?` (`1h` default, `4h`, `24h`, `7d`) |
+| `list_dashboards` | Lists saved dashboards | `appId?` |
+| `get_dashboard` | Loads one saved dashboard and the configuration of its panels | `appId?`, `id` (required) |
+| `query_dashboard_panel` | Runs a panel configuration, either one from `get_dashboard` or the agent's own, against your telemetry. Nothing is saved | `appId?`, `panel` (required), `timeRange` (required), `time?` |
 
-## What MCP does not expose yet
+## What MCP does not expose
 
-Compared to built-in [Scout](/docs/product/scout), the external MCP server does **not** currently expose **Notification destinations** or any write/mutation tools (creating alerts, editing dashboards, resolving incidents). Use **Scout** inside Orvo or Slack for those workflows.
+MCP can't change anything in Orvo. Creating alert rules and heartbeat monitors, editing dashboards, and resolving incidents are only available in Orvo and through [Scout](/docs/product/scout). The list of **Notification destinations** isn't exposed either, although alert rules and heartbeat monitors show the ones they use.
 
 ## Troubleshooting
 
