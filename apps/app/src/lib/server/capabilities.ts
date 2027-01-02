@@ -12,7 +12,8 @@ const getCapabilities = (config: ReturnType<typeof parseServerEnv>) => {
     /** Feedback is sent to Orvo, so self-hosted installs link to GitHub instead. */
     feedback: !selfHosted,
     github: config.github !== undefined,
-    scout: Boolean(config.openai.apiKey) && (!selfHosted || scoutCredits > 0),
+    /** Orvo Cloud always has Scout; a missing key there is an outage to report, not hide. */
+    scout: !selfHosted || (Boolean(config.openai.apiKey) && scoutCredits > 0),
     slack: Boolean(config.slack.clientId && config.slack.clientSecret),
     statusPages: !selfHosted || config.statusPages.storage !== null,
     uploads: Boolean(config.storage && config.cdnBaseUrl),

@@ -87,6 +87,12 @@ describe("server environment validation", () => {
     });
   });
 
+  test("keeps Scout visible on Orvo Cloud when its provider is missing", () => {
+    const config = parseServerEnv({ ...baseEnv, OPENAI_API_KEY: "" });
+    expect(config.deployment.selfHosted).toBe(false);
+    expect(getCapabilities(config).scout).toBe(true);
+  });
+
   describe("self-hosted", () => {
     const selfHosted = { ...baseEnv, ORVO_DEPLOYMENT: "self-hosted" };
 
