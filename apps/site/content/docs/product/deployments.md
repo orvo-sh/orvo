@@ -125,7 +125,7 @@ Your toggle preference is persisted via browser cookie across **Home**, **Metric
 - **Scout:** Every deployment detail page includes the header sparkle button (**Open Scout**), passing service, environment, version, status, commit SHA, and timestamp. Scout exposes `list_deployments` and `get_deployment_impact`.
 - **Find (`F`):** Press `F` to search deployments across `version`, `service`, `commitSha`, `author`, and `commitMessage`, or run natural-language queries such as `"Failed production deployments this week"`.
 - **Incidents:** Threshold alerts that open an incident automatically include deployments from the preceding **2 hours** in Slack, email, webhook payloads, and the incident detail page.
-- **MCP:** Deployments are not currently exposed through the external [MCP server](/docs/integrations/mcp).
+- **MCP:** The external [MCP server](/docs/integrations/mcp) exposes read-only `list_deployments` and `get_deployment_impact`.
 
 ## Troubleshooting
 

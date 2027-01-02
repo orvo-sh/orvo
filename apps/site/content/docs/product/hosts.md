@@ -61,7 +61,7 @@ Open `⋯` (**Manage host**) on a host detail page:
 
 ## Query host metrics from an assistant
 
-The Hosts list and detail pages do not include a header **Open Scout** button or dedicated host inventory MCP tools, but you can query ingested `system.*` metrics through [Scout](/docs/product/scout) or the [MCP server](/docs/integrations/mcp) using `query_metrics`, or plot them with the **Infrastructure monitoring** template in [Custom dashboards](/docs/product/dashboards).
+The Hosts list and detail pages do not include a header **Open Scout** button. The external [MCP server](/docs/integrations/mcp) exposes read-only `list_hosts` and `get_host`. You can also query ingested `system.*` metrics through [Scout](/docs/product/scout) or the [MCP server](/docs/integrations/mcp) using `query_metrics`, or plot them with the **Infrastructure monitoring** template in [Custom dashboards](/docs/product/dashboards).
 
 ## Troubleshooting
 

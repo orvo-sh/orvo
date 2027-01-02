@@ -62,7 +62,7 @@ Press `F` on desktop to open **Find** and type a natural-language navigation pro
 
 ## Scout vs MCP
 
-Scout runs inside Orvo and Slack with live browser editors and approval-gated write actions. The [MCP integration](/docs/integrations/mcp) gives external AI assistants read-only OAuth (`mcp:read`) access to **14** organization tools at `https://app.orvo.sh/api/mcp`.
+Scout runs inside Orvo and Slack with live browser editors and approval-gated write actions. The [MCP integration](/docs/integrations/mcp) gives external AI assistants read-only OAuth (`mcp:read`) access to **22** organization tools at `https://app.orvo.sh/api/mcp`.
 
 ## Troubleshooting
 

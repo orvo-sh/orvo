@@ -68,6 +68,7 @@ CI gates the app suite (`pnpm --filter app test`), analytics (`pnpm --filter @re
 | Failed heartbeat requests do not log their credentials                                         | `apps/ingest/internal/http/http_test.go`                           |
 | Publish writes the selected status page before responding; storage failures retry and concurrent edits remain current | `apps/app/tests/integration/status-page/publish.test.ts` |
 | A missing or unpublished public address becomes readable after publishing without retaining a cached error | `apps/status/tests/public-cache.test.ts` |
+| MCP tools stay read-only, and the deployment, host, dashboard, and check-in history tools refuse another organization's app | `apps/app/tests/integration/mcp/mcp-tools.test.ts` |
 
 App type checking is also a release gate (`pnpm --filter app check-types`).
 
