@@ -1,6 +1,8 @@
 ---
 title: Attributes
+seoTitle: 'OpenTelemetry attributes: storage and filtering'
 description: How Orvo stores, displays, and filters OpenTelemetry resource, scope, and signal attributes.
+updated: 2026-12-31
 order: 4
 previous: concepts/environments
 next: concepts/retention

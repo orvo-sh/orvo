@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Orvo illustrations</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          15px system-ui,
+          sans-serif;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      nav {
+        display: flex;
+        gap: 16px;
+        padding: 12px 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav></nav>
+    <canvas></canvas>
+    <script type="module">
+      import { createSheet } from './lib/crayon.js';
+      const ids = await (await fetch('/scenes.json')).json();
+      const id = new URLSearchParams(location.search).get('scene') ?? ids[0];
+      document
+        .querySelector('nav')
+        .append(
+          ...ids.map((name) =>
+            Object.assign(document.createElement('a'), {
+              href: `?scene=${name}`,
+              textContent: name
+            })
+          )
+        );
+      try {
+        const { default: scene } = await import(`./scenes/${id}.js`);
+        window.report =
+          (await scene.draw(await createSheet(document.querySelector('canvas')))) ?? null;
+        window.output = scene.output ?? null;
+        window.done = true;
+      } catch (error) {
+        window.failed = String(error?.stack ?? error);
+        throw error;
+      }
+    </script>
+  </body>
+</html>

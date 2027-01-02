@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settleCommand } from "$lib/utils/settle-command";
   import { afterNavigate, replaceState } from "$app/navigation";
   import { track } from "@repo/analytics";
   import { resolve } from "$app/paths";
@@ -116,10 +117,12 @@
     loading = true;
     error = "";
 
-    const result = await createAppCommand({
-      name: name.trim(),
-      logo: logo ?? undefined,
-    });
+    const result = await settleCommand(
+      createAppCommand({
+        name: name.trim(),
+        logo: logo ?? undefined,
+      }),
+    );
 
     if (result.success === false) {
       error = result.error;

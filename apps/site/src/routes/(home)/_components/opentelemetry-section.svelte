@@ -1,5 +1,6 @@
 <script lang="ts">
   import DotnetIcon from '$lib/assets/dotnet.svg';
+  import { GitHubIcon } from '@repo/components/icons/github';
   import { GolangIcon } from '@repo/components/icons/golang';
   import { JavaIcon } from '@repo/components/icons/java';
   import { NodejsIcon } from '@repo/components/icons/nodejs';
@@ -47,6 +48,7 @@
           rel="noreferrer"
           class="text-foreground bg-muted hover:bg-muted/80 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-base font-medium transition-colors"
         >
+          <GitHubIcon alt="" class="size-4" />
           Explore GitHub <IconArrowUpRight class="size-4" aria-hidden="true" />
         </a>
       </div>
@@ -72,13 +74,15 @@
                       alt=""
                     />
                   {:else}
-                    <img
-                      src={DotnetIcon}
-                      alt=""
-                      width="36"
-                      height="28"
-                      class="h-7 w-9 object-contain"
-                    />
+                    <span class="grid size-7 place-items-center rounded-md bg-[#512BD4]">
+                      <img
+                        src={DotnetIcon}
+                        alt=""
+                        width="22"
+                        height="22"
+                        class="size-5.5 brightness-0 invert"
+                      />
+                    </span>
                   {/if}
                 </span>
                 {language.label}

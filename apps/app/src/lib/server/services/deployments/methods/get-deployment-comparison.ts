@@ -66,15 +66,18 @@ const buildExploreScope = async (
     },
   });
   const ranks = new Map(
-    (await result.json<{ signal: "logs" | "traces"; match_rank: number }>()).map(
-      ({ signal, match_rank }) => [signal, match_rank],
-    ),
+    (
+      await result.json<{ signal: "logs" | "traces"; match_rank: number }>()
+    ).map(({ signal, match_rank }) => [signal, match_rank]),
   );
   const versionFilter = (signal: "logs" | "traces") => {
     const match = ranks.get(signal);
     if (!match) return null;
     return {
-      attribute: match === 1 ? "resource.deployment.version" : "resource.service.version",
+      attribute:
+        match === 1
+          ? "resource.deployment.version"
+          : "resource.service.version",
       value: match === 3 ? (row.commitSha ?? row.version) : row.version,
     };
   };
@@ -103,9 +106,7 @@ const buildDenseBuckets = (
     return {
       startAtUtc: startAt.toISOString(),
       value:
-        row?.value === null || row?.value === undefined
-          ? 0
-          : Number(row.value),
+        row?.value === null || row?.value === undefined ? 0 : Number(row.value),
       points: Number(row?.points ?? 0),
     };
   });
@@ -252,8 +253,7 @@ const runScopedComparison = async (
     beforePoints,
     afterPoints,
     errorRate: {
-      before:
-        beforePoints > 0 ? (errorBeforeRows[0]?.value ?? null) : null,
+      before: beforePoints > 0 ? (errorBeforeRows[0]?.value ?? null) : null,
       after: afterPoints > 0 ? (errorAfterRows[0]?.value ?? null) : null,
       series: buildDenseBuckets(
         errorSeriesRows,
@@ -263,11 +263,9 @@ const runScopedComparison = async (
       ),
     },
     latencyMs: {
-      p95Before:
-        beforePoints > 0 ? (p95BeforeRows[0]?.value ?? null) : null,
+      p95Before: beforePoints > 0 ? (p95BeforeRows[0]?.value ?? null) : null,
       p95After: afterPoints > 0 ? (p95AfterRows[0]?.value ?? null) : null,
-      p50Before:
-        beforePoints > 0 ? (p50BeforeRows[0]?.value ?? null) : null,
+      p50Before: beforePoints > 0 ? (p50BeforeRows[0]?.value ?? null) : null,
       p50After: afterPoints > 0 ? (p50AfterRows[0]?.value ?? null) : null,
       series: buildDenseBuckets(
         p95SeriesRows,
@@ -279,8 +277,7 @@ const runScopedComparison = async (
     throughputPerMin: {
       before:
         beforePoints > 0 ? (throughputBeforeRows[0]?.value ?? null) : null,
-      after:
-        afterPoints > 0 ? (throughputAfterRows[0]?.value ?? null) : null,
+      after: afterPoints > 0 ? (throughputAfterRows[0]?.value ?? null) : null,
       series: buildDenseBuckets(
         throughputSeriesRows,
         beforeStart,
@@ -409,7 +406,10 @@ const createGetDeploymentComparison =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to compare deployment telemetry", error as Error);
+      logger.error(
+        "getDeploymentComparison: failed to compare deployment telemetry",
+        error as Error,
+      );
       return err("Failed to compare deployment telemetry.");
     }
   };

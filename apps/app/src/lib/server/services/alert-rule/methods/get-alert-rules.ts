@@ -70,7 +70,7 @@ const createGetAlertRules =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to get alert rules", error as Error);
+      logger.error("getAlertRules: failed to get alert rules", error as Error);
       return err("Failed to get alert rules.");
     }
   };

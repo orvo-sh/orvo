@@ -4,6 +4,8 @@
   import { page } from '$app/state';
   import { onMount } from 'svelte';
   import DecieAvatar from '$lib/assets/decie-avatar.jpg';
+  import PageTop from '$lib/crayon/page-top.svelte';
+  import SocialImage from '$lib/social-image.svelte';
   import CtaSection from '../(home)/_components/cta-section.svelte';
 
   let { data } = $props();
@@ -20,7 +22,12 @@
         ) ?? null)
       : null
   );
-  const featured = $derived(category ? null : data.featured);
+  /** Every view leads with one large post, so filtering never changes the layout. */
+  const featured = $derived(
+    !category || data.featured?.category === category
+      ? data.featured
+      : (data.posts.find((post) => post.category === category) ?? null)
+  );
   const visiblePosts = $derived(
     data.posts.filter(
       (post) => post.slug !== featured?.slug && (!category || post.category === category)
@@ -51,7 +58,6 @@
   />
   <meta property="og:url" content={data.canonicalUrl} />
   <meta property="og:site_name" content="Orvo" />
-  <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Orvo Blog" />
   <meta
     name="twitter:description"
@@ -59,33 +65,38 @@
   />
 </svelte:head>
 
-<main class="min-h-[calc(100svh-22rem)]">
-  <section
-    class="via-secondary/70 to-background from-secondary border-foreground/20 relative isolate overflow-hidden border-b bg-linear-to-t"
-    aria-labelledby="blog-heading"
-  >
-    <div class="relative mx-auto w-full max-w-6xl px-3 pt-24 pb-10 md:px-6 md:pt-28 md:pb-14">
-      <h1 id="blog-heading" class="mt-5 max-w-4xl text-4xl text-balance sm:text-5xl lg:text-6xl">
-        Blog
-      </h1>
-      <p class="text-secondary-foreground mt-3 max-w-2xl text-lg leading-relaxed">
-        Engineering notes and practical observability: how we build Orvo, and how to get answers
-        from your own telemetry.
-      </p>
-    </div>
-  </section>
+<SocialImage />
 
-  <div class="mx-auto w-full max-w-6xl px-3 pt-8 pb-4 md:px-6 md:pt-10">
+<main class="min-h-[calc(100svh-22rem)]">
+  <PageTop>
+    <h1 class="mt-5 max-w-4xl text-4xl text-balance sm:text-5xl lg:text-6xl">Blog</h1>
+    <p class="text-secondary-foreground mt-3 max-w-xl text-lg leading-relaxed">
+      Engineering notes and practical observability: how we build Orvo, and how to get answers from
+      your own telemetry.
+    </p>
+  </PageTop>
+
+  <div class="mx-auto w-full max-w-6xl px-3 pt-8 pb-16 md:px-6 md:pt-10 md:pb-32">
     {#if data.categories.length}
-      <nav aria-label="Blog categories" class="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <nav
+        aria-label="Blog categories"
+        class="border-border flex gap-7 overflow-x-auto overflow-y-hidden border-b"
+      >
         {#each [null, ...data.categories] as item (item ?? 'all')}
+          {@const selected = category === item}
           <a
             href={item ? `${resolve('/blog')}?category=${item.toLowerCase()}` : resolve('/blog')}
-            aria-current={category === item ? 'page' : undefined}
-            class:text-primary!={category === item}
-            class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/40 rounded-md py-1.5 text-sm transition-colors outline-none focus-visible:ring-[3px]"
+            aria-current={selected ? 'page' : undefined}
+            data-sveltekit-noscroll
+            data-sveltekit-keepfocus
+            class={[
+              'focus-visible:outline-ring shrink-0 border-b-2 pt-1 pb-3 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2',
+              selected
+                ? 'border-foreground text-foreground'
+                : 'text-muted-foreground hover:border-foreground/20 hover:text-foreground border-transparent'
+            ]}
           >
-            {item ?? 'All'}
+            {item ?? 'All posts'}
           </a>
         {/each}
       </nav>
@@ -145,11 +156,24 @@
         {#each visiblePosts as post (post.slug)}
           <a
             href={resolve('/blog/[slug]', { slug: post.slug })}
-            class="group focus-visible:ring-ring/40 grid gap-2 rounded-md py-6 outline-none focus-visible:ring-[3px] md:grid-cols-[10rem_1fr] md:gap-8 md:py-8"
+            class="group focus-visible:ring-ring/40 grid gap-2 rounded-md py-6 outline-none focus-visible:ring-[3px] md:gap-8 md:py-8 {post.cover
+              ? 'md:grid-cols-[14rem_1fr]'
+              : 'md:grid-cols-[10rem_1fr]'}"
           >
-            <time datetime={post.date} class="text-muted-foreground text-sm md:pt-1">
-              {formatDate(post.date)}
-            </time>
+            {#if post.cover}
+              <img
+                src={post.cover.src}
+                alt=""
+                width={post.cover.width}
+                height={post.cover.height}
+                loading="lazy"
+                class="border-foreground/20 mb-2 block h-auto w-full rounded-lg border md:mb-0"
+              />
+            {:else}
+              <time datetime={post.date} class="text-muted-foreground text-sm md:pt-1">
+                {formatDate(post.date)}
+              </time>
+            {/if}
             <div>
               <h2
                 class="group-hover:text-primary text-xl font-medium tracking-tight text-balance transition-colors"
@@ -160,7 +184,9 @@
                 {post.description}
               </p>
               <p class="text-muted-foreground mt-3 text-sm">
-                {post.category} · {post.readingMinutes} min read
+                {post.category} · {post.readingMinutes} min read{post.cover
+                  ? ` · ${formatDate(post.date)}`
+                  : ''}
               </p>
             </div>
           </a>
@@ -186,9 +212,5 @@
     {/if}
   </div>
 
-  <div class="mx-auto w-full max-w-6xl px-3 md:px-6">
-    <div class="border-t">
-      <CtaSection placement="blog_index_cta" />
-    </div>
-  </div>
+  <CtaSection placement="blog_index_cta" />
 </main>

@@ -1,6 +1,8 @@
 ---
 title: Custom dashboards
+seoTitle: Custom observability dashboards
 description: Build dashboards from templates, eight panel visualizations, five data sources, or Scout.
+updated: 2026-12-31
 order: 6
 previous: product/metrics
 next: product/alerts

@@ -1,6 +1,8 @@
 ---
 title: API
+seoTitle: HTTP ingest API reference
 description: HTTP ingest endpoints, headers, payload limits, idempotency rules, and response formats for Orvo.
+updated: 2027-01-01
 order: 1
 previous: integrations/mcp
 next: reference/environment-variables
@@ -30,7 +32,7 @@ Every response includes an `X-Request-Id` header and permissive CORS headers. Un
 - **Content-Type:** `application/x-protobuf` (default when `Content-Type` is omitted) or `application/json`.
 - **Content-Encoding:** `identity` (none) or `gzip` (up to `4` stacked gzip layers).
 - **Max body size:** `10 MiB` (`10,485,760` bytes), enforced on both the raw request body and each decompressed gzip layer.
-- **Success response:** `202 Accepted` with an empty OTLP export response in the matching content type.
+- **Success response:** `200 OK` with an empty OTLP export response in the matching content type.
 - **Billing enforcement:** Checks organization billing access and monthly ingest quota (`402 billing_required` or `402 billing_quota_exceeded`).
 
 ## Deployments (`POST /v1/deployments`)

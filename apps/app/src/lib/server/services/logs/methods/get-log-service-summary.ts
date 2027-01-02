@@ -4,21 +4,20 @@ import type { Logger } from "@repo/logger";
 import { err, ok } from "@repo/utils";
 import { z } from "zod";
 
-import { createQueryBindings, normalizeDateTime } from "../../shared/query-builders";
+import {
+  createQueryBindings,
+  normalizeDateTime,
+} from "../../shared/query-builders";
 import { resolveTimeFilter } from "../../shared/time-filter";
 import { getLogServiceSummaryInputSchema } from "../schema";
 import { buildWhereClause } from "./shared";
 
-const createGetLogServiceSummary = ({
-  clickhouse,
-  logger,
-}: {
-  clickhouse: ClickHouse;
-  logger: Logger;
-}) => async (
-  input: z.input<typeof getLogServiceSummaryInputSchema>,
-  context: { appId: string },
-) => {
+const createGetLogServiceSummary =
+  ({ clickhouse, logger }: { clickhouse: ClickHouse; logger: Logger }) =>
+  async (
+    input: z.input<typeof getLogServiceSummaryInputSchema>,
+    context: { appId: string },
+  ) => {
     const validated = getLogServiceSummaryInputSchema.safeParse(input);
     if (!validated.success) {
       return err(validated.error.message);
@@ -68,7 +67,10 @@ const createGetLogServiceSummary = ({
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to fetch service summary", error as Error);
+      logger.error(
+        "getLogServiceSummary: failed to fetch service summary",
+        error as Error,
+      );
       return err("Failed to fetch service summary.");
     }
   };

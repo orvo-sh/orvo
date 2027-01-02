@@ -1,9 +1,9 @@
-import { DurableObject } from "cloudflare:workers";
-import { uptimeRegions, type UptimeRegion } from "@repo/uptime-core";
+import { DurableObject } from 'cloudflare:workers';
+import { createWorkerLogger, uptimeRegions, type UptimeRegion } from '@repo/uptime-core';
 
-import { ingestClient } from "./ingest";
-import { TICK_MS } from "./schedule";
-import { runTick, type ProberStore, type TargetsCache } from "./tick";
+import { ingestClient } from './ingest';
+import { TICK_MS } from './schedule';
+import { runTick, type ProberStore, type TargetsCache } from './tick';
 
 type Env = {
   PROBER: DurableObjectNamespace<Prober>;
@@ -13,10 +13,11 @@ type Env = {
   PROBER_VERSION: string;
 };
 
-const isRegion = (value: string): value is UptimeRegion => (uptimeRegions as readonly string[]).includes(value);
+const isRegion = (value: string): value is UptimeRegion =>
+  (uptimeRegions as readonly string[]).includes(value);
 
 const configuredRegions = (env: Env) =>
-  env.PROBER_REGIONS.split(",")
+  env.PROBER_REGIONS.split(',')
     .map((region) => region.trim())
     .filter(isRegion);
 
@@ -32,40 +33,46 @@ class Prober extends DurableObject<Env> {
     super(ctx, env);
     const sql = ctx.storage.sql;
     sql.exec(
-      "CREATE TABLE IF NOT EXISTS pending (id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL, created_at INTEGER NOT NULL)",
+      'CREATE TABLE IF NOT EXISTS pending (id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL, created_at INTEGER NOT NULL)'
     );
     const storage = ctx.storage;
     this.store = {
-      readTargets: async () => (await storage.get<TargetsCache>("targets")) ?? null,
-      writeTargets: (cache) => storage.put("targets", cache),
+      readTargets: async () => (await storage.get<TargetsCache>('targets')) ?? null,
+      writeTargets: (cache) => storage.put('targets', cache),
       readNumber: async (key) => (await storage.get<number>(key)) ?? null,
       writeNumber: (key, value) => storage.put(key, value),
       readText: async (key) => (await storage.get<string>(key)) ?? null,
       writeText: (key, value) => storage.put(key, value),
       enqueue: (body, at) => {
-        sql.exec("INSERT INTO pending (body, created_at) VALUES (?, ?)", body, at);
+        sql.exec('INSERT INTO pending (body, created_at) VALUES (?, ?)', body, at);
       },
       oldest: (limit) =>
         sql
-          .exec<{ id: number; body: string }>("SELECT id, body FROM pending ORDER BY id LIMIT ?", limit)
+          .exec<{
+            id: number;
+            body: string;
+          }>('SELECT id, body FROM pending ORDER BY id LIMIT ?', limit)
           .toArray(),
       remove: (id) => {
-        sql.exec("DELETE FROM pending WHERE id = ?", id);
+        sql.exec('DELETE FROM pending WHERE id = ?', id);
       },
-      pendingCount: () => sql.exec<{ n: number }>("SELECT count(*) AS n FROM pending").one().n,
+      pendingCount: () => sql.exec<{ n: number }>('SELECT count(*) AS n FROM pending').one().n,
       trim: (keep) => {
-        const over = sql.exec<{ n: number }>("SELECT count(*) AS n FROM pending").one().n - keep;
+        const over = sql.exec<{ n: number }>('SELECT count(*) AS n FROM pending').one().n - keep;
         if (over <= 0) return 0;
-        sql.exec("DELETE FROM pending WHERE id IN (SELECT id FROM pending ORDER BY id LIMIT ?)", over);
+        sql.exec(
+          'DELETE FROM pending WHERE id IN (SELECT id FROM pending ORDER BY id LIMIT ?)',
+          over
+        );
         return over;
-      },
+      }
     };
   }
 
   /** Records this object's region and starts its loop if it is not running. Safe to call often. */
   async ensureAlarm(region: UptimeRegion) {
-    if ((await this.ctx.storage.get<string>("region")) !== region) {
-      await this.ctx.storage.put("region", region);
+    if ((await this.ctx.storage.get<string>('region')) !== region) {
+      await this.ctx.storage.put('region', region);
     }
     if ((await this.ctx.storage.getAlarm()) === null) {
       await this.ctx.storage.setAlarm(Date.now() + 1000);
@@ -77,9 +84,11 @@ class Prober extends DurableObject<Env> {
     // Re-arm first: a tick that throws or overruns must never end the loop.
     await this.ctx.storage.setAlarm(scheduledAt + TICK_MS);
 
-    const region = await this.ctx.storage.get<string>("region");
+    const region = await this.ctx.storage.get<string>('region');
     if (!region || !isRegion(region)) {
-      console.error(JSON.stringify({ message: "uptime-prober: alarm without a region", id: this.ctx.id.toString() }));
+      this.log().error('uptime-prober: alarm without a region', {
+        'durable_object.id': this.ctx.id.toString()
+      });
       return;
     }
 
@@ -87,12 +96,30 @@ class Prober extends DurableObject<Env> {
       region,
       proberVersion: this.env.PROBER_VERSION,
       store: this.store,
-      ingest: ingestClient({ ingestUrl: this.env.INGEST_URL, token: this.env.PROBER_TOKEN }),
-      scheduledAt,
+      ingest: ingestClient({
+        ingestUrl: this.env.INGEST_URL,
+        token: this.env.PROBER_TOKEN,
+        log: this.log(region)
+      }),
+      scheduledAt
     });
 
-    const level = summary.ingest === "unreachable" || summary.targetsSource === "none" ? "warn" : "info";
-    console[level](JSON.stringify({ message: "uptime-prober: tick", ...summary }));
+    // Dropped results are lost for good; an unreachable ingest only delays them.
+    const level =
+      summary.dropped > 0
+        ? 'error'
+        : summary.ingest === 'unreachable' || summary.targetsSource === 'none'
+          ? 'warn'
+          : 'info';
+    this.log(region)[level]('uptime-prober: tick', summary);
+  }
+
+  private log(region?: string) {
+    return createWorkerLogger({
+      service: 'uptime-prober',
+      version: this.env.PROBER_VERSION,
+      'cloud.region': region ?? null
+    });
   }
 }
 
@@ -101,17 +128,19 @@ export default {
     ctx.waitUntil(
       Promise.all(
         configuredRegions(env).map((region) =>
-          env.PROBER.get(env.PROBER.idFromName(region), { locationHint: region }).ensureAlarm(region),
-        ),
-      ),
+          env.PROBER.get(env.PROBER.idFromName(region), { locationHint: region }).ensureAlarm(
+            region
+          )
+        )
+      )
     );
   },
 
   async fetch(request) {
-    return new URL(request.url).pathname === "/health"
+    return new URL(request.url).pathname === '/health'
       ? Response.json({ ok: true })
-      : new Response("Not found", { status: 404 });
-  },
+      : new Response('Not found', { status: 404 });
+  }
 } satisfies ExportedHandler<Env>;
 
 export { Prober };

@@ -1,11 +1,39 @@
 <script lang="ts">
+  import type { Pt } from '$lib/crayon/geometry';
+  import Ribbon from '$lib/crayon/ribbon.svelte';
   import { CUSTOM_QUOTE_AT, PRO_PLAN, SCOUT_CREDIT_METER } from '$lib/pricing';
+  import SocialImage from '$lib/social-image.svelte';
   import { track } from '@repo/analytics';
   import * as Accordion from '@repo/components/ui/accordion';
   import { Button } from '@repo/components/ui/button';
-  import { PixelBackground } from '@repo/components/ui/pixel-background';
   import { Slider } from '@repo/components/ui/slider';
   import { IconAsterisk, IconCheck, IconChevronRight } from '@tabler/icons-svelte';
+  import CtaSection from '../(home)/_components/cta-section.svelte';
+
+  const wide: Pt[] = [
+    [2700, 130],
+    [2100, 210],
+    [1700, 150],
+    [1420, 176],
+    [1220, 250],
+    [1020, 330],
+    [760, 400],
+    [420, 440],
+    [140, 500],
+    [-120, 560],
+    [-500, 520],
+    [-1300, 580]
+  ];
+  const narrow: Pt[] = [
+    [1500, 250],
+    [700, 300],
+    [430, 312],
+    [300, 330],
+    [150, 352],
+    [0, 340],
+    [-300, 370],
+    [-800, 350]
+  ];
 
   const ingestSteps = [
     0,
@@ -91,6 +119,8 @@
 
 <svelte:head>
   <title>Pricing — Orvo</title>
+  <link rel="canonical" href="https://orvo.sh/pricing" />
+  <meta property="og:title" content="Orvo pricing" />
   <meta
     name="description"
     content="Simple Orvo pricing with 150 GB of telemetry ingest, 1,200 Scout credits, and a transparent monthly cost estimator."
@@ -146,11 +176,26 @@
   </div>
 {/snippet}
 
+<SocialImage />
+
 <main>
   <section
     class="via-secondary/70 to-background from-secondary border-foreground/20 relative isolate overflow-hidden border-b bg-linear-to-t"
     aria-labelledby="pricing-heading"
   >
+    <Ribbon
+      size={[1440, 1000]}
+      knots={wide}
+      ground={wide}
+      class="absolute top-0 left-1/2 -z-10 -translate-x-1/2 max-lg:hidden"
+    />
+    <Ribbon
+      w={14}
+      size={[390, 1600]}
+      knots={narrow}
+      ground={narrow}
+      class="absolute top-0 left-1/2 -z-10 -translate-x-1/2 lg:hidden"
+    />
     <div class="relative mx-auto w-full max-w-6xl px-3 pt-24 pb-10 md:px-6 md:pt-28 md:pb-14">
       <h1 id="pricing-heading" class="mt-5 max-w-4xl text-4xl text-balance sm:text-5xl lg:text-6xl">
         One price for the whole team.
@@ -161,17 +206,6 @@
       </p>
 
       <div class="relative mt-6 md:mt-8">
-        <PixelBackground
-          colorScale={[0.5, 0.72, 1]}
-          class="pricing-pixels text-highlight"
-          density={0.72}
-          maxOpacity={0.43}
-          valleyOffset={-1}
-          accentRatio={0.3}
-          vShapeIntensity={0}
-          fadeStart={-1}
-          fadeEnd={0}
-        />
         <div
           class="border-foreground/20 bg-background relative grid overflow-hidden rounded-xl border md:grid-cols-[1.2fr_1fr]"
         >
@@ -186,6 +220,7 @@
             </p>
             <div class="mt-5 md:min-h-[4.5rem]">
               <Button
+                variant="ink"
                 href="https://app.orvo.sh/sign-up"
                 onclick={() => track('signup_clicked', { placement: 'pricing_header' })}
                 size="lg"
@@ -367,16 +402,11 @@
       </Accordion.Root>
     </div>
   </section>
+
+  <CtaSection placement="pricing_cta" secondary={{ label: 'Read the docs', href: '/docs' }} />
 </main>
 
 <style>
-  :global(.pricing-pixels) {
-    inset: -16% -8% -15%;
-    width: 116%;
-    height: 131%;
-    mask-image: radial-gradient(ellipse at center, black 38%, transparent 73%);
-  }
-
   :global(.pricing-action) {
     transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
   }

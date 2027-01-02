@@ -1,8 +1,8 @@
 ---
 title: Privacy policy
 description: How Sopeasy, LLC handles personal information, telemetry, AI processing, and privacy rights.
+updated: 2026-12-31
 order: 2
-draft: true
 ---
 
 # Privacy policy
@@ -24,7 +24,7 @@ If your employer or another organization uses Orvo, contact that organization ab
 - **Customer content:** logs, traces, metrics, resource attributes, incident and alert information, configuration, integration data, and Scout messages. Depending on instrumentation, this can include IP addresses, user identifiers, request paths, or other personal information.
 - **Service and security records:** request metadata, device or browser information, timestamps, error records, and activity needed to operate and protect the service.
 - **Communications:** support requests, feedback, and correspondence you send us.
-- **Website and product analytics:** when enabled, standard PostHog analytics events on our website and the Orvo Cloud app, including page views, page navigation, user interactions, product events, page URLs, referrers, campaign parameters, and device, browser, operating system, and timezone information. PostHog also receives your IP address and user agent with each request. [Confirm the PostHog project settings, enabled features, and analytics retention before final publication.]
+- **Website and product analytics:** when enabled, standard PostHog analytics events on our website and the Orvo Cloud app, including page views, page navigation, user interactions, product events, page URLs, referrers, campaign parameters, and device, browser, operating system, and timezone information. PostHog also receives your IP address and user agent with each request.
 
 We receive information directly from you, from your organization and its instrumented systems, from integrations you enable, and from providers supporting the service. Avoid including secrets or unnecessary sensitive information in telemetry, chat, or analytics events.
 
@@ -49,8 +49,6 @@ Scout uses the OpenAI API. Prompts, relevant conversation history, and telemetry
 
 **We never train AI models on customer data and do not permit our AI providers to train on it.** We will not opt customer data into provider training programs. OpenAI states that API inputs and outputs are not used for training by default. Provider retention for abuse monitoring and feature-specific application state is separate from training and depends on the API feature and our account settings. We do not represent that all requests have zero retention or remain in Frankfurt. See [OpenAI's data controls](https://developers.openai.com/api/docs/guides/your-data).
 
-[Confirm the production OpenAI project's retention settings, endpoints, processing region, and transfer arrangements before final publication.]
-
 ## Cookies and analytics
 
 We use cookies or similar storage where needed for authentication, session security, and preferences. Blocking necessary storage may prevent sign-in or other requested functionality.
@@ -61,8 +59,6 @@ When analytics is enabled, the Orvo app also sets a short-lived first-party cook
 
 Where an analytics configuration or applicable law requires consent, we will obtain it before activating that processing. We do not use customer content for cross-site behavioral advertising.
 
-[Verify the deployed cookie/storage inventory, PostHog project feature and IP/retention settings, and consent requirements before final publication.]
-
 ## Sharing and service providers
 
 We disclose information only as needed for the purposes described here, including to:
@@ -72,7 +68,7 @@ We disclose information only as needed for the purposes described here, includin
 - **OpenAI:** AI processing when Scout is used.
 - **Stripe:** payments, subscription administration, and fraud prevention.
 - **Resend:** transactional email delivery when enabled in production.
-- **PostHog:** website and product analytics through PostHog's EU Cloud. [Confirm the contracting entity, processing locations, and transfer safeguards.]
+- **PostHog:** website and product analytics through PostHog's EU Cloud.
 - Your organization's administrators, authorized users, and integrations you choose to connect, according to access settings.
 - Professional advisers, authorities where legally required, or parties to a business transfer subject to appropriate protections.
 
@@ -82,7 +78,7 @@ Providers may act as processors or, for some payment and compliance activities, 
 
 Our primary application and databases are hosted on AWS in Frankfurt. This is not a guarantee that every provider processes all information exclusively in Germany. Sopeasy, LLC is a US entity, and third-party processing or support access may involve other countries.
 
-Where restricted transfers occur, we will use a valid transfer mechanism, such as an applicable adequacy decision or properly executed standard contractual clauses with any required UK addendum, together with additional safeguards where needed. [Confirm applicable provider agreements, transfer assessments, and any EU/UK representative obligations before final publication.] You may request information about relevant safeguards at our contact email.
+Where restricted transfers occur, we will use a valid transfer mechanism, such as an applicable adequacy decision or properly executed standard contractual clauses with any required UK addendum, together with additional safeguards where needed. You may request information about relevant safeguards at our contact email.
 
 ## Retention and deletion
 
@@ -92,7 +88,7 @@ We retain information for the purpose for which it was collected and the periods
 - **Active account and customer content:** while needed to provide your service, then deleted from active systems within 30 days of a verified deletion request or termination requiring deletion, subject to applicable shorter deadlines.
 - **Backups:** remaining copies expire within 90 days after deletion from active systems. Backups are restricted to recovery and security and are not used to restore deleted accounts to normal service. Deletion instructions are reapplied after a restore.
 - **Billing and legal records:** for applicable tax, accounting, legal, or dispute-retention requirements, limited to the necessary records.
-- **Support, security, and analytics records:** only as long as reasonably necessary for their purposes. [Set and document specific production schedules for these categories.]
+- **Support, security, and analytics records:** only as long as reasonably necessary for their purposes.
 
 Canceling a subscription stops renewal and does not itself request immediate account deletion. Contact us to request deletion. Some records may need to be retained to meet a legal obligation or resolve a dispute; we restrict retained records to that purpose and explain applicable exceptions when responding to a request. Provider-held records may have separate legally required or agreed retention periods.
 
@@ -117,5 +113,3 @@ Orvo is a business service and is not directed to children under 18. We do not k
 We will update the revision date when this policy changes and notify users of material changes through the service or email as appropriate. Where required, we will obtain consent before materially different processing.
 
 Controller: **Sopeasy, LLC**. Email: [team@orvo.sh](mailto:team@orvo.sh).
-
-EU/UK privacy representative, if required: [Assess applicability and add contact details].

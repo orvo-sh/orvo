@@ -219,7 +219,10 @@ const createEvaluateUptimeMonitors =
       return ok({ evaluated: monitors.length, changed, wentDown });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to evaluate uptime monitors", error as Error);
+      logger.error(
+        "evaluateUptimeMonitors: failed to evaluate uptime monitors",
+        error as Error,
+      );
       return err("Failed to evaluate uptime monitors.");
     }
   };

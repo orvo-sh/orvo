@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settleCommand } from "$lib/utils/settle-command";
   import { track } from "@repo/analytics";
   import { goto, invalidateAll } from "$app/navigation";
   import { resolve } from "$app/paths";
@@ -129,8 +130,10 @@
       destinationIds: selectedDestinationIds,
     };
     const result = uptimeMonitor
-      ? await updateUptimeMonitorCommand({ id: uptimeMonitor.id, ...payload })
-      : await createUptimeMonitorCommand(payload);
+      ? await settleCommand(
+          updateUptimeMonitorCommand({ id: uptimeMonitor.id, ...payload }),
+        )
+      : await settleCommand(createUptimeMonitorCommand(payload));
     submitting = false;
 
     if (!result.success) {

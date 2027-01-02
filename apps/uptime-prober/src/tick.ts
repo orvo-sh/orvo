@@ -1,7 +1,13 @@
-import { runCheck, type UptimeCheckResult, type UptimeRegion, type UptimeResultsBatch, type UptimeTarget } from "@repo/uptime-core";
+import {
+  runCheck,
+  type UptimeCheckResult,
+  type UptimeRegion,
+  type UptimeResultsBatch,
+  type UptimeTarget
+} from '@repo/uptime-core';
 
-import type { IngestClient } from "./ingest";
-import { dueTargets, runPooled, TICK_MS } from "./schedule";
+import type { IngestClient } from './ingest';
+import { dueTargets, runPooled, TICK_MS } from './schedule';
 
 /** Re-ask ingest for targets at most this often; a 304 makes it cheap. */
 const TARGETS_REFRESH_MS = 30_000;
@@ -34,7 +40,7 @@ type TickSummary = {
   colo: string;
   proberVersion: string;
   targets: number;
-  targetsSource: "fresh" | "unchanged" | "cached" | "none";
+  targetsSource: 'fresh' | 'unchanged' | 'cached' | 'none';
   checks: number;
   failed: number;
   durationMs: number;
@@ -42,26 +48,28 @@ type TickSummary = {
   sent: number;
   dropped: number;
   pending: number;
-  ingest: "ok" | "unreachable" | "idle";
+  ingest: 'ok' | 'unreachable' | 'idle';
 };
 
 /** The data center this object runs in, e.g. `FRA`, from Cloudflare's trace endpoint; cached for a day. */
 const resolveColo = async (store: ProberStore, now: number, send: typeof fetch) => {
-  const cached = await store.readText("colo");
-  const checkedAt = (await store.readNumber("coloCheckedAt")) ?? 0;
+  const cached = await store.readText('colo');
+  const checkedAt = (await store.readNumber('coloCheckedAt')) ?? 0;
   if (cached && now - checkedAt < COLO_REFRESH_MS) return cached;
   try {
-    const response = await send("https://cloudflare.com/cdn-cgi/trace", { signal: AbortSignal.timeout(5000) });
+    const response = await send('https://cloudflare.com/cdn-cgi/trace', {
+      signal: AbortSignal.timeout(5000)
+    });
     const colo = /^colo=([A-Z0-9]+)$/mu.exec(await response.text())?.[1];
     if (colo) {
-      await store.writeText("colo", colo);
-      await store.writeNumber("coloCheckedAt", now);
+      await store.writeText('colo', colo);
+      await store.writeNumber('coloCheckedAt', now);
       return colo;
     }
   } catch {
     // Keep the last known colo; a result without one is still a good result.
   }
-  return cached ?? "unknown";
+  return cached ?? 'unknown';
 };
 
 /**
@@ -81,45 +89,53 @@ const runTick = async (deps: {
   const now = deps.now ?? Date.now;
   const startedAt = now();
   const send = deps.fetch ?? fetch;
-  const check = deps.check ?? ((target, scheduledAt) => runCheck(target, { scheduledAt, fetch: send, now }));
+  const check =
+    deps.check ?? ((target, scheduledAt) => runCheck(target, { scheduledAt, fetch: send, now }));
 
   let cache = await deps.store.readTargets();
-  let targetsSource: TickSummary["targetsSource"] = cache ? "cached" : "none";
+  let targetsSource: TickSummary['targetsSource'] = cache ? 'cached' : 'none';
   if (!cache || startedAt - cache.refreshedAt >= TARGETS_REFRESH_MS) {
     const answer = await deps.ingest.getTargets(cache?.etag ?? null);
-    if (answer.kind === "changed") {
+    if (answer.kind === 'changed') {
       cache = { etag: answer.etag, targets: answer.targets, refreshedAt: startedAt };
       await deps.store.writeTargets(cache);
-      targetsSource = "fresh";
-    } else if (answer.kind === "unchanged" && cache) {
+      targetsSource = 'fresh';
+    } else if (answer.kind === 'unchanged' && cache) {
       cache = { ...cache, refreshedAt: startedAt };
       await deps.store.writeTargets(cache);
-      targetsSource = "unchanged";
+      targetsSource = 'unchanged';
     }
   }
 
   const colo = await resolveColo(deps.store, startedAt, send);
-  const previousTickAt = (await deps.store.readNumber("lastTickAt")) ?? startedAt - TICK_MS;
+  const previousTickAt = (await deps.store.readNumber('lastTickAt')) ?? startedAt - TICK_MS;
   const due = dueTargets(cache?.targets ?? [], previousTickAt, startedAt);
-  const results = await runPooled(due, CHECK_CONCURRENCY, ({ target, scheduledAt }) => check(target, scheduledAt));
-  await deps.store.writeNumber("lastTickAt", startedAt);
+  const results = await runPooled(due, CHECK_CONCURRENCY, ({ target, scheduledAt }) =>
+    check(target, scheduledAt)
+  );
+  await deps.store.writeNumber('lastTickAt', startedAt);
 
   if (results.length > 0) {
-    const batch: UptimeResultsBatch = { region: deps.region, colo, proberVersion: deps.proberVersion, results };
+    const batch: UptimeResultsBatch = {
+      region: deps.region,
+      colo,
+      proberVersion: deps.proberVersion,
+      results
+    };
     deps.store.enqueue(JSON.stringify(batch), startedAt);
   }
 
   let sent = 0;
-  let ingest: TickSummary["ingest"] = "idle";
+  let ingest: TickSummary['ingest'] = 'idle';
   for (const queued of deps.store.oldest(FLUSH_PER_TICK)) {
     const answer = await deps.ingest.postResults(queued.body);
-    if (answer === "retry") {
-      ingest = "unreachable";
+    if (answer === 'retry') {
+      ingest = 'unreachable';
       break;
     }
     deps.store.remove(queued.id);
-    ingest = "ok";
-    if (answer === "accepted") sent += 1;
+    ingest = 'ok';
+    if (answer === 'accepted') sent += 1;
   }
   const dropped = deps.store.trim(MAX_PENDING);
 
@@ -136,7 +152,7 @@ const runTick = async (deps: {
     sent,
     dropped,
     pending: deps.store.pendingCount(),
-    ingest,
+    ingest
   };
 };
 

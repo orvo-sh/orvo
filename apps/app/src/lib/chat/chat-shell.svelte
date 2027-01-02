@@ -33,9 +33,6 @@
 
   $effect(() => {
     if (chatId && chat.activeChatId !== chatId) void chat.openChat(chatId);
-    if (!chatId && mode === "page" && page.url.pathname.endsWith("/chat")) {
-      chat.newChat(null);
-    }
   });
 
   const startNew = async () => {
@@ -92,7 +89,7 @@
           variant="ghost"
           size="icon-sm"
           aria-label="Open Scout page"
-          href={`/a/${page.params.app_id}/chat${chat.activeChatId ? `/${chat.activeChatId}` : ""}`}
+          href={`/a/${page.params.app_id}/${chat.activeChatId ? `chat/${chat.activeChatId}` : "home"}`}
           onclick={chat.closeRail}
         >
           <IconArrowUpRight />

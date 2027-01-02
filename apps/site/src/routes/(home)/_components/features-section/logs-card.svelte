@@ -1,13 +1,8 @@
-<script>
+<script lang="ts">
   import { Badge } from '@repo/components/ui/badge';
   import * as Card from '@repo/components/ui/card';
   import { Label } from '@repo/components/ui/label';
-  import {
-    IconArrowRight,
-    IconArrowUpRight,
-    IconCircleFilled,
-    IconFilter2
-  } from '@tabler/icons-svelte';
+  import { IconArrowRight, IconArrowUpRight, IconCircleFilled } from '@tabler/icons-svelte';
 
   const logs = [
     {
@@ -73,10 +68,65 @@
   ];
 
   const scrollingLogs = [...logs, ...logs];
+
+  /** Same colours and stacking as the volume chart in the product, top segment first. */
+  const volumeColors = [
+    'color-mix(in oklab, var(--color-muted-foreground) 25%, transparent)', // debug
+    'color-mix(in oklab, var(--color-muted-foreground) 62%, transparent)', // info
+    '#f59e0b', // warn
+    'var(--color-destructive)' // error
+  ];
+
+  /** Logs per bucket: [debug, info, warn, error]. */
+  const volume = [
+    [3, 17, 0, 0],
+    [4, 24, 1, 0],
+    [6, 33, 2, 0],
+    [3, 26, 0, 0],
+    [5, 30, 1, 0],
+    [4, 25, 0, 0],
+    [3, 21, 2, 0],
+    [6, 37, 2, 1],
+    [4, 35, 1, 0],
+    [7, 40, 2, 0],
+    [5, 38, 0, 0],
+    [3, 22, 1, 0],
+    [5, 31, 2, 0],
+    [6, 44, 2, 0],
+    [4, 29, 1, 1],
+    [3, 23, 0, 0],
+    [7, 42, 2, 0],
+    [5, 34, 1, 0],
+    [4, 32, 2, 0],
+    [6, 38, 0, 0],
+    [3, 19, 1, 0],
+    [5, 28, 2, 0],
+    [6, 39, 2, 1],
+    [4, 25, 1, 0],
+    [7, 41, 2, 0],
+    [5, 36, 1, 0],
+    [4, 27, 2, 0],
+    [3, 30, 3, 1],
+    [5, 33, 3, 2],
+    [6, 36, 4, 4],
+    [5, 38, 5, 6],
+    [7, 40, 6, 9],
+    [4, 34, 6, 11],
+    [6, 39, 5, 10],
+    [5, 35, 5, 8],
+    [6, 37, 4, 6]
+  ];
+  const severityColors: Record<string, string> = {
+    error: 'text-destructive/80',
+    warn: 'text-amber-600/80',
+    info: 'text-primary/80'
+  };
+  const sum = (counts: number[]) => counts.reduce((total, count) => total + count, 0);
+  const maxVolume = Math.max(...volume.map(sum));
 </script>
 
 <Card.Root
-  class="border-foreground/20 relative aspect-square overflow-hidden p-0 shadow-none md:col-span-6 border ring-0"
+  class="border-foreground/20 relative h-[33rem] lg:aspect-square lg:h-auto overflow-hidden p-0 shadow-none md:col-span-6 border ring-0"
 >
   <div class="relative p-5 pb-0">
     <h2 class="text-secondary-foreground flex items-center gap-1.5 text-lg font-medium">Logs</h2>
@@ -90,56 +140,29 @@
     </p>
   </div>
   <div class="logs-surface relative mt-4 overflow-hidden select-none">
-    <div class="bg-card px-4">
+    <div class="bg-card px-5">
       <div
-        class="filter-bar border-border/80 bg-card relative rounded-lg border p-0 transition-colors"
-        role="search"
-        aria-label="Example log filters"
+        class="flex h-8 items-end gap-0.5"
+        role="img"
+        aria-label="Log volume over time, with warnings and errors rising towards the end"
       >
-        <div class="flex h-9 items-center gap-2 px-2">
-          <IconFilter2 class="text-muted-foreground size-4 shrink-0" />
-
+        {#each volume as bucket, i (i)}
           <div
-            class="filter-tokens flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto font-mono"
+            class="from-foreground/30 flex min-w-0 flex-1 flex-col overflow-hidden rounded-t-[2px] bg-linear-to-t to-transparent opacity-85"
+            style="height:{(sum(bucket) / maxVolume) * 100}%"
           >
-            <span
-              class="filter-chip inline-flex h-6 shrink-0 items-center overflow-hidden rounded-md border"
-            >
-              <span class="text-muted-foreground border-r px-1.5 text-[12px] font-medium"
-                >Service</span
-              >
-              <span
-                class="filter-value-primary text-muted-foreground flex h-full items-center px-1.5 text-[12px] font-semibold"
-              >
-                All services
-              </span>
-            </span>
-
-            <span
-              class="filter-chip inline-flex h-6 shrink-0 items-center overflow-hidden rounded-md border"
-            >
-              <span class="text-muted-foreground border-r px-1.5 text-[12px] font-medium"
-                >Environment</span
-              >
-              <span
-                class="filter-value-good text-muted-foreground flex h-full items-center px-1.5 text-[12px] font-semibold"
-              >
-                production
-              </span>
-            </span>
-
-            <span
-              class="border-foreground/20 text-muted-foreground ml-auto inline-flex h-6 shrink-0 items-center rounded-md border border-dashed px-1.5 font-mono text-[12px] font-normal whitespace-nowrap"
-            >
-              + Add filter
-            </span>
+            {#each bucket as count, level (level)}
+              {#if count}
+                <div
+                  class="min-h-px w-full"
+                  style="flex:{count} 0 0; background:{volumeColors[level]}"
+                ></div>
+              {/if}
+            {/each}
           </div>
-
-          <span
-            class="filter-scan pointer-events-none absolute right-2.5 bottom-[-1px] left-2.5 h-px overflow-hidden"
-          ></span>
-        </div>
+        {/each}
       </div>
+      <div class="bg-border -mx-5 h-px"></div>
     </div>
     <div class="relative z-20">
       <div
@@ -163,23 +186,19 @@
             </div>
 
             <div class="w-22 shrink-0 pr-2">
-              <span class="text-secondary-foreground inline-flex items-center gap-1.5 uppercase">
-                <IconCircleFilled
-                  aria-hidden="true"
-                  class={`size-2 shrink-0 ${
-                    {
-                      error: 'text-destructive',
-                      warn: 'text-telemetry-warning',
-                      info: 'text-primary'
-                    }[log.severity] ?? 'text-muted-foreground'
-                  }`}
-                />
+              <span
+                class={[
+                  'inline-flex items-center gap-1.5 uppercase',
+                  severityColors[log.severity] ?? 'text-muted-foreground'
+                ]}
+              >
+                <IconCircleFilled aria-hidden="true" class="size-2 shrink-0" />
                 {log.severity}
               </span>
             </div>
 
             <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-              <div class="text-secondary-foreground leading-relaxed break-all">
+              <div class="text-secondary-foreground leading-relaxed break-words">
                 {log.message}
               </div>
               <div class="flex flex-wrap gap-1">
@@ -206,9 +225,9 @@
           </div>
         {/each}
       </div>
-      <div
-        class="from-card pointer-events-none absolute inset-x-0 bottom-0 z-10 h-12 bg-linear-to-t to-transparent"
-      ></div>
     </div>
   </div>
+  <div
+    class="from-card pointer-events-none absolute inset-x-0 bottom-0 z-10 h-8 bg-linear-to-t to-transparent"
+  ></div>
 </Card.Root>

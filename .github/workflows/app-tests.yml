@@ -50,6 +50,9 @@ jobs:
           pnpm --filter @repo/components check-types
           pnpm --filter site build
 
+      - name: Lint
+        run: pnpm --filter app --filter status --filter @repo/components lint
+
       - name: Check app types
         run: pnpm --filter app check-types
 
@@ -58,6 +61,11 @@ jobs:
           pnpm --filter status check-types
           pnpm --filter status test
           pnpm --filter status build
+
+      - name: Check and test uptime probing
+        run: |
+          pnpm --filter @repo/uptime-core --filter uptime-prober check-types
+          pnpm --filter @repo/uptime-core --filter uptime-prober test
 
       - name: Run app unit, integration, and browser tests
         run: pnpm --filter app test

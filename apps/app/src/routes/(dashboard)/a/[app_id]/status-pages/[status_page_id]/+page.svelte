@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settleCommand } from "$lib/utils/settle-command";
   import { invalidateAll } from "$app/navigation";
   import { page as appPage } from "$app/state";
   import { startAutoRefresh } from "$lib/browser/auto-refresh";
@@ -55,10 +56,12 @@
 
   const setVisibility = async (visibility: "draft" | "public") => {
     publishing = true;
-    const result = await setStatusPageVisibilityCommand({
-      id: statusPage.id,
-      visibility,
-    });
+    const result = await settleCommand(
+      setStatusPageVisibilityCommand({
+        id: statusPage.id,
+        visibility,
+      }),
+    );
     publishing = false;
     if (!result.success) {
       toast.error(result.error);
@@ -83,7 +86,7 @@
   };
 
   const deletePost = async (id: string) => {
-    const result = await deleteStatusPagePostCommand(id);
+    const result = await settleCommand(deleteStatusPagePostCommand(id));
     if (!result.success) {
       toast.error(result.error);
       return;

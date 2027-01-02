@@ -1,6 +1,8 @@
 ---
 title: Environments
+seoTitle: Separate production and staging telemetry
 description: Separate production, staging, and preview telemetry with deployment.environment.name.
+updated: 2026-12-31
 order: 3
 previous: concepts/services
 next: concepts/attributes

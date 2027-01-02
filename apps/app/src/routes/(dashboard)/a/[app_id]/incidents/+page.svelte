@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settleCommand } from "$lib/utils/settle-command";
   import { invalidateAll } from "$app/navigation";
   import { resolve as resolveRoute } from "$app/paths";
   import { page } from "$app/state";
@@ -88,11 +89,15 @@
 
   const viewSourceHref = (incident: (typeof data.incidents)[number]) => {
     if (incident.sourceType === "alert") {
-      return resolveRoute(`/a/${page.params.app_id}/alerts/${incident.sourceId}`);
+      return resolveRoute(
+        `/a/${page.params.app_id}/alerts/${incident.sourceId}`,
+      );
     }
 
     if (incident.sourceType === "heartbeat") {
-      return resolveRoute(`/a/${page.params.app_id}/heartbeats/${incident.sourceId}`);
+      return resolveRoute(
+        `/a/${page.params.app_id}/heartbeats/${incident.sourceId}`,
+      );
     }
 
     return resolveRoute(`/a/${page.params.app_id}/incidents/${incident.id}`);
@@ -113,7 +118,7 @@
 
   const resolve = async (incidentId: string) => {
     resolvingId = incidentId;
-    const result = await resolveIncidentCommand(incidentId);
+    const result = await settleCommand(resolveIncidentCommand(incidentId));
     resolvingId = "";
 
     if (!result.success) {
@@ -131,11 +136,13 @@
     }
 
     dismissingId = selectedIncident.id;
-    const result = await dismissIncidentCommand({
-      id: selectedIncident.id,
-      reason: dismissReason,
-      reasonText: dismissReason === "other" ? dismissReasonText : undefined,
-    });
+    const result = await settleCommand(
+      dismissIncidentCommand({
+        id: selectedIncident.id,
+        reason: dismissReason,
+        reasonText: dismissReason === "other" ? dismissReasonText : undefined,
+      }),
+    );
     dismissingId = "";
 
     if (!result.success) {
@@ -227,7 +234,9 @@
           >
             <a
               class="flex min-w-0 flex-1 flex-col gap-1 rounded-lg px-2 py-0.5 pt-0.75"
-              href={resolveRoute(`/a/${page.params.app_id}/incidents/${incident.id}`)}
+              href={resolveRoute(
+                `/a/${page.params.app_id}/incidents/${incident.id}`,
+              )}
             >
               <div
                 class="flex flex-wrap items-center gap-2 text-sm font-medium"

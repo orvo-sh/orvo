@@ -15,6 +15,7 @@ const load: PageServerLoad = async ({ params }) => {
   return {
     title: document.title,
     description: document.description,
+    canonicalUrl: new URL(`/legal/${document.slug}`, 'https://orvo.sh').href,
     draft: document.draft ?? false,
     content: await new Marked({ renderer }).parse(document.content),
     documents: legalDocuments.map(({ slug, title }) => ({

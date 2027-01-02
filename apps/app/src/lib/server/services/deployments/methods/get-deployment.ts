@@ -28,7 +28,7 @@ const createGetDeployment =
       });
 
       if (!row) {
-        return err("Deployment not found.");
+        return err("Deployment not found.", "not_found");
       }
 
       const windowStart = new Date(row.deployedAt.getTime() - 30 * 60_000);
@@ -54,7 +54,9 @@ const createGetDeployment =
           ),
         )
         .orderBy(
-          desc(sql`case when ${incident.serviceName} = ${row.service} then 1 else 0 end`),
+          desc(
+            sql`case when ${incident.serviceName} = ${row.service} then 1 else 0 end`,
+          ),
           desc(incident.openedAt),
         )
         .limit(10);
@@ -68,7 +70,7 @@ const createGetDeployment =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to load deployment", error as Error);
+      logger.error("getDeployment: failed to load deployment", error as Error);
       return err("Failed to load deployment.");
     }
   };

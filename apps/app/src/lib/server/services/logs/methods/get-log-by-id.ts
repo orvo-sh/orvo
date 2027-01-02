@@ -11,26 +11,22 @@ import {
 } from "../../shared/query-builders";
 import { getLogByIdInputSchema } from "../schema";
 
-const createGetLogById = ({
-  clickhouse,
-  logger,
-}: {
-  clickhouse: ClickHouse;
-  logger: Logger;
-}) => async (
-  input: z.input<typeof getLogByIdInputSchema>,
-  context: { appId: string },
-) => {
-  const validated = getLogByIdInputSchema.safeParse(input);
-  if (!validated.success) {
-    return err(validated.error.message);
-  }
+const createGetLogById =
+  ({ clickhouse, logger }: { clickhouse: ClickHouse; logger: Logger }) =>
+  async (
+    input: z.input<typeof getLogByIdInputSchema>,
+    context: { appId: string },
+  ) => {
+    const validated = getLogByIdInputSchema.safeParse(input);
+    if (!validated.success) {
+      return err(validated.error.message);
+    }
 
-  try {
-    const bindings = createQueryBindings();
-    const result = await clickhouse.query({
-      format: "JSONEachRow",
-      query: `
+    try {
+      const bindings = createQueryBindings();
+      const result = await clickhouse.query({
+        format: "JSONEachRow",
+        query: `
         WITH selected_log AS (
           SELECT *
           FROM logs_raw
@@ -93,53 +89,53 @@ const createGetLogById = ({
         ORDER BY logs.timestamp DESC
         LIMIT 1
       `,
-      query_params: bindings.query_params,
-    });
+        query_params: bindings.query_params,
+      });
 
-    const rows = (await result.json()) as unknown as Array<{
-      id: string;
-      app_id: string;
-      ingestion_key_id: string;
-      received_at: string | Date;
-      expires_at: string | Date;
-      timestamp: string | Date;
-      observed_timestamp: string | Date;
-      severity_number: number;
-      severity_text: string;
-      body: string;
-      trace_id: string | null;
-      span_id: string;
-      trace_flags: number;
-      resource_attributes: Record<string, string>;
-      resource_schema_url: string;
-      scope_name: string;
-      scope_version: string;
-      scope_attributes: Record<string, string>;
-      scope_schema_url: string;
-      log_attributes: Record<string, string>;
-      service_name: string;
-      deployment_environment: string;
-    }>;
-    const row = rows[0];
+      const rows = (await result.json()) as unknown as Array<{
+        id: string;
+        app_id: string;
+        ingestion_key_id: string;
+        received_at: string | Date;
+        expires_at: string | Date;
+        timestamp: string | Date;
+        observed_timestamp: string | Date;
+        severity_number: number;
+        severity_text: string;
+        body: string;
+        trace_id: string | null;
+        span_id: string;
+        trace_flags: number;
+        resource_attributes: Record<string, string>;
+        resource_schema_url: string;
+        scope_name: string;
+        scope_version: string;
+        scope_attributes: Record<string, string>;
+        scope_schema_url: string;
+        log_attributes: Record<string, string>;
+        service_name: string;
+        deployment_environment: string;
+      }>;
+      const row = rows[0];
 
-    if (!row) {
-      return ok({ log: null });
+      if (!row) {
+        return ok({ log: null });
+      }
+
+      return ok({
+        log: {
+          ...row,
+          received_at: normalizeDateTime(row.received_at),
+          expires_at: normalizeDateTime(row.expires_at),
+          timestamp: normalizeDateTime(row.timestamp),
+          observed_timestamp: normalizeDateTime(row.observed_timestamp),
+        },
+      });
+    } catch (error) {
+      recordError(error);
+      logger.error("getLogById: failed to fetch log by id", error as Error);
+      return err("Failed to fetch log.");
     }
-
-    return ok({
-      log: {
-        ...row,
-        received_at: normalizeDateTime(row.received_at),
-        expires_at: normalizeDateTime(row.expires_at),
-        timestamp: normalizeDateTime(row.timestamp),
-        observed_timestamp: normalizeDateTime(row.observed_timestamp),
-      },
-    });
-  } catch (error) {
-    recordError(error);
-    logger.error("Failed to fetch log by id", error as Error);
-    return err("Failed to fetch log.");
-  }
-};
+  };
 
 export { createGetLogById };

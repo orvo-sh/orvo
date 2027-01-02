@@ -45,7 +45,7 @@ const createListApps =
       return ok({ apps });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to load apps", error as Error);
+      logger.error("listApps: failed to load apps", error as Error);
       return err("Failed to load apps.");
     }
   };

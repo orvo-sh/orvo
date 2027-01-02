@@ -157,7 +157,7 @@
     {#snippet children(pagedItems)}
       <Card.Root
         data-empty={filteredMonitors.length === 0 ? "true" : undefined}
-        class="shadow-xs min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0 data-empty:bg-transparent data-empty:shadow-none data-empty:ring-0"
+        class="min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0 shadow-xs data-empty:bg-transparent data-empty:shadow-none data-empty:ring-0"
       >
         {#each pagedItems as monitor (monitor.id)}
           <div
@@ -165,7 +165,9 @@
           >
             <a
               class="flex min-w-0 flex-1 flex-col gap-1 rounded-lg px-2 py-0.5 pt-0.75"
-              href={resolve(`/a/${page.params.app_id}/heartbeats/${monitor.id}`)}
+              href={resolve(
+                `/a/${page.params.app_id}/heartbeats/${monitor.id}`,
+              )}
             >
               <div
                 class="flex flex-wrap items-center gap-2 text-sm font-medium"

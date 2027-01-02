@@ -1,58 +1,80 @@
 ---
 title: Java
-description: Configure the OpenTelemetry Java agent to export traces, metrics, and correlated logs to Orvo over OTLP HTTP.
+seoTitle: OpenTelemetry for Java applications and JVM jobs
+description: Use the OpenTelemetry Java agent and API to export JVM spans, custom metrics, and application logs over OTLP HTTP.
+updated: 2027-01-01
 order: 5
-previous: opentelemetry/python
-next: opentelemetry/dotnet
 ---
 
-# Java
+# OpenTelemetry for Java
 
-The fastest way to instrument JVM services (Spring Boot, Micronaut, Quarkus, Ktor) for Orvo is the zero-code **OpenTelemetry Java agent**, which exports traces, metrics, and bridged SLF4J/Logback/Log4j2 logs over OTLP HTTP.
+The OpenTelemetry Java agent initializes the SDK and instruments supported libraries when the JVM starts. Use the Java API with the same agent to mark application operations, including those in a standalone JVM job.
 
-## Download the Java agent
+<!-- otel:framework-links -->
 
-```bash
-curl -fsSL -o opentelemetry-javaagent.jar \
-  https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/latest/download/opentelemetry-javaagent.jar
+## Install and configure
+
+Use JDK 17 or later and Maven for the standalone example.
+
+<!-- otel:java-agent -->
+
+<!-- otel:otlp-env -->
+
+## Run a JVM job with a custom span
+
+Save as `Job.java`. The agent owns SDK registration, and `GlobalOpenTelemetry` gives the code access to its tracer and meter.
+
+```java
+import io.opentelemetry.api.GlobalOpenTelemetry;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.context.Scope;
+import java.util.logging.Logger;
+
+class Job {
+    public static void main(String[] args) {
+        var otel = GlobalOpenTelemetry.get();
+        Span span = otel.getTracer("billing").spanBuilder("billing.reconcile").startSpan();
+        try (Scope scope = span.makeCurrent()) {
+            otel.getMeter("billing").counterBuilder("billing.jobs.completed").build().add(1);
+            Logger.getLogger("billing").info("Reconciliation completed");
+        } finally {
+            span.end();
+        }
+    }
+}
 ```
 
-## Configure environment variables
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>example</groupId>
+  <artifactId>orvo-worker</artifactId>
+  <version>1.0.0</version>
+  <dependencies>
+    <dependency>
+      <groupId>io.opentelemetry</groupId>
+      <artifactId>opentelemetry-api</artifactId>
+      <version>1.69.1</version>
+    </dependency>
+  </dependencies>
+</project>
+```
 
-Set `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` explicitly alongside your Orvo ingest endpoint and key:
+Save this as `pom.xml` next to `Job.java`. Download the API dependencies and compile the class before attaching the agent.
 
 ```sh
-OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
-OTEL_EXPORTER_OTLP_ENDPOINT=https://ingest.orvo.sh
-OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer YOUR_INGESTION_KEY"
-OTEL_SERVICE_NAME=checkout-api
-OTEL_RESOURCE_ATTRIBUTES="deployment.environment.name=production,service.version=9f82c1a4e7b6d5c3a2f1098e7d6c5b4a3f2e1d0c"
-OTEL_LOGS_EXPORTER=otlp
+mvn -q dependency:copy-dependencies -DoutputDirectory=lib
+javac -cp 'lib/*' Job.java
+OTEL_LOGS_EXPORTER=otlp java -javaagent:./opentelemetry-javaagent.jar -cp '.:lib/*' Job
 ```
 
-## Run your application
+<!-- otel:verify-traces -->
 
-Attach `-javaagent` before `-jar`:
+Look for `billing.reconcile` and the `billing.jobs.completed` counter. For an existing service, the [supported library matrix](https://opentelemetry.io/docs/zero-code/java/agent/supported-libraries/) lists which runtimes, libraries, and log appenders the installed agent can instrument. Use the relevant application logging bridge if you need logs correlated to the active span.
 
-```bash
-java -javaagent:./opentelemetry-javaagent.jar -jar build/libs/app.jar
-```
+## Deploy and troubleshoot
 
-In containers, add `-javaagent:/app/opentelemetry-javaagent.jar` to `JAVA_TOOL_OPTIONS` or your container `ENTRYPOINT`.
-
-## Logs and metrics notes
-
-- **Automatic log correlation:** With `OTEL_LOGS_EXPORTER=otlp`, the Java agent bridges Logback, Log4j2, and `java.util.logging` automatically and attaches the active `TraceId` and `SpanId` so records link to traces in [Logs](/docs/product/logs).
-- **Histogram aggregation:** Keep the default explicit-bucket histogram setting (`OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION=explicit_bucket_histogram`). Do **not** switch to `base2_exponential_bucket_histogram`, as Orvo ignores `ExponentialHistogram` metrics.
-
-## Troubleshooting
-
-- **Exporter attempts gRPC or port `4317`.** Verify `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` is exported in the JVM process environment.
-- **Unmatched HTTP routes (`/*`).** Check that your framework instrumentation is active so the `Server` span records templated `http.route` attributes.
-- **Missing logs.** Confirm `OTEL_LOGS_EXPORTER=otlp` is set and your app logs via SLF4J, Logback, Log4j2, or JUL rather than raw `System.out.println`.
-
-## Next steps
-
-- [Verify your setup](/docs/getting-started/verify-your-setup): Confirm JVM spans, logs, and `$request.*` metrics in Orvo.
-- [Traces](/docs/product/traces): Inspect Spring/HTTP server spans and database dependencies.
-- [Alerts](/docs/product/alerts): Alert on `$request.error_rate` and `$request.duration`.
+- Attach `-javaagent` before `-jar` or set it through `JAVA_TOOL_OPTIONS` in the runtime container. Let the JVM shut down normally so the agent can flush its batches.
+- If you intentionally manage the SDK yourself, use the [Java SDK autoconfigure module](https://opentelemetry.io/docs/languages/java/configuration/) with an OTLP exporter and lifecycle ownership in your application.
+- When wrapping executor or queue work, carry context across the handoff and scope the child span inside the worker. HTTP request spans should have stable route templates.
+- If `http/protobuf` connections fail, verify that the protocol and endpoint variables reach the Java process. Use the [Collector](/docs/opentelemetry/collector) if your deployment sends gRPC.

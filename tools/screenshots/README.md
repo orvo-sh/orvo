@@ -12,7 +12,7 @@ Run from the repository root (`/home/dfemayi/work/orvo-sh/orvo`):
 # Interactive preview server on http://127.0.0.1:4180
 pnpm dev:screenshots
 
-# Capture all 21 screenshots (6 landing PNGs + 15 docs WebPs)
+# Capture all landing and documentation screenshots
 pnpm capture:screenshots
 
 # Capture only documentation WebPs (or use apps/site script)
@@ -28,7 +28,7 @@ pnpm --filter @orvo/screenshots exec playwright test -g "deployment-marker-hover
 Example preview URLs while running `pnpm dev:screenshots`:
 
 - `http://127.0.0.1:4180/?dashboard=api-monitoring&docs=1`
-- `http://127.0.0.1:4180/?scene=overview-marker-docs`
+- `http://127.0.0.1:4180/?scene=home-marker-docs`
 - `http://127.0.0.1:4180/?scene=deployments-docs`
 - `http://127.0.0.1:4180/?scene=metrics-docs`
 

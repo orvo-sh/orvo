@@ -336,8 +336,16 @@
                 : ""}{:else}Add billing details to activate this organization.{/if}
           </p>
           {#if billingState.inPaymentGrace && billingState.paymentGraceEnd}
-            <p class="text-sm text-muted-foreground" data-testid="billing-grace-deadline">
-              Payment needs attention. Monitoring continues until {new Date(billingState.paymentGraceEnd).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}.
+            <p
+              class="text-sm text-muted-foreground"
+              data-testid="billing-grace-deadline"
+            >
+              Payment needs attention. Monitoring continues until {new Date(
+                billingState.paymentGraceEnd,
+              ).toLocaleString(undefined, {
+                dateStyle: "medium",
+                timeStyle: "short",
+              })}.
             </p>
           {/if}
           {#if billingState.billingStatus === "trialing" && billingState.trialEnd}

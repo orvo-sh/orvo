@@ -65,7 +65,7 @@ test("a stale evaluation cannot write incidents or release its replacement's lea
         },
       } as never,
       incidents,
-      { appBaseUrl: "https://app.orvo.sh" },
+      { appBaseUrl: "https://app.orvo.sh", concurrency: 1 },
     );
   const first = worker(firstEntered, firstRelease).execute();
   await firstEntered.promise;

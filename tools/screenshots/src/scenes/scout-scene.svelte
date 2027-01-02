@@ -1,16 +1,16 @@
 <script lang="ts">
-  import PageContainer from "@app/routes/(dashboard)/a/[app_id]/_components/page-container/page-container.svelte";
-  import { Button } from "@repo/components/ui/button";
-  import { Textarea } from "@repo/components/ui/textarea";
+  import PageContainer from '@app/routes/(dashboard)/a/[app_id]/_components/page-container/page-container.svelte';
+  import { Button } from '@repo/components/ui/button';
+  import { Textarea } from '@repo/components/ui/textarea';
   import {
     IconArrowDown,
     IconArrowUp,
     IconHistory,
     IconPaperclip,
-    IconSearch,
-  } from "@tabler/icons-svelte";
-  import { Streamdown } from "svelte-streamdown";
-  import Code from "svelte-streamdown/code";
+    IconSearch
+  } from '@tabler/icons-svelte';
+  import { Streamdown } from 'svelte-streamdown';
+  import Code from 'svelte-streamdown/code';
 
   const responseMarkdown = `### Payments is running out of database connections
 
@@ -27,13 +27,10 @@ The retry path holds connections open after a timeout. Logs show \`connection po
 **Roll back payments to v2.8.0 first.** Watch the pool drain and checkout errors recover before retrying failed payments.`;
 </script>
 
-<div
-  class="flex h-full min-w-0 flex-1 overflow-hidden"
-  data-testid="scout-showcase"
->
+<div class="flex h-full min-w-0 flex-1 overflow-hidden" data-testid="scout-showcase">
   <PageContainer
     title="Investigating checkout failures"
-    back={{ href: "/a/app_orvo/chat", title: "Scout" }}
+    back={{ href: '/a/app_orvo/home', title: 'Chat' }}
     contentClass="relative flex min-h-0 flex-1 flex-col overflow-hidden p-0!"
   >
     {#snippet actions()}
@@ -43,16 +40,13 @@ The retry path holds connections open after a timeout. Logs show \`connection po
     {/snippet}
 
     <div class="relative flex min-h-0 flex-1 flex-col">
-      <div
-        class="chat-scroll flex-1 overflow-auto px-6 py-8"
-        data-testid="scout-chat-messages"
-      >
+      <div class="chat-scroll flex-1 overflow-auto px-6 py-8" data-testid="scout-chat-messages">
         <div class="mx-auto flex w-full max-w-3xl flex-col gap-5 pb-28">
-          <div class="ml-auto max-w-xl rounded-xl bg-muted px-4 py-2.5 text-sm">
+          <div class="bg-muted ml-auto max-w-xl rounded-xl px-4 py-2.5 text-sm">
             Checkout errors just spiked. What changed, and what should we do first?
           </div>
 
-          <div class="space-y-2.5 text-sm text-muted-foreground">
+          <div class="text-muted-foreground space-y-2.5 text-sm">
             <div class="flex items-center gap-2">
               <IconSearch class="size-3.5 shrink-0" aria-hidden="true" />
               <span>Checked checkout errors over the last 30 minutes</span>
@@ -78,14 +72,12 @@ The retry path holds connections open after a timeout. Logs show \`connection po
           <Button
             variant="outline"
             size="icon-sm"
-            class="pointer-events-auto rounded-full bg-background shadow-sm"
+            class="bg-background pointer-events-auto rounded-full shadow-sm"
             aria-label="Scroll to latest message"
           >
             <IconArrowDown data-slot="button-icon" />
           </Button>
-          <div
-            class="pointer-events-auto w-full rounded-xl border bg-background p-2.5 shadow-xs"
-          >
+          <div class="bg-background pointer-events-auto w-full rounded-xl border p-2.5 shadow-xs">
             <Textarea
               value="Which other services are affected, and how can we verify the rollback worked?"
               readonly

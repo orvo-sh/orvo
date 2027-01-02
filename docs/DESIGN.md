@@ -10,6 +10,7 @@ Orvo is a tool for technical users. Make the next action, the current state, and
 
 ## Hierarchy, controls, and copy
 
+- Use one readable font size throughout app screens: `text-sm` (14px). No tiny labels, metadata, helper text, or chart ticks, and no oversized headings or metric values. Establish hierarchy through weight, color, spacing, and grouping, not changes in font size. The one exception is the Home greeting, which is `text-lg`.
 - Prefer one obvious primary action. Move lower-frequency row actions into the existing overflow menu, but keep meaningful state visible. Dashboards is the example: Pin lives in the menu; a muted pin beside the title says it's already pinned. Don't make users open a menu just to learn the current state.
 - Use compact controls, real field labels rather than section-sized labels, sentence case, and icons that carry meaning. A plain Save or Send invite usually doesn't need an icon. For nested pages, use the shared breadcrumb and a spaced chevron icon, not a literal greater-than character.
 - Don't narrate the UI. A label, field, and clear action are usually enough. Skip dialog descriptions and section introductions that only restate the title. Explain consequences, constraints, and unfamiliar choices. When a field needs help, use the shared muted `FieldDescription` with the filled info icon; don't add bare tiny helper text.
@@ -28,7 +29,7 @@ Orvo is a tool for technical users. Make the next action, the current state, and
 - Pick charts for the question, not variety. Provide units, meaningful labels and tooltips, and distinguish series. A single neutral/accent series is fine; multiple gray lines aren't. Reserve status colors for actual thresholds and pair them with readable values or labels.
 - Use the real panels and current app chrome in showcases. Demo telemetry should look connected: recognizable services, realistic irregularity and spikes, related logs and traces, and numbers that agree across views. Never introduce a fake capability or change the product just to make a screenshot.
 - Docs captures should match their neighbors in framing, theme, density, and demo story. Use synthetic data, no customer or account data. Prefer a clean view over arrows pointing at obvious controls. If an annotation genuinely teaches something, check its alignment at the published size.
-- The marketing site can be more expressive than the app. Give each section one job and a headline that makes the capability legible without the screenshot. Let the brand motif do one thing well (for example the pixel CTA background) instead of adding decorative borders, gradients, and lines on top.
+- The marketing site can be more expressive than the app. Give each section one job and a headline that makes the capability legible without the screenshot. Let the brand motif do one thing well (for example the crayon ribbon that opens and closes the homepage) instead of adding decorative borders, gradients, and lines on top. The main button on the site is `variant="ink"`; crayon colors are for drawings, not controls. Crayon belongs where people arrive or leave (homepage, blog index, pricing, page not found). Keep docs, articles, and legal pages calm.
 
 ## Reference patterns in the repo
 

@@ -1,29 +1,35 @@
 <script lang="ts">
   import { Kbd } from '@repo/components/ui/kbd';
-  import { IconSearch } from '@tabler/icons-svelte';
+  import { IconCircleFilled, IconSearch } from '@tabler/icons-svelte';
 
-  const prompt = 'payment timeouts in checkout over the last hour';
+  const prompt = 'payment timeouts in the last hour';
+  const matches = ['payment confirmation timed out', 'connection pool exhausted'];
 </script>
 
-<div class="pt-4 text-sm select-none" aria-hidden="true">
+<div class="space-y-2 text-sm select-none" aria-hidden="true">
   <div class="border-border bg-background overflow-hidden rounded-xl border">
-    <div class="border-border flex items-center gap-2.5 border-b px-3.5 py-2.5">
+    <div class="border-border flex items-center gap-2.5 border-b px-3 py-2">
       <IconSearch class="text-muted-foreground size-4 shrink-0" />
-      <span class="text-foreground min-w-0 flex-1 truncate">{prompt}</span>
+      <span class="min-w-0 flex-1 truncate">{prompt}</span>
       <Kbd>Esc</Kbd>
     </div>
-
     <div class="p-1.5">
-      <div class="bg-muted flex items-center gap-2.5 rounded-lg px-2.5 py-2">
+      <div class="bg-muted flex items-center gap-2.5 rounded-lg px-2 py-1.5">
         <span class="scout-find-sparkle block size-4 shrink-0"></span>
-        <span class="text-foreground min-w-0 flex-1 truncate">
-          <span class="text-muted-foreground">Find “</span>{prompt}<span
-            class="text-muted-foreground">”</span
-          >
-        </span>
+        Find with Scout
       </div>
     </div>
   </div>
+
+  <!-- Where Scout takes you: the logs, already filtered. -->
+  <ul class="divide-y px-1 font-mono text-[0.8rem]">
+    {#each matches as match (match)}
+      <li class="flex items-center gap-2.5 py-2">
+        <IconCircleFilled class="text-destructive size-2 shrink-0" />
+        <span class="min-w-0 truncate">{match}</span>
+      </li>
+    {/each}
+  </ul>
 </div>
 
 <style>

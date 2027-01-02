@@ -44,7 +44,7 @@ class NotificationDeliveryService {
     });
   }
 
-  async processDueDeliveries(limit = 50) {
+  async processDueDeliveries(limit?: number) {
     return this.processDueDeliveriesMethod(limit);
   }
 

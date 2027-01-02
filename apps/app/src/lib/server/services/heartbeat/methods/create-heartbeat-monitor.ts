@@ -82,7 +82,10 @@ const createCreateHeartbeatMonitor =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to create heartbeat monitor", error as Error);
+      logger.error(
+        "createHeartbeatMonitor: failed to create heartbeat monitor",
+        error as Error,
+      );
       return err("Failed to create heartbeat monitor.");
     }
   };

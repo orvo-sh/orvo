@@ -29,6 +29,10 @@ type Config struct {
 	// UptimeProberToken is the bearer token uptime probers present. Empty
 	// disables the uptime endpoints.
 	UptimeProberToken string
+	// MaxConcurrentRequests bounds telemetry requests handled at once. Heartbeat,
+	// uptime, and deployment requests have a separate allowance of the same size.
+	// Zero uses the default.
+	MaxConcurrentRequests int
 }
 
 type Server struct {
@@ -47,16 +51,23 @@ func New(
 ) (*Server, error) {
 	mux := http.NewServeMux()
 	stopping := &atomic.Bool{}
-	admission := make(chan struct{}, 2)
+	maxConcurrentRequests := config.MaxConcurrentRequests
+	if maxConcurrentRequests <= 0 {
+		maxConcurrentRequests = defaultMaxConcurrentRequests
+	}
+	telemetry := newAdmission(maxConcurrentRequests, admissionWait)
+	// Separate slots: a heartbeat turned away by busy telemetry reads as a missed
+	// check-in and opens a false incident.
+	signals := newAdmission(maxConcurrentRequests, admissionWait)
 	resolveIngestionKey := httpmiddleware.NewIngestionKeyResolver(authService)
-	mux.Handle("/v1/logs", otelhttp.WithRouteTag("/v1/logs", resolveIngestionKey(handlers.NewLogsHandler(ingestService))))
-	mux.Handle("/v1/traces", otelhttp.WithRouteTag("/v1/traces", resolveIngestionKey(handlers.NewTracesHandler(ingestService))))
-	mux.Handle("/v1/metrics", otelhttp.WithRouteTag("/v1/metrics", resolveIngestionKey(handlers.NewMetricsHandler(ingestService))))
-	mux.Handle("/v1/deployments", otelhttp.WithRouteTag("/v1/deployments", resolveIngestionKey(handlers.NewDeploymentsHandler(ingestService))))
+	mux.Handle("/v1/logs", otelhttp.WithRouteTag("/v1/logs", telemetry.limit(resolveIngestionKey(handlers.NewLogsHandler(ingestService)))))
+	mux.Handle("/v1/traces", otelhttp.WithRouteTag("/v1/traces", telemetry.limit(resolveIngestionKey(handlers.NewTracesHandler(ingestService)))))
+	mux.Handle("/v1/metrics", otelhttp.WithRouteTag("/v1/metrics", telemetry.limit(resolveIngestionKey(handlers.NewMetricsHandler(ingestService)))))
+	mux.Handle("/v1/deployments", otelhttp.WithRouteTag("/v1/deployments", signals.limit(resolveIngestionKey(handlers.NewDeploymentsHandler(ingestService)))))
 	proberAuth := httpmiddleware.NewProberAuth(config.UptimeProberToken)
-	mux.Handle("/v1/uptime/targets", otelhttp.WithRouteTag("/v1/uptime/targets", proberAuth(handlers.NewUptimeTargetsHandler(ingestService))))
-	mux.Handle("/v1/uptime/results", otelhttp.WithRouteTag("/v1/uptime/results", proberAuth(handlers.NewUptimeResultsHandler(ingestService))))
-	mux.Handle("/v1/heartbeats/{token}", otelhttp.WithRouteTag("/v1/heartbeats/{token}", http.HandlerFunc(handlers.NewHeartbeatHandler(ingestService))))
+	mux.Handle("/v1/uptime/targets", otelhttp.WithRouteTag("/v1/uptime/targets", signals.limit(proberAuth(handlers.NewUptimeTargetsHandler(ingestService)))))
+	mux.Handle("/v1/uptime/results", otelhttp.WithRouteTag("/v1/uptime/results", signals.limit(proberAuth(handlers.NewUptimeResultsHandler(ingestService)))))
+	mux.Handle("/v1/heartbeats/{token}", otelhttp.WithRouteTag("/v1/heartbeats/{token}", signals.limit(http.HandlerFunc(handlers.NewHeartbeatHandler(ingestService)))))
 	mux.Handle("/health", otelhttp.WithRouteTag("/health", http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusOK)
@@ -76,23 +87,12 @@ func New(
 	serverLogger := logger.With("component", "http")
 	handler := chain(
 		otelhttp.NewHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path == "/health" || r.URL.Path == "/ready" {
-				mux.ServeHTTP(w, r)
-				return
-			}
-			if stopping.Load() {
+			if stopping.Load() && r.URL.Path != "/health" && r.URL.Path != "/ready" {
 				w.Header().Set("Retry-After", "1")
 				w.WriteHeader(503)
 				return
 			}
-			select {
-			case admission <- struct{}{}:
-				defer func() { <-admission }()
-				mux.ServeHTTP(w, r)
-			default:
-				w.Header().Set("Retry-After", "1")
-				w.WriteHeader(503)
-			}
+			mux.ServeHTTP(w, r)
 		}), "ingest.http", otelhttp.WithFilter(func(request *http.Request) bool {
 			return request.Header.Get("X-Orvo-Self-Telemetry") != "true" && !strings.HasPrefix(request.URL.Path, "/v1/heartbeats/")
 		})),

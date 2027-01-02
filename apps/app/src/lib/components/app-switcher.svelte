@@ -96,7 +96,9 @@
           .includes(search.toLowerCase())) as app (app.id)}
         {@const selected = app.id === currentAppId}
         <a
-          href={resolve(`/a/${app.id}/${page.url.pathname.split("/")[3] ?? ""}`)}
+          href={resolve(
+            `/a/${app.id}/${page.url.pathname.split("/")[3] ?? ""}`,
+          )}
           data-sveltekit-reload
           class={cn(
             "flex w-full items-center gap-3 rounded-md px-2.5 py-1.5 text-sm transition-colors hover:bg-muted/70",

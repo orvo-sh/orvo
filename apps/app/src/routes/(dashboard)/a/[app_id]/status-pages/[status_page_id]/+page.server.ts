@@ -9,7 +9,7 @@ export const load = (async ({ locals, params }) => {
     },
   );
   if (!result.success) {
-    error(result.error === "Status page not found." ? 404 : 500, result.error);
+    error(result.code === "not_found" ? 404 : 500, result.error);
   }
   return result.data;
 }) satisfies PageServerLoad;

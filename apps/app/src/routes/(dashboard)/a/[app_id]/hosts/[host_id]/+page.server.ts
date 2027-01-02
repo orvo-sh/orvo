@@ -19,7 +19,7 @@ export const load = (async ({ depends, locals, params, url }) => {
   );
 
   if (!result.success) {
-    error(result.error === "Host not found." ? 404 : 500, result.error);
+    error(result.code === "not_found" ? 404 : 500, result.error);
   }
 
   return { appId: params.app_id, ...result.data };

@@ -40,7 +40,10 @@ const createListSourceEvents =
       return ok({ events });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to load incident source events", error as Error);
+      logger.error(
+        "listSourceEvents: failed to load incident source events",
+        error as Error,
+      );
       return err("Failed to load incident activity.");
     }
   };

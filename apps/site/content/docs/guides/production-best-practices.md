@@ -1,6 +1,8 @@
 ---
 title: Production best practices
+seoTitle: OpenTelemetry production best practices
 description: OpenTelemetry, deployment, alerting, and dashboard conventions for running Orvo reliably in production.
+updated: 2026-12-31
 order: 8
 previous: guides/reduce-noisy-alerts
 next: integrations/slack

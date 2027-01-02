@@ -174,7 +174,10 @@ describe("createCreateBillingPortalSession", () => {
     );
     expect(result).toMatchObject({
       success: true,
-      data: { url: "https://checkout.stripe.test/session", checkoutCreated: true },
+      data: {
+        url: "https://checkout.stripe.test/session",
+        checkoutCreated: true,
+      },
     });
     expect(createCheckout).toHaveBeenCalledWith(
       expect.objectContaining({

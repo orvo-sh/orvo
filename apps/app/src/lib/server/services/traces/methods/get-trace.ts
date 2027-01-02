@@ -82,7 +82,7 @@ const createGetTrace =
       return ok({ spans });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to fetch trace", error as Error);
+      logger.error("getTrace: failed to fetch trace", error as Error);
       return err("Failed to fetch trace.");
     }
   };

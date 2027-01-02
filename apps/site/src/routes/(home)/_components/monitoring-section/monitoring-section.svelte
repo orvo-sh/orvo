@@ -5,10 +5,17 @@
   import HeartbeatsCard from './heartbeats-card.svelte';
   import HostMonitoringCard from './host-monitoring-card.svelte';
   import IncidentsCard from './incidents-card.svelte';
+
+  /**
+   * Lands each card under the section heading, clear of the faded edge. Slides carry their gap on the
+   * left, so this is the heading inset less one gap. Keep in step with the CSS variables below.
+   */
+  const alignToHeading = (/** @type {number} */ viewSize) =>
+    viewSize >= 768 ? Math.max(0, viewSize / 2 - 576) : Math.max(0, viewSize * 0.07 - 23);
 </script>
 
 <section id="monitoring" class="py-14 md:py-20">
-  <Carousel.Root aria-labelledby="monitoring-heading" opts={{ align: 'start' }}>
+  <Carousel.Root aria-labelledby="monitoring-heading" opts={{ align: alignToHeading }}>
     <div class="mx-auto mb-6 flex max-w-6xl flex-wrap items-end justify-between gap-4 px-3 md:px-6">
       <div class="space-y-3">
         <h2
@@ -34,31 +41,31 @@
       <Carousel.Content class="ms-0">
         <Carousel.Item
           aria-label="Host monitoring"
-          class="ms-[var(--heading-inset)] flex basis-[var(--monitoring-slide-width)] flex-col py-1 ps-0 pe-4"
+          class="ms-[var(--heading-inset)] flex basis-[var(--card-width)] flex-col py-2 ps-0"
         >
           <HostMonitoringCard />
         </Carousel.Item>
         <Carousel.Item
           aria-label="Heartbeats"
-          class="flex basis-[var(--monitoring-slide-width)] flex-col py-1"
+          class="flex basis-[calc(var(--card-width)_+_var(--card-gap))] flex-col py-2 ps-[var(--card-gap)]"
         >
           <HeartbeatsCard />
         </Carousel.Item>
         <Carousel.Item
           aria-label="Deployments"
-          class="flex basis-[var(--monitoring-slide-width)] flex-col py-1"
+          class="flex basis-[calc(var(--card-width)_+_var(--card-gap))] flex-col py-2 ps-[var(--card-gap)]"
         >
           <DeploymentsCard />
         </Carousel.Item>
         <Carousel.Item
           aria-label="Alerts and notifications"
-          class="flex basis-[calc((var(--monitoring-slide-width)_-_1rem)*0.8_+_1rem)] flex-col py-1"
+          class="flex basis-[calc(var(--card-width)*0.8_+_var(--card-gap))] flex-col py-2 ps-[var(--card-gap)]"
         >
           <AlertsCard />
         </Carousel.Item>
         <Carousel.Item
           aria-label="Incidents"
-          class="me-[var(--edge-padding)] flex basis-[var(--monitoring-slide-width)] flex-col py-1"
+          class="me-[max(var(--heading-inset),var(--edge-padding))] flex basis-[calc(var(--card-width)_+_var(--card-gap))] flex-col py-2 ps-[var(--card-gap)]"
         >
           <IncidentsCard />
         </Carousel.Item>
@@ -72,20 +79,24 @@
     --heading-padding: 0.75rem;
     --heading-inset: calc(max(0px, 50% - 36rem) + var(--heading-padding));
     --fade-width: clamp(1.25rem, 7vw, 7rem);
+    /* Never fade past the content edge, or the cards lose their border. */
+    --edge-fade: min(var(--heading-inset), var(--fade-width));
     --edge-padding: calc(var(--fade-width) + 1px);
-    --monitoring-slide-width: calc(100% - 2 * var(--edge-padding) + 1rem);
+    --card-gap: 1.5rem;
+    --card-width: calc(100% - 2 * var(--edge-padding));
     mask-image: linear-gradient(
       to right,
       transparent,
-      black min(var(--heading-inset), var(--fade-width)),
-      black calc(100% - var(--fade-width)),
+      black var(--edge-fade),
+      black calc(100% - var(--edge-fade)),
       transparent
     );
   }
   @media (width >= 48rem) {
     .monitoring-cards {
       --heading-padding: 1.5rem;
-      --monitoring-slide-width: min(calc(50% - 1rem), 35rem);
+      /* Two cards and a gap fill the content width, like the grid above. */
+      --card-width: min(calc(50% - 2.25rem), 33.75rem);
     }
   }
 </style>

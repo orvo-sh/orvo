@@ -41,7 +41,10 @@ const createOnSubscriptionCreated =
       return ok(null);
     } catch (error) {
       recordError(error);
-      logger.error("Failed to sync subscription", error as Error);
+      logger.error(
+        "onSubscriptionCreated: failed to sync subscription",
+        error as Error,
+      );
       return err("Failed to activate subscription.");
     }
   };

@@ -13,8 +13,8 @@ recoverable backup; a single broker is not highly available.
 
 ## Failure behavior
 
-- Broker unavailable, queue full, or local admission slots occupied: HTTP 503
-  with `Retry-After`. Oversized decoded/enveloped requests return 413.
+- Broker unavailable, queue full, or no admission slot free within a second:
+  HTTP 503 with `Retry-After`. Oversized decoded/enveloped requests return 413.
 - PostgreSQL unavailable: fresh cached policies can serve admission briefly;
   expired or missing entries fail with 503. `/ready` fails while PG is down.
   Writers defer delivery until PostgreSQL recovers. Existing accepted messages
@@ -83,8 +83,12 @@ synchronous PostgreSQL behavior.
 
 Additional APIs share the same stream. Additional writers bind to the same
 durable pull consumer, `telemetry-writer-v1`; do not create a consumer per writer.
-Any replica can process any envelope. The initial API bounds concurrent admitted
-requests to two. Each writer runs up to `WRITER_CONCURRENCY` deliveries at once
+Any replica can process any envelope. Each API handles up to
+`INGEST_MAX_CONCURRENT_REQUESTS` telemetry requests at once (default 16); later
+ones wait up to a second for a slot. Each can hold a 10 MiB decoded body plus its
+parsed records, so lower the limit on small hosts. Heartbeats, uptime results, and
+deployment markers use a separate allowance of the same size, so busy telemetry
+cannot turn a heartbeat into a missed check-in. Each writer runs up to `WRITER_CONCURRENCY` deliveries at once
 (default 3, at most 16, and below `POSTGRES_MAX_CONNS`; the writer refuses to start
 otherwise). A delivery slot fetches one envelope and, only while the stream reports
 a backlog, takes further queued envelopes up to `WRITER_BATCH_SIZE` (default 16,

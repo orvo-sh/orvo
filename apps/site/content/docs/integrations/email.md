@@ -1,6 +1,8 @@
 ---
 title: Email
+seoTitle: Email alert notifications
 description: Configure email notification destinations, recipient caps, subject formats, and retry behavior.
+updated: 2026-12-31
 order: 2
 previous: integrations/slack
 next: integrations/webhooks

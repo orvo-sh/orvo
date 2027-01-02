@@ -6,11 +6,15 @@
   "compatibility_date": "2026-07-04",
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "binding": "ASSETS", "directory": ".svelte-kit/cloudflare" },
-  "r2_buckets": [{ "binding": "STATUS_BUCKET", "bucket_name": "orvo-status", "jurisdiction": "eu" }],
+  "r2_buckets": [
+    { "binding": "STATUS_BUCKET", "bucket_name": "orvo-status", "jurisdiction": "eu" }
+  ],
   "vars": {
     "STATUS_PAGES_DOMAIN": "orvo.page",
     "STATUS_HOST_ALIASES": "",
-    "STATUS_HOME_URL": "https://orvo.sh"
+    "STATUS_HOME_URL": "https://orvo.sh",
+    // Set to the Orvo commit by the deploy.
+    "STATUS_VERSION": "dev"
   },
   // Hosted Orvo's addresses. Never add a catch-all route on orvo.sh: it would capture the app.
   // "*/*" on orvo.page covers every page subdomain and every customer custom hostname.
@@ -19,5 +23,27 @@
     { "pattern": "*/*", "zone_name": "orvo.page" }
   ],
   "workers_dev": false,
-  "observability": { "enabled": true }
+  // Workers Logs and traces, kept in Cloudflare and exported over OTLP to the account's
+  // "orvo-logs" (logs) and "orvo" (traces) destinations, which point at Orvo's own ingest.
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "redact_query_string": false,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "destinations": ["orvo-logs"],
+      "persist": true
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "destinations": ["orvo"],
+      "persist": true
+    },
+    "issues": {
+      "enabled": false
+    }
+  }
 }

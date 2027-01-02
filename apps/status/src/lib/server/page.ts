@@ -11,6 +11,7 @@ import {
 } from '@repo/uptime-core';
 import { error, redirect } from '@sveltejs/kit';
 
+import { statusLog } from './log';
 import { createStore } from './store';
 
 type Lookup =
@@ -86,7 +87,15 @@ const loadStatusPage = async (
   ]);
   if (!snapshotDocument?.body) notFound();
   const snapshot = statusPageSnapshotSchema.safeParse(JSON.parse(snapshotDocument!.body!));
-  if (!snapshot.success) error(503, 'This status page is temporarily unavailable.');
+  if (!snapshot.success) {
+    // The app and this Worker disagree about the snapshot format: a deploy-order problem.
+    statusLog(platform).error('status: snapshot failed validation', {
+      'status_page.id': pageId,
+      issue: snapshot.error.issues[0]?.message,
+      path: snapshot.error.issues[0]?.path.join('.')
+    });
+    error(503, 'This status page is temporarily unavailable.');
+  }
   const heartbeat = heartbeatDocument?.body
     ? statusHeartbeatSchema.safeParse(JSON.parse(heartbeatDocument.body))
     : null;

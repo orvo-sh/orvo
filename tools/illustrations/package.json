@@ -1,0 +1,14 @@
+{
+  "name": "@orvo/illustrations",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "node render.mjs --serve",
+    "render": "node render.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.60.0",
+    "sharp": "^0.34.2"
+  }
+}

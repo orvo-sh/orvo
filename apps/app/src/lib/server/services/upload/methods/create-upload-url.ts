@@ -68,7 +68,10 @@ const createCreateUploadUrl =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to create upload url", error as Error);
+      logger.error(
+        "createUploadUrl: failed to create upload url",
+        error as Error,
+      );
       return err("Failed to create upload URL.");
     }
   };

@@ -6,25 +6,19 @@ import type { Storage } from "@repo/storage";
 import { z } from "zod";
 
 import { createCloudflareSaas } from "./domains";
-import {
-  createAddStatusPagePostUpdate,
-  createCreateStatusPagePost,
-  createDeleteStatusPagePost,
-  createSaveStatusPageComponents,
-} from "./methods/content";
-import {
-  createAddStatusPageDomain,
-  createRemoveStatusPageDomain,
-  createVerifyStatusPageDomain,
-} from "./methods/domains";
-import {
-  createCreateStatusPage,
-  createDeleteStatusPage,
-  createGetStatusPage,
-  createListStatusPages,
-  createSetStatusPageVisibility,
-  createUpdateStatusPage,
-} from "./methods/pages";
+import { createAddStatusPagePostUpdate } from "./methods/add-status-page-post-update";
+import { createCreateStatusPagePost } from "./methods/create-status-page-post";
+import { createDeleteStatusPagePost } from "./methods/delete-status-page-post";
+import { createSaveStatusPageComponents } from "./methods/save-status-page-components";
+import { createAddStatusPageDomain } from "./methods/add-status-page-domain";
+import { createRemoveStatusPageDomain } from "./methods/remove-status-page-domain";
+import { createVerifyStatusPageDomain } from "./methods/verify-status-page-domain";
+import { createCreateStatusPage } from "./methods/create-status-page";
+import { createDeleteStatusPage } from "./methods/delete-status-page";
+import { createGetStatusPage } from "./methods/get-status-page";
+import { createListStatusPages } from "./methods/list-status-pages";
+import { createSetStatusPageVisibility } from "./methods/set-status-page-visibility";
+import { createUpdateStatusPage } from "./methods/update-status-page";
 import { createPublishStatusPages } from "./methods/publish";
 import type {
   addStatusPageDomainInputSchema,

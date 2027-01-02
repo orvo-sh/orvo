@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settleCommand } from "$lib/utils/settle-command";
   import { invalidateAll, replaceState } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
@@ -45,18 +46,11 @@
 
   let { data } = $props();
 
-  const destinations = $derived(
-    data.destinationsResult.success
-      ? data.destinationsResult.data.destinations
-      : [],
-  );
+  const destinations = $derived(data.destinations);
   const defaultRecipients = $derived(
     data.defaultRecipientsResult.success
       ? data.defaultRecipientsResult.data.recipients
       : [],
-  );
-  const loadError = $derived(
-    data.destinationsResult.success ? "" : data.destinationsResult.error,
   );
   const slackIntegration = $derived(
     data.slackIntegrationResult.success
@@ -110,7 +104,9 @@
     const previousChannelId = selectedSlackChannelId;
     selectedSlackChannelId = channelId;
     updatingSlackChannel = true;
-    const result = await updateSlackChannelCommand({ channelId });
+    const result = await settleCommand(
+      updateSlackChannelCommand({ channelId }),
+    );
     updatingSlackChannel = false;
 
     if (!result.success) {
@@ -273,8 +269,8 @@
     if (!destinationToDelete) return;
 
     deletingId = destinationToDelete.id;
-    const result = await deleteNotificationDestinationCommand(
-      destinationToDelete.id,
+    const result = await settleCommand(
+      deleteNotificationDestinationCommand(destinationToDelete.id),
     );
     deletingId = "";
 
@@ -290,7 +286,7 @@
 
   const testDestination = async (id: string) => {
     testingId = id;
-    const result = await testNotificationDestinationCommand(id);
+    const result = await settleCommand(testNotificationDestinationCommand(id));
     testingId = "";
 
     if (!result.success) {
@@ -363,16 +359,14 @@
     </p>
   {/if}
 
-  {#if loadError}
-    <p class="text-sm text-destructive" role="alert">{loadError}</p>
-  {:else if destinations.length === 0}
+  {#if destinations.length === 0}
     <div
       class="flex flex-col items-center pt-[5%] text-sm text-muted-foreground"
     >
       No notification destinations yet.
     </div>
   {:else}
-    <Card.Root class="shadow-xs gap-0 divide-y rounded-xl p-0">
+    <Card.Root class="gap-0 divide-y rounded-xl p-0 shadow-xs">
       {#each destinations as destination (destination.id)}
         <div
           id={destination.id}

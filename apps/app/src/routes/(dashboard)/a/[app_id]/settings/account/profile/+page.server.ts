@@ -14,6 +14,8 @@ export const load = (async ({ locals, request, parent }) => {
   return {
     user: locals.auth.user,
     accounts,
-    hasPassword: accounts.some((account) => account.providerId === "credential"),
+    hasPassword: accounts.some(
+      (account) => account.providerId === "credential",
+    ),
   };
 }) satisfies PageServerLoad;

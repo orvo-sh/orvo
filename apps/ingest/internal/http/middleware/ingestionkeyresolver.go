@@ -9,7 +9,6 @@ import (
 	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/models"
 	"github.com/orvo-sh/orvo/apps/ingest/internal/domain/services/authservice"
 	httphelpers "github.com/orvo-sh/orvo/apps/ingest/internal/http/helpers"
-	"github.com/orvo-sh/orvo/apps/ingest/pkg/util"
 )
 
 type resolvedIngestionKeyContextKey struct{}
@@ -17,9 +16,9 @@ type resolvedIngestionKeyContextKey struct{}
 func NewIngestionKeyResolver(authService authservice.Service) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-			authorization := request.Header.Get("Authorization")
-			rawKey :=  util.Ternary(strings.HasPrefix(authorization, "Bearer "), strings.TrimSpace(strings.TrimPrefix(authorization, "Bearer ")), "")
-			if rawKey == "" {
+			token, isBearer := strings.CutPrefix(request.Header.Get("Authorization"), "Bearer ")
+			rawKey := strings.TrimSpace(token)
+			if !isBearer || rawKey == "" {
 				httphelpers.WriteAppErr(writer, errs.ErrInvalidIngestionKey)
 				return
 			}
@@ -43,4 +42,3 @@ func GetResolvedIngestionKey(ctx context.Context) (models.ResolvedIngestionKey, 
 	resolved, ok := ctx.Value(resolvedIngestionKeyContextKey{}).(models.ResolvedIngestionKey)
 	return resolved, ok
 }
-

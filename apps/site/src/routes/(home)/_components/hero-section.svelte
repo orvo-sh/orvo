@@ -1,9 +1,9 @@
 <script lang="ts">
   import DashboardTraceScreenshot from '$lib/assets/dashboard-trace-screenshot.png';
+  import Ribbon from '$lib/crayon/ribbon.svelte';
   import { track } from '@repo/analytics';
   import AgentSetupButton from '@repo/components/ui/agent-setup-button';
   import { Button } from '@repo/components/ui/button';
-  import { PixelBackground } from '@repo/components/ui/pixel-background';
   import { IconAsterisk, IconChevronRight } from '@tabler/icons-svelte';
 
   const setupPrompt =
@@ -15,6 +15,77 @@
 <section
   class="via-secondary/70 border-foreground/15 to-background from-secondary border-foreground/20 relative flex w-full flex-col items-center justify-center overflow-hidden border-b bg-linear-to-t"
 >
+  <!-- One ribbon runs behind the product. Everything under it is coloured in. -->
+  <Ribbon
+    size={[1440, 1090]}
+    knots={[
+      [2700, 330],
+      [2200, 420],
+      [1800, 350],
+      [1520, 372],
+      [1290, 424],
+      [1150, 416],
+      [1010, 368],
+      [962, 280],
+      [998, 192],
+      [1085, 158],
+      [1172, 192],
+      [1208, 280],
+      [1166, 372],
+      [1040, 460],
+      [800, 560],
+      [420, 600],
+      [200, 560],
+      [40, 540],
+      [-160, 590],
+      [-500, 540],
+      [-1300, 600]
+    ]}
+    ground={[
+      [2700, 330],
+      [2200, 420],
+      [1800, 350],
+      [1520, 372],
+      [1290, 424],
+      [1150, 420],
+      [1040, 460],
+      [800, 560],
+      [420, 600],
+      [200, 560],
+      [40, 540],
+      [-160, 590],
+      [-500, 540],
+      [-1300, 600]
+    ]}
+    class="absolute top-0 left-1/2 -translate-x-1/2 max-lg:hidden"
+  />
+  <Ribbon
+    w={17}
+    size={[390, 1000]}
+    knots={[
+      [1500, 400],
+      [700, 470],
+      [450, 478],
+      [350, 496],
+      [262, 526],
+      [190, 576],
+      [80, 592],
+      [-60, 572],
+      [-800, 610]
+    ]}
+    ground={[
+      [1500, 400],
+      [700, 470],
+      [450, 478],
+      [350, 496],
+      [262, 526],
+      [190, 576],
+      [80, 592],
+      [-60, 572],
+      [-800, 610]
+    ]}
+    class="absolute top-0 left-1/2 -translate-x-1/2 lg:hidden"
+  />
   <div class="relative flex w-full max-w-6xl flex-col gap-10 px-3 pt-24 md:gap-16 md:px-6 md:pt-28">
     <div class="relative flex flex-col">
       <h1 class="mt-5 max-w-3xl text-4xl text-balance sm:text-5xl lg:text-6xl">
@@ -27,7 +98,7 @@
 
       <div class="z-10 flex flex-col items-center gap-3 *:w-full sm:flex-row sm:*:w-fit">
         <Button
-          variant="default"
+          variant="ink"
           href="https://app.orvo.sh/sign-up"
           onclick={() => track('signup_clicked', { placement: 'hero' })}
           size="lg"
@@ -43,20 +114,9 @@
       </p>
 
       <div class="relative mt-16 md:mt-20">
-        <PixelBackground
-          colorScale={[0.5, 0.72, 1]}
-          class="hero-pixels text-highlight"
-          density={0.8}
-          maxOpacity={0.55}
-          valleyOffset={-1}
-          accentRatio={0.3}
-          vShapeIntensity={0}
-          fadeStart={-1}
-          fadeEnd={0}
-        />
         <img
           src={DashboardTraceScreenshot}
-          class="border-foreground/20 relative z-10 w-full rounded-xl rounded-b-none border border-b-0"
+          class="border-foreground/20 relative z-10 w-full rounded-xl rounded-b-none border border-b-0 shadow-[0_18px_50px_-22px_rgba(16,23,34,0.3)]"
           alt="Cartlane checkout trace with three pinned dashboards and Scout AI investigating an exhausted payment database connection pool"
           width="2160"
           height="1230"
@@ -65,13 +125,3 @@
     </div>
   </div>
 </section>
-
-<style>
-  :global(.hero-pixels) {
-    inset-inline: -15%;
-    top: -18%;
-    bottom: 0;
-    width: 130%;
-    mask-image: radial-gradient(ellipse at center, black 35%, transparent 72%);
-  }
-</style>

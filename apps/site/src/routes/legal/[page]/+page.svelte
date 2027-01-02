@@ -1,5 +1,7 @@
 <script lang="ts">
+  import PageEnd from '$lib/crayon/page-end.svelte';
   import { resolve } from '$app/paths';
+  import SocialImage from '$lib/social-image.svelte';
   import { page } from '$app/state';
   import { Label } from '@repo/components/ui/label';
 
@@ -9,10 +11,13 @@
 <svelte:head>
   <title>{data.title} · Orvo</title>
   <meta name="description" content={data.description} />
+  <link rel="canonical" href={data.canonicalUrl} />
   {#if data.draft}
     <meta name="robots" content="noindex" />
   {/if}
 </svelte:head>
+
+<SocialImage />
 
 <div
   class="mx-auto flex w-full max-w-6xl flex-col gap-6 px-3 pt-24 pb-16 md:flex-row md:gap-3 md:px-6"
@@ -55,3 +60,5 @@
     </article>
   </main>
 </div>
+
+<PageEnd />

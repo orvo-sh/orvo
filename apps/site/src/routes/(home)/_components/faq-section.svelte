@@ -50,6 +50,13 @@
       link: { label: 'on GitHub', href: 'https://github.com/orvo-sh/orvo' }
     },
     {
+      value: 'self-hosting',
+      question: 'Can I self-host Orvo?',
+      answer:
+        'Yes. You can run Orvo on your own server with Docker Compose, with no subscription or ingest quota. You look after the server, backups, and upgrades. Setup is covered in',
+      link: { label: 'the self-hosting guide', href: '/docs/getting-started/self-hosting' }
+    },
+    {
       value: 'ai-training',
       question: 'Is my telemetry used to train AI models?',
       answer:
@@ -87,10 +94,10 @@
       Facts and questions
     </h2>
 
-    <Accordion.Root type="single" class="w-full max-w-5xl">
+    <Accordion.Root type="single" class="w-full">
       {#each faqItems as item (item.value)}
         <Accordion.Item value={item.value}>
-          <Accordion.Trigger class="gap-3 py-4 text-base md:text-lg">
+          <Accordion.Trigger class="items-center gap-3 py-4 text-base md:text-lg">
             {item.question}
           </Accordion.Trigger>
           <Accordion.Content

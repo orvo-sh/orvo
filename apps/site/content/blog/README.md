@@ -22,9 +22,10 @@ draft: true
 | `title`       | Yes      | Sentence case. Rendered as the page `h1`; don't repeat it as a Markdown heading.                                       |
 | `description` | Yes      | Used for the index summary and `<meta name="description">`.                                                            |
 | `date`        | Yes      | `YYYY-MM-DD`. Posts sort newest first.                                                                                 |
+| `updated`     | No       | `YYYY-MM-DD`. Set it when you meaningfully edit a published post. The sitemap uses it instead of `date`.               |
 | `author`      | Yes      | A real name or `Orvo team`.                                                                                            |
 | `category`    | Yes      | One of `Engineering`, `Guides`, or `Product`. Anything else won't appear under a category filter.                      |
-| `featured`    | No       | `true` puts the post in the large slot on the unfiltered index. Otherwise the newest post is featured.                 |
+| `featured`    | No       | `true` puts the post in the large slot on the index and its category. Otherwise the newest post leads.                 |
 | `draft`       | No       | `true` shows the post only in local dev (`pnpm --filter site dev`). Production builds omit it and its URL returns 404. |
 
 A post can use a cover image from `static/blog/images/` with its actual dimensions and descriptive alt text:
@@ -38,7 +39,7 @@ coverHeight: 1260
 
 The cover appears on the featured card and article. The optional shorthand `cover: trace` retains the existing product screenshot. Posts with no cover use the same text-only layout.
 
-For editorial artwork, use the Orvo crayon kit as the art-direction reference: vary the pastel wash and subject, use a few chunky textured marks, and keep illustrated diagrams distinct from actual product captures. Use real product UI for screenshots. Prefer 2400 × 1260 artwork exported to WebP, preserve the texture, and describe cover diagrams as illustrations rather than measured traces.
+For editorial artwork, draw the cover with [`tools/illustrations`](../../../../tools/illustrations/README.md) and follow its art direction: vary the pastel wash and subject, use a few chunky textured marks, and keep illustrated diagrams distinct from actual product captures. Use real product UI for screenshots. Prefer 2400 × 1260 artwork exported to WebP, preserve the texture, and describe cover diagrams as illustrations rather than measured traces.
 
 ## Workflow
 

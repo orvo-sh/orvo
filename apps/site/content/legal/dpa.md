@@ -1,8 +1,8 @@
 ---
 title: Data processing addendum
 description: Terms for processing customer personal data through Orvo Cloud.
+updated: 2026-12-31
 order: 3
-draft: true
 ---
 
 # Data processing addendum
@@ -38,22 +38,20 @@ We will ensure persons authorized to process customer personal data are bound by
 
 Our required measures include access controls and least privilege; protected transport; appropriate storage encryption; separation of customer access; credential protection; security updates; restricted recovery backups; monitoring of security-relevant events; incident response; and periodic review of the measures' effectiveness, including recovery capability. We will not materially reduce the overall protection during the service term.
 
-[Before this DPA becomes effective, verify these measures against production operations and maintain a detailed security schedule available to customers on request.]
-
 ## Subprocessors
 
 You give general written authorization to engage subprocessors necessary to provide the service. Before a subprocessor processes customer personal data, we will enter a written agreement imposing substantially equivalent data protection obligations for its work. We remain responsible to you for its performance of those obligations.
 
-The initial provider register to verify before this DPA becomes effective is:
+The current subprocessors are:
 
-| Provider            | Purpose and data involved                                                                      | Location / confirmation needed                                                                                         |
-| ------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Amazon Web Services | Application hosting, databases, and recovery backups; customer content                         | Primary infrastructure in Frankfurt, Germany (`eu-central-1`); confirm contracting entity and support-access locations |
-| Cloudflare          | Website delivery and configured object storage; request metadata and content placed in storage | Confirm contracting entity, storage jurisdiction, and access locations                                                 |
-| OpenAI              | Scout inference; prompts, relevant chat context, and retrieved telemetry                       | Confirm contracting entity, endpoints, retention, region, and transfer safeguards                                      |
-| Resend              | Transactional email; recipients and necessary message content                                  | Confirm production use, contracting entity, processing locations, and safeguards                                       |
+| Provider            | Purpose and data involved                                                                      | Location                                                      |
+| ------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Amazon Web Services | Application hosting, databases, and recovery backups; customer content                         | Primary infrastructure in Frankfurt, Germany (`eu-central-1`) |
+| Cloudflare          | Website delivery and configured object storage; request metadata and content placed in storage | Depends on the deployed configuration; may be outside Germany |
+| OpenAI              | Scout inference; prompts, relevant chat context, and retrieved telemetry                       | May be outside Germany                                        |
+| Resend              | Transactional email; recipients and necessary message content                                  | May be outside Germany                                        |
 
-Stripe handles billing information, and PostHog's EU Cloud provides website and product analytics. Their role for information we control is described in our privacy policy; they are not authorized by this DPA to receive customer telemetry for unrelated purposes. [Confirm PostHog's contracting entity and role, and update the register if any additional provider processes customer personal data.]
+Stripe handles billing information, and PostHog's EU Cloud provides website and product analytics. Their role for information we control is described in our privacy policy; they are not authorized by this DPA to receive customer telemetry for unrelated purposes.
 
 We will provide at least 30 days' advance notice of intended additions or replacements through account email or a notice sent to a customer-designated contact. You may object on reasonable data protection grounds during that period. We will work in good faith to resolve the objection or offer an alternative. If no reasonable solution is available, you may terminate the affected service before the change, with a proportional refund of unused prepaid base fees. We will not send your data to the disputed new subprocessor while an objection remains unresolved unless you agree to the change.
 
@@ -76,8 +74,6 @@ We will notify you without undue delay after becoming aware of a personal data b
 The primary application and database infrastructure is in Frankfurt. This does not itself eliminate restricted transfers: Sopeasy, LLC is a US entity, and provider processing or remote access may occur elsewhere.
 
 We will not make a restricted transfer unless an applicable lawful mechanism is in place, including any required assessment and supplementary measures. Where standard contractual clauses are required, the parties must complete and execute the applicable clauses and annexes, and any required UK addendum or other local instrument, before the transfer. This DPA alone does not replace those instruments or certify compliance.
-
-[Before accepting restricted-transfer data, confirm the parties' legal identities, relevant controller-to-processor or processor-to-processor module, supervisory authority, governing law, processing locations, transfer assessment, and completed security annexes. Make the executed safeguards available to the customer.]
 
 ## Return, retention, and deletion
 

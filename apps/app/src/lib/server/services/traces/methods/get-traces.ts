@@ -27,16 +27,12 @@ const rootSpanCondition =
 
 const rootPickOrder = `tuple(if(${rootSpanCondition}, 0, 1), start_time)`;
 
-const createGetTraces = ({
-  clickhouse,
-  logger,
-}: {
-  clickhouse: ClickHouse;
-  logger: Logger;
-}) => async (
-  input: z.input<typeof getTracesInputSchema>,
-  context: { appId: string },
-) => {
+const createGetTraces =
+  ({ clickhouse, logger }: { clickhouse: ClickHouse; logger: Logger }) =>
+  async (
+    input: z.input<typeof getTracesInputSchema>,
+    context: { appId: string },
+  ) => {
     const validated = getTracesInputSchema.safeParse(input);
 
     if (!validated.success) {
@@ -80,7 +76,8 @@ const createGetTraces = ({
       `;
 
       if (validated.data.cursor) {
-        const comparisonOperator = validated.data.sortOrder === "asc" ? ">" : "<";
+        const comparisonOperator =
+          validated.data.sortOrder === "asc" ? ">" : "<";
         const cursorSortValue = `(
           SELECT ${sortColumn}
           FROM (${traceStats(` AND trace_id = ${quote(validated.data.cursor)}`)})
@@ -101,11 +98,15 @@ const createGetTraces = ({
       }
 
       if (validated.data.operations.length > 0) {
-        outerWhereClauses.push(buildInClause("name", validated.data.operations));
+        outerWhereClauses.push(
+          buildInClause("name", validated.data.operations),
+        );
       }
 
       if (validated.data.traceIds.length > 0) {
-        outerWhereClauses.push(buildInClause("trace_id", validated.data.traceIds));
+        outerWhereClauses.push(
+          buildInClause("trace_id", validated.data.traceIds),
+        );
       }
 
       if (validated.data.statuses.length === 1) {
@@ -117,11 +118,15 @@ const createGetTraces = ({
       }
 
       if (validated.data.minDurationNs !== undefined) {
-        outerWhereClauses.push(`duration_ns >= ${validated.data.minDurationNs}`);
+        outerWhereClauses.push(
+          `duration_ns >= ${validated.data.minDurationNs}`,
+        );
       }
 
       if (validated.data.maxDurationNs !== undefined) {
-        outerWhereClauses.push(`duration_ns <= ${validated.data.maxDurationNs}`);
+        outerWhereClauses.push(
+          `duration_ns <= ${validated.data.maxDurationNs}`,
+        );
       }
 
       const outerWhere =
@@ -230,7 +235,7 @@ const createGetTraces = ({
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to fetch traces", error as Error);
+      logger.error("getTraces: failed to fetch traces", error as Error);
 
       return err("Failed to fetch traces.");
     }

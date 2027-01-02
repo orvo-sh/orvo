@@ -322,7 +322,10 @@ const createGetMetricsExplorer =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to fetch metrics", error as Error);
+      logger.error(
+        "getMetricsExplorer: failed to fetch metrics",
+        error as Error,
+      );
       return err("Failed to fetch metrics.");
     }
   };

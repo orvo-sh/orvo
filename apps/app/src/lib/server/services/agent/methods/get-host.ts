@@ -342,7 +342,7 @@ const createGetHost =
         )
         .limit(1);
 
-      if (!installation) return err("Host not found.");
+      if (!installation) return err("Host not found.", "not_found");
 
       return ok({
         host: {

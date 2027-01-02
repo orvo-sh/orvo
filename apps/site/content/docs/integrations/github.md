@@ -1,6 +1,8 @@
 ---
 title: GitHub
+seoTitle: GitHub sign-in and deployment tracking
 description: Sign in with GitHub OAuth and record CI/CD deployments using orvo-sh/deploy-action@v1 or cURL.
+updated: 2026-12-31
 order: 4
 previous: integrations/webhooks
 next: integrations/mcp

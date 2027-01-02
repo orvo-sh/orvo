@@ -130,6 +130,7 @@
           <NavigationMenu.Link>
             {#snippet child()}
               <Button
+                variant="ink"
                 href="https://app.orvo.sh/sign-up"
                 onclick={() => track('signup_clicked', { placement: 'header' })}
                 >Start free trial</Button
@@ -267,6 +268,7 @@
 
         <Sheet.Footer class="bg-secondary gap-3 border-t p-3 pb-4">
           <Button
+            variant="ink"
             href="https://app.orvo.sh/sign-up"
             size="xl"
             class="w-full"

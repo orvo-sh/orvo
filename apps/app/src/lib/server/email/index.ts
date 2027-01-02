@@ -35,17 +35,28 @@ class Email {
 
     switch (this.transport) {
       case "resend": {
-        const response = await this.resend?.emails.send(
-          {
-            from: this.from,
-            to: [input.to],
-            subject: input.subject,
-            html,
-          },
-          input.idempotencyKey
-            ? { idempotencyKey: input.idempotencyKey }
-            : undefined,
-        );
+        const send = () =>
+          this.resend?.emails.send(
+            {
+              from: this.from,
+              to: [input.to],
+              subject: input.subject,
+              html,
+            },
+            input.idempotencyKey
+              ? { idempotencyKey: input.idempotencyKey }
+              : undefined,
+          );
+        let response = await send();
+        // Bursts of notifications can exceed the provider's per-second limit.
+        for (
+          let attempt = 1;
+          attempt <= 4 && response?.error?.name === "rate_limit_exceeded";
+          attempt++
+        ) {
+          await new Promise((resolve) => setTimeout(resolve, attempt * 1_000));
+          response = await send();
+        }
 
         if (!response) throw new Error("Failed to get response from resend.");
         if (response?.error) throw new Error(response.error.message);

@@ -1,15 +1,15 @@
-version: "2"
+version: '2'
 sql:
-  - engine: "postgresql"
-    queries: "internal/infra/postgres/queries"
+  - engine: 'postgresql'
+    queries: 'internal/infra/postgres/queries'
     schema:
-      - "../../packages/db/drizzle"
-      - "internal/infra/postgres/sqlc/schema"
+      - '../../packages/db/drizzle'
+      - 'internal/infra/postgres/sqlc/schema'
     gen:
       go:
-        package: "pgdb"
-        out: "internal/infra/postgres/db"
-        sql_package: "pgx/v5"
+        package: 'pgdb'
+        out: 'internal/infra/postgres/db'
+        sql_package: 'pgx/v5'
         emit_json_tags: true
         emit_prepared_queries: false
         emit_interface: true

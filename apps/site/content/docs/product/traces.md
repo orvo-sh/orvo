@@ -1,6 +1,8 @@
 ---
 title: Traces
+seoTitle: Distributed tracing with OpenTelemetry
 description: Search OpenTelemetry traces, filter by attributes or duration, and inspect span waterfalls.
+updated: 2027-01-01
 order: 3
 previous: product/logs
 next: product/service-map
@@ -12,7 +14,7 @@ The **Traces** page under **Telemetry → Traces** lists distributed traces rece
 
 ## What data it needs
 
-Orvo ingests spans over OTLP HTTP at `POST /v1/traces` (`application/x-protobuf` or `application/json`, optional `gzip`, up to 10 MiB per request, returning `202 Accepted`).
+Orvo ingests spans over OTLP HTTP at `POST /v1/traces` (`application/x-protobuf` or `application/json`, optional `gzip`, up to 10 MiB per request, returning `200 OK`).
 
 The Traces UI reads these OpenTelemetry fields:
 

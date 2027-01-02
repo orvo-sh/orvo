@@ -6,8 +6,8 @@ Dockerfiles and health/readiness endpoints, local setup, schemas, and migrations
 The hosted Orvo service is operated separately. Its deployment configuration,
 credentials, and runbooks do not belong in this repository.
 
-Experimental standalone installations use the root `compose.yaml` and
-[Self-hosting guide](SELF_HOSTING.md). Configure the required root `.env` values
+Self-hosted installations use the root `compose.yaml` and the
+[self-hosting guide](https://orvo.sh/docs/getting-started/self-hosting). Configure the required root `.env` values
 before starting that stack; the per-service examples below are for development.
 
 ## Local setup

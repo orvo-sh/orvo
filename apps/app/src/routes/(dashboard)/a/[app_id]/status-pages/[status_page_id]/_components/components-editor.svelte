@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settleCommand } from "$lib/utils/settle-command";
   import { invalidateAll } from "$app/navigation";
   import { saveStatusPageComponentsCommand } from "$lib/api/status-pages.remote";
   import { Button } from "@repo/components/ui/button";
@@ -104,17 +105,19 @@
 
   const save = async () => {
     saving = true;
-    const result = await saveStatusPageComponentsCommand({
-      pageId,
-      components: rows.map((row) => ({
-        id: row.id,
-        displayName: row.displayName,
-        description: row.description,
-        groupName: row.groupName,
-        monitorId: row.monitorId,
-        manualStatus: row.manualStatus,
-      })),
-    });
+    const result = await settleCommand(
+      saveStatusPageComponentsCommand({
+        pageId,
+        components: rows.map((row) => ({
+          id: row.id,
+          displayName: row.displayName,
+          description: row.description,
+          groupName: row.groupName,
+          monitorId: row.monitorId,
+          manualStatus: row.manualStatus,
+        })),
+      }),
+    );
     saving = false;
     if (!result.success) {
       toast.error(result.error);

@@ -24,17 +24,12 @@ const regenerateHeartbeatMonitorSecretInputSchema = heartbeatIdSchema;
 const toggleHeartbeatMonitorPausedInputSchema = heartbeatIdSchema;
 const sendHeartbeatMonitorTestAlertInputSchema = heartbeatIdSchema;
 
-const recordHeartbeatCheckInBySecretInputSchema = z.object({
-  secretToken: z.string().trim().min(1),
-});
-
 export {
   createHeartbeatMonitorInputSchema,
   createHeartbeatMonitorsInputSchema,
   deleteHeartbeatMonitorInputSchema,
   getHeartbeatMonitorInputSchema,
   heartbeatIdSchema,
-  recordHeartbeatCheckInBySecretInputSchema,
   regenerateHeartbeatMonitorSecretInputSchema,
   sendHeartbeatMonitorTestAlertInputSchema,
   toggleHeartbeatMonitorPausedInputSchema,

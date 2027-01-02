@@ -1,20 +1,10 @@
+import { requireVerifiedUser } from "$lib/auth-guards";
 import { getActiveOrganizationId } from "$lib/server/request-context";
 import { redirect } from "@sveltejs/kit";
 import type { LayoutServerLoad } from "./$types";
 
 export const load = (async (event) => {
-  const auth = event.locals.auth;
-
-  if (!auth) {
-    throw redirect(302, "/sign-in");
-  }
-
-  if (!auth.user.emailVerified) {
-    throw redirect(
-      302,
-      `/verify-email?email=${encodeURIComponent(auth.user.email)}`,
-    );
-  }
+  const auth = requireVerifiedUser(event);
 
   const organizations =
     await event.locals.container.authService.api.listOrganizations({

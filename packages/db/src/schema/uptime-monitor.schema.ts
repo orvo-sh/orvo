@@ -8,7 +8,7 @@ import {
   pgTable,
   primaryKey,
   text,
-  timestamp,
+  timestamp
 } from 'drizzle-orm/pg-core';
 
 import { relations } from 'drizzle-orm/relations';
@@ -32,7 +32,10 @@ const uptimeMonitor = pgTable(
     method: uptimeHttpMethod('method').notNull().default('GET'),
     followRedirects: boolean('follow_redirects').notNull().default(true),
     /** Status codes or inclusive ranges that count as success, e.g. {'200-299'}. */
-    expectedStatus: text('expected_status').array().notNull().default(sql`ARRAY['200-299']::text[]`),
+    expectedStatus: text('expected_status')
+      .array()
+      .notNull()
+      .default(sql`ARRAY['200-299']::text[]`),
     keyword: text('keyword'),
     keywordMode: uptimeKeywordMode('keyword_mode').notNull().default('contains'),
     intervalSeconds: integer('interval_seconds').notNull().default(60),
@@ -54,15 +57,21 @@ const uptimeMonitor = pgTable(
     updatedAt: timestamp('updated_at')
       .defaultNow()
       .$onUpdate(() => new Date())
-      .notNull(),
+      .notNull()
   },
   (table) => [
     index('uptime_monitor_app_id_idx').on(table.appId),
     index('uptime_monitor_app_status_idx').on(table.appId, table.status),
-    check('uptime_monitor_interval_check', sql`${table.intervalSeconds} IN (30, 60, 300, 600, 1800, 3600)`),
+    check(
+      'uptime_monitor_interval_check',
+      sql`${table.intervalSeconds} IN (30, 60, 300, 600, 1800, 3600)`
+    ),
     check('uptime_monitor_timeout_check', sql`${table.timeoutMs} BETWEEN 1000 AND 30000`),
-    check('uptime_monitor_streaks_check', sql`${table.failuresToDown} BETWEEN 1 AND 10 AND ${table.successesToUp} BETWEEN 1 AND 10`),
-  ],
+    check(
+      'uptime_monitor_streaks_check',
+      sql`${table.failuresToDown} BETWEEN 1 AND 10 AND ${table.successesToUp} BETWEEN 1 AND 10`
+    )
+  ]
 );
 
 /** Each region's latest result and streaks, written by ingest; the uptime worker decides status from these. */
@@ -82,9 +91,11 @@ const uptimeMonitorRegion = pgTable(
     lastDurationMs: integer('last_duration_ms').notNull(),
     lastError: text('last_error'),
     colo: text('colo').notNull(),
-    proberVersion: text('prober_version').notNull(),
+    proberVersion: text('prober_version').notNull()
   },
-  (table) => [primaryKey({ columns: [table.monitorId, table.region], name: 'uptime_monitor_region_pk' })],
+  (table) => [
+    primaryKey({ columns: [table.monitorId, table.region], name: 'uptime_monitor_region_pk' })
+  ]
 );
 
 const uptimeMonitorDestination = pgTable(
@@ -96,32 +107,38 @@ const uptimeMonitorDestination = pgTable(
     destinationId: text('destination_id')
       .notNull()
       .references(() => notificationDestination.id, { onDelete: 'cascade' }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull()
   },
   (table) => [
-    primaryKey({ columns: [table.uptimeMonitorId, table.destinationId], name: 'uptime_monitor_destination_pk' }),
-    index('uptime_monitor_destination_destination_id_idx').on(table.destinationId),
-  ],
+    primaryKey({
+      columns: [table.uptimeMonitorId, table.destinationId],
+      name: 'uptime_monitor_destination_pk'
+    }),
+    index('uptime_monitor_destination_destination_id_idx').on(table.destinationId)
+  ]
 );
 
 const uptimeMonitorRelations = relations(uptimeMonitor, ({ many }) => ({
   destinations: many(uptimeMonitorDestination),
-  regions: many(uptimeMonitorRegion),
+  regions: many(uptimeMonitorRegion)
 }));
 
 const uptimeMonitorRegionRelations = relations(uptimeMonitorRegion, ({ one }) => ({
-  monitor: one(uptimeMonitor, { fields: [uptimeMonitorRegion.monitorId], references: [uptimeMonitor.id] }),
+  monitor: one(uptimeMonitor, {
+    fields: [uptimeMonitorRegion.monitorId],
+    references: [uptimeMonitor.id]
+  })
 }));
 
 const uptimeMonitorDestinationRelations = relations(uptimeMonitorDestination, ({ one }) => ({
   monitor: one(uptimeMonitor, {
     fields: [uptimeMonitorDestination.uptimeMonitorId],
-    references: [uptimeMonitor.id],
+    references: [uptimeMonitor.id]
   }),
   destination: one(notificationDestination, {
     fields: [uptimeMonitorDestination.destinationId],
-    references: [notificationDestination.id],
-  }),
+    references: [notificationDestination.id]
+  })
 }));
 
 export {
@@ -133,5 +150,5 @@ export {
   uptimeMonitorRegion,
   uptimeMonitorRegionRelations,
   uptimeMonitorRelations,
-  uptimeMonitorStatus,
+  uptimeMonitorStatus
 };

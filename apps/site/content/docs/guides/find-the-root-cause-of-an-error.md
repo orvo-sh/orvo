@@ -1,6 +1,8 @@
 ---
 title: Find the root cause of an error
+seoTitle: How to find the root cause of an error
 description: Filter error logs and failed traces, follow Meta Trace links, and isolate the failing service or release.
+updated: 2026-12-31
 order: 3
 previous: guides/debug-a-slow-request
 next: guides/monitor-a-cron-job

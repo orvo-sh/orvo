@@ -28,7 +28,7 @@ const createGetAlertRule =
       });
 
       if (!rule) {
-        return err("Alert rule not found.");
+        return err("Alert rule not found.", "not_found");
       }
 
       const destinations = await db.query.alertRuleDestination.findMany({
@@ -46,7 +46,7 @@ const createGetAlertRule =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to get alert rule", error as Error);
+      logger.error("getAlertRule: failed to get alert rule", error as Error);
       return err("Failed to get alert rule.");
     }
   };

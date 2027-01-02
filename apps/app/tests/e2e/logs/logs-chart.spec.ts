@@ -9,7 +9,9 @@ import {
 
 test.use({ storageState: "tests/.auth/full-user.json" });
 
-test("clicking a chart bucket narrows the page to a time range", async ({ page }) => {
+test("clicking a chart bucket narrows the page to a time range", async ({
+  page,
+}) => {
   const app = await createLogsTestApp();
 
   await seedLogsForApp(app.id, [

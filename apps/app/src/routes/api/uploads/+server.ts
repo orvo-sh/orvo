@@ -21,8 +21,10 @@ const matchesProfileImageType = (data: Uint8Array, contentType: string) => {
         data[5] === 0x61
       );
     case "image/webp":
-      return startsWith([0x52, 0x49, 0x46, 0x46]) &&
-        startsWith([0x57, 0x45, 0x42, 0x50], 8);
+      return (
+        startsWith([0x52, 0x49, 0x46, 0x46]) &&
+        startsWith([0x57, 0x45, 0x42, 0x50], 8)
+      );
     default:
       return false;
   }
@@ -37,17 +39,32 @@ export const POST = (async ({ locals, request, url }) => {
   }
 
   const purpose =
-    url.searchParams.get("purpose") === "chat_attachment" ? "chat_attachment" : "image";
+    url.searchParams.get("purpose") === "chat_attachment"
+      ? "chat_attachment"
+      : "image";
   if (purpose === "image" && !locals.auth.user.emailVerified) {
-    return json({ message: "Verify your email before uploading." }, { status: 403 });
+    return json(
+      { message: "Verify your email before uploading." },
+      { status: 403 },
+    );
   }
 
-  const contentType = request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
+  const contentType = request.headers
+    .get("content-type")
+    ?.split(";", 1)[0]
+    ?.trim()
+    .toLowerCase();
   if (!contentType) {
     return json({ message: "File content type is required." }, { status: 400 });
   }
-  if (purpose === "image" && !PROFILE_IMAGE_MEDIA_TYPES.some((type) => type === contentType)) {
-    return json({ message: "This file type is not supported." }, { status: 415 });
+  if (
+    purpose === "image" &&
+    !PROFILE_IMAGE_MEDIA_TYPES.some((type) => type === contentType)
+  ) {
+    return json(
+      { message: "This file type is not supported." },
+      { status: 415 },
+    );
   }
 
   const contentLength = Number(request.headers.get("content-length") ?? 0);
@@ -83,7 +100,10 @@ export const POST = (async ({ locals, request, url }) => {
     offset += chunk.byteLength;
   }
   if (purpose === "image" && !matchesProfileImageType(data, contentType)) {
-    return json({ message: "File contents do not match the image type." }, { status: 415 });
+    return json(
+      { message: "File contents do not match the image type." },
+      { status: 415 },
+    );
   }
 
   const result = await locals.container.uploadService.uploadFile({

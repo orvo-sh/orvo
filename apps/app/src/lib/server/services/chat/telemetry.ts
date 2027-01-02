@@ -5,7 +5,12 @@ import type { StepResult, ToolSet } from "ai";
 // usage here, because a turn may include several model/tool steps.
 const createScoutTelemetry = (
   purpose: "conversation" | "title" | "compaction",
-  identity: { userId: string; organizationId: string; appId: string; chatId: string },
+  identity: {
+    userId: string;
+    organizationId: string;
+    appId: string;
+    chatId: string;
+  },
 ) => {
   const parent = context.active();
   const recorded = new Set<string>();

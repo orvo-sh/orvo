@@ -1,112 +1,70 @@
 ---
 title: Node.js
-description: Instrument Node.js services with OpenTelemetry HTTP/protobuf exporters, logger bridges, and clean HTTP spans.
+seoTitle: OpenTelemetry for Node.js scripts and services
+description: Configure Node.js OTLP export for custom spans, lifecycle-aware metrics, and logs in servers, scripts, and workers.
+updated: 2027-01-01
 order: 2
-previous: opentelemetry/overview
-next: opentelemetry/go
 ---
 
-# Node.js
+# OpenTelemetry for Node.js
 
-Instrument Node.js services using `@opentelemetry/sdk-node`, `@opentelemetry/auto-instrumentations-node`, and the OTLP HTTP/protobuf exporters.
+Start the OpenTelemetry Node SDK in a script, worker, or custom HTTP server. You can record application spans, metrics, and log records even if your application uses no web framework.
 
-## Install packages
+<!-- otel:framework-links -->
 
-```bash
-npm install \
-  @opentelemetry/sdk-node \
-  @opentelemetry/auto-instrumentations-node \
-  @opentelemetry/exporter-trace-otlp-proto \
-  @opentelemetry/exporter-metrics-otlp-proto \
-  @opentelemetry/exporter-logs-otlp-proto \
-  @opentelemetry/sdk-metrics \
-  @opentelemetry/sdk-logs
-```
+## Install and configure
 
-## Configure environment variables
+Use Node.js 22 or later with the current SDK generation. For the example, initialize a project with `npm init -y` if needed.
 
 ```sh
-OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
-OTEL_EXPORTER_OTLP_ENDPOINT=https://ingest.orvo.sh
-OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer YOUR_INGESTION_KEY"
-OTEL_SERVICE_NAME=checkout-api
-OTEL_RESOURCE_ATTRIBUTES="deployment.environment.name=production,service.version=9f82c1a4e7b6d5c3a2f1098e7d6c5b4a3f2e1d0c"
+npm install @opentelemetry/api@^1.10.0 @opentelemetry/sdk-node@^0.303.0
 ```
 
-Orvo reads `deployment.environment.name` first and falls back to `deployment.environment`, so both work cleanly.
+<!-- otel:otlp-env -->
 
-## Initialize the SDK
+## Run a standalone script
 
-Create `instrumentation.mjs` and load it before any framework or database imports:
+Create `job.mjs`. `NodeSDK` uses the OTLP exporters configured in the environment. Start it before creating instruments or importing dependencies you want to patch.
 
 ```javascript
-import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node';
-import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-proto';
-import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-proto';
-import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-proto';
-import { BatchLogRecordProcessor } from '@opentelemetry/sdk-logs';
-import { PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics';
+import { logs, metrics, SeverityNumber, trace } from '@opentelemetry/api';
 import { NodeSDK } from '@opentelemetry/sdk-node';
+import { setTimeout as delay } from 'node:timers/promises';
 
-const sdk = new NodeSDK({
-  traceExporter: new OTLPTraceExporter(),
-  metricReaders: [
-    new PeriodicExportingMetricReader({
-      exporter: new OTLPMetricExporter(),
-    }),
-  ],
-  logRecordProcessors: [
-    new BatchLogRecordProcessor(new OTLPLogExporter()),
-  ],
-  instrumentations: [getNodeAutoInstrumentations()],
-});
-
+const sdk = new NodeSDK();
 sdk.start();
 
-const shutdown = async () => {
+const completed = metrics.getMeter('billing').createCounter('billing.jobs.completed');
+const logger = logs.getLogger('billing');
+
+try {
+  await trace.getTracer('billing').startActiveSpan('billing.reconcile', async (span) => {
+    try {
+      await delay(50);
+      completed.add(1);
+      logger.emit({ severityNumber: SeverityNumber.INFO, body: 'Reconciliation completed' });
+    } finally {
+      span.end();
+    }
+  });
+} finally {
   await sdk.shutdown();
-  process.exit(0);
-};
-
-process.on('SIGTERM', shutdown);
-process.on('SIGINT', shutdown);
+}
 ```
 
-Start your application with `--import` (Node.js 20.6+) so auto-instrumentation patches modules before your server loads:
-
-```bash
-node --import ./instrumentation.mjs server.mjs
+```sh
+OTEL_TRACES_EXPORTER=otlp OTEL_METRICS_EXPORTER=otlp OTEL_LOGS_EXPORTER=otlp node job.mjs
 ```
 
-## Logs and trace correlation
+<!-- otel:verify-traces -->
 
-`@opentelemetry/auto-instrumentations-node` does **not** capture `console.log`—it bridges structured loggers such as **Pino** (`pino`) or **Winston** (`winston`) automatically when they are imported after `sdk.start()`. Using Pino inside an HTTP handler emits structured OTLP logs carrying the active span's `TraceId` and `SpanId` so Orvo displays the **Trace** link in [Logs](/docs/product/logs):
+Look for the `billing.reconcile` span, the `billing.jobs.completed` metric, and the reconciliation message in **Logs**. The SDK emits the log with the active span's context.
 
-```javascript
-import pino from 'pino';
+## Instrument an existing process
 
-const logger = pino();
+- To patch HTTP servers and clients or supported database drivers, install `@opentelemetry/auto-instrumentations-node` and use `node --require @opentelemetry/auto-instrumentations-node/register server.cjs` as the entrypoint. Use `OTEL_NODE_ENABLED_INSTRUMENTATIONS` to limit what loads. Follow the [ESM loading guidance](https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/opentelemetry-instrumentation#instrumentation-for-ecmascript-modules-esm-in-nodejs) for ESM dependencies.
+- With a programmatic setup, create a NodeSDK once and use its `instrumentations` option to register the instrumentation you need. If you use Pino or Winston, enable the relevant log bridge or collect structured stdout. Ordinary `console.log` output requires a collection path of its own.
+- For a long-running service, stop accepting traffic and drain work before awaiting `sdk.shutdown()`. For a short-lived script, flush before returning and avoid forcing exit immediately.
+- Keep route templates and metric dimensions bounded. Use explicit-bucket histograms when recording latency in Orvo.
 
-app.post('/v1/checkout', (req, res) => {
-  logger.info({ orderId: req.body.orderId }, 'starting checkout');
-  res.json({ ok: true });
-});
-```
-
-## HTTP span and metric conventions
-
-- **One `Server` span per request:** Auto-instrumentation creates one `Kind: Server` span per incoming HTTP request with `http.request.method`, templated `http.route`, and numeric `http.response.status_code`—which powers [Service map](/docs/product/service-map), [API monitoring dashboards](/docs/product/dashboards), and `$request.*` [Metrics](/docs/product/metrics).
-- **Status handling:** Let HTTP instrumentations mark 5xx failures as `Error` while leaving normal 4xx responses unset.
-- **Metrics:** Avoid configuring `ExponentialHistogram` aggregation views; Orvo ingests `Sum`, `Gauge`, and explicit-bucket `Histogram` instruments.
-
-## Troubleshooting
-
-- **Missing framework spans or logger correlation.** Confirm `--import ./instrumentation.mjs` runs before your application entrypoint (`server.mjs` or framework boot).
-- **Short-lived scripts or cron jobs drop spans.** Call `await sdk.shutdown()` before exiting so batch processors flush pending data.
-- **Port `4317` connection errors.** You installed or configured a gRPC exporter (`-grpc`); switch to the `-otlp-proto` packages and `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`.
-
-## Next steps
-
-- [Verify your setup](/docs/getting-started/verify-your-setup): Check spans, logs, and `$request.*` metrics in Orvo.
-- [Logs](/docs/product/logs): Filter JSON-parsed log bodies and jump to linked traces.
-- [Traces](/docs/product/traces): Inspect Node.js runtime, framework, and database waterfall icons.
+See the [Node.js instrumentation documentation](https://opentelemetry.io/docs/languages/js/getting-started/nodejs/) and [Collector setup](/docs/opentelemetry/collector).

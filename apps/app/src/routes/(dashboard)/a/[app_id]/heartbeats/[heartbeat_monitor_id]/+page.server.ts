@@ -50,10 +50,7 @@ export const load = (async ({ locals, params, parent }) => {
   ]);
 
   if (!monitorResult.success) {
-    error(
-      monitorResult.error === "Heartbeat monitor not found." ? 404 : 500,
-      monitorResult.error,
-    );
+    error(monitorResult.code === "not_found" ? 404 : 500, monitorResult.error);
   }
 
   if (

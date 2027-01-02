@@ -76,7 +76,7 @@
     {#if copyState === 'copied'}
       {#key copyCount}
         <span class="pointer-events-none absolute inset-0 motion-reduce:hidden" aria-hidden="true">
-          {#each confetti as [x, y, rotation]}
+          {#each confetti as [x, y, rotation], index (index)}
             <span
               class="confetti-piece"
               style:--x={`${x}px`}

@@ -249,6 +249,45 @@ const createDynamicTraceFilterAttribute = (
   availableOperators: traceStringOperators,
 });
 
+/** How each built-in attribute is queried: `outer` ones filter whole traces, `inner` ones spans. */
+const traceAttributeQueries = {
+  "trace.id": { kind: "column", scope: "outer", column: "trace_id" },
+  "trace.name": { kind: "column", scope: "outer", column: "name" },
+  "trace.status": { kind: "enum", scope: "outer", column: undefined },
+  "trace.duration": { kind: "duration", scope: "outer", column: undefined },
+  "trace.span_count": { kind: "number", scope: "outer", column: "span_count" },
+  "service.name": { kind: "column", scope: "inner", column: "service_name" },
+  "dependency.name": {
+    kind: "column",
+    scope: "inner",
+    column: `if(traces_raw.kind IN (3, 4), ${dependencyName(dependencyAddress("traces_raw."))}, '')`,
+  },
+  "deployment.environment": {
+    kind: "column",
+    scope: "inner",
+    column: deploymentEnvironmentColumn(),
+  },
+  "scope.name": { kind: "column", scope: "inner", column: "scope_name" },
+  "scope.version": { kind: "column", scope: "inner", column: "scope_version" },
+  "status.message": {
+    kind: "column",
+    scope: "inner",
+    column: "status_message",
+  },
+  ingestion_key_id: {
+    kind: "column",
+    scope: "inner",
+    column: "ingestion_key_id",
+  },
+} satisfies Record<
+  (typeof traceSearchBaseAttributes)[number]["key"],
+  {
+    kind: "column" | "enum" | "duration" | "number";
+    scope: "outer" | "inner";
+    column: string | undefined;
+  }
+>;
+
 const resolveTraceFilterAttributeDefinition = (attribute: string) => {
   const staticAttribute = traceSearchBaseAttributes.find(
     (value) => value.key === attribute,
@@ -256,44 +295,7 @@ const resolveTraceFilterAttributeDefinition = (attribute: string) => {
   if (staticAttribute) {
     return {
       ...staticAttribute,
-      kind:
-        staticAttribute.key === "trace.status"
-          ? ("enum" as const)
-          : staticAttribute.key === "trace.duration"
-            ? ("duration" as const)
-            : staticAttribute.key === "trace.span_count"
-              ? ("number" as const)
-            : ("column" as const),
-      column:
-        staticAttribute.key === "trace.id"
-          ? "trace_id"
-          : staticAttribute.key === "trace.name"
-            ? "name"
-            : staticAttribute.key === "trace.span_count"
-              ? "span_count"
-            : staticAttribute.key === "service.name"
-              ? "service_name"
-              : staticAttribute.key === "dependency.name"
-                ? `if(traces_raw.kind IN (3, 4), ${dependencyName(dependencyAddress('traces_raw.'))}, '')`
-                : staticAttribute.key === "deployment.environment"
-                ? deploymentEnvironmentColumn()
-                : staticAttribute.key === "scope.name"
-                  ? "scope_name"
-                  : staticAttribute.key === "scope.version"
-                    ? "scope_version"
-                    : staticAttribute.key === "status.message"
-                      ? "status_message"
-                      : staticAttribute.key === "ingestion_key_id"
-                        ? "ingestion_key_id"
-                        : undefined,
-      scope:
-        staticAttribute.key === "trace.id" ||
-        staticAttribute.key === "trace.name" ||
-        staticAttribute.key === "trace.status" ||
-        staticAttribute.key === "trace.duration" ||
-        staticAttribute.key === "trace.span_count"
-          ? ("outer" as const)
-          : ("inner" as const),
+      ...traceAttributeQueries[staticAttribute.key],
     };
   }
 

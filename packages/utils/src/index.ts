@@ -7,4 +7,3 @@ export { redact } from './redact.js';
 export { allOk, err, ok, type Result as ServiceResult } from './result.js';
 export { sleep } from './sleep.js';
 export { slugify } from './slugify.js';
-

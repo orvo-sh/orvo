@@ -24,8 +24,10 @@ export const load = (async ({ locals, params, parent }) => {
       }),
     ]);
 
+  if (!destinationsResult.success) error(500, destinationsResult.error);
+
   return {
-    destinationsResult,
+    destinations: destinationsResult.data.destinations,
     defaultRecipientsResult,
     slackIntegrationResult,
   };

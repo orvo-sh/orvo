@@ -22,10 +22,8 @@
             : "Try again in a moment."}
       </p>
     </div>
-    <Button
-      variant="outline"
-      size="sm"
-      href={`/a/${page.params.app_id}/overview`}>Back to overview</Button
+    <Button variant="outline" size="sm" href={`/a/${page.params.app_id}/home`}
+      >Back to Home</Button
     >
   </div>
 </PageContainer>

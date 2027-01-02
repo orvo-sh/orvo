@@ -102,7 +102,10 @@ const createSetAlertRuleEnabled =
       return ok(undefined);
     } catch (error) {
       recordError(error);
-      logger.error("Failed to update alert rule", error as Error);
+      logger.error(
+        "setAlertRuleEnabled: failed to update alert rule",
+        error as Error,
+      );
       return err("Failed to update alert rule.");
     }
   };

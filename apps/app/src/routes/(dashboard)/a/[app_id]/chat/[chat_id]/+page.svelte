@@ -10,7 +10,7 @@
 
 <PageContainer
   title={chat.activeSession?.thread.title ?? "Conversation"}
-  back={{ href: `/a/${page.params.app_id}/chat`, title: "Scout" }}
+  back={{ href: `/a/${page.params.app_id}/home`, title: "Chat" }}
   contentClass="p-0!"
   asideTitle="Conversations"
   asideHeader="mobile"

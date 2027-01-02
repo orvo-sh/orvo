@@ -1,6 +1,8 @@
 ---
 title: Reduce noisy alerts
+seoTitle: How to reduce noisy alerts and alert fatigue
 description: Tune Orvo evaluation windows, scope filters, repeat notifications, and incident dismissals to eliminate alert fatigue.
+updated: 2026-12-31
 order: 7
 previous: guides/create-useful-alerts
 next: guides/production-best-practices

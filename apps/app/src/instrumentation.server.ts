@@ -42,7 +42,11 @@ if (dev && (!orvoOtlpBaseUrl || !orvoIngestKey)) {
   );
 }
 
-if (orvoOtlpBaseUrl && orvoIngestKey && !telemetryGlobal.__orvoTelemetryInitialized) {
+if (
+  orvoOtlpBaseUrl &&
+  orvoIngestKey &&
+  !telemetryGlobal.__orvoTelemetryInitialized
+) {
   const { registerOptions } = createAddHookMessageChannel();
 
   register("import-in-the-middle/hook.mjs", import.meta.url, registerOptions);

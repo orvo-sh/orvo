@@ -1,4 +1,7 @@
 import { env } from '$env/dynamic/private';
+import { errorAttributes } from '@repo/uptime-core';
+
+import { statusLog } from './log';
 
 /**
  * Reads status documents with three layers, so an Orvo or R2 outage can't take a page down:
@@ -92,6 +95,7 @@ const createStore = async (platform: Platform) => {
   const edge = platform?.caches?.default;
   const waitUntil = platform?.context?.waitUntil.bind(platform.context) ?? (() => {});
   const cache = edge ? edgeCache(edge, waitUntil) : memoryCache;
+  const log = statusLog(platform);
 
   return {
     configured: bucket !== null,
@@ -113,7 +117,18 @@ const createStore = async (platform: Platform) => {
         return { body, stale: false };
       } catch (error) {
         const old = await cache.get(key, STALE_SECONDS).catch(() => null);
-        if (old) return { body: old.body, stale: true };
+        if (old) {
+          log.warn('status: bucket unreachable, serving a cached copy', {
+            key,
+            'cache.age_ms': Date.now() - old.storedAt,
+            ...errorAttributes(error)
+          });
+          return { body: old.body, stale: true };
+        }
+        log.error('status: bucket unreachable and nothing cached', {
+          key,
+          ...errorAttributes(error)
+        });
         throw error;
       }
     }

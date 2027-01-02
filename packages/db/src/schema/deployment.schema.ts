@@ -6,7 +6,7 @@ const deploymentStatus = pgEnum('deployment_status', [
   'in_progress',
   'success',
   'failed',
-  'rolled_back',
+  'rolled_back'
 ]);
 
 const deployment = pgTable(
@@ -31,25 +31,18 @@ const deployment = pgTable(
     updatedAt: timestamp('updated_at')
       .defaultNow()
       .$onUpdate(() => new Date())
-      .notNull(),
+      .notNull()
   },
   (table) => [
-    uniqueIndex('deployment_app_idempotency_uidx').on(
-      table.appId,
-      table.idempotencyKey,
-    ),
-    index('deployment_app_deployed_at_idx').on(
-      table.appId,
-      table.deployedAt,
-      table.id,
-    ),
+    uniqueIndex('deployment_app_idempotency_uidx').on(table.appId, table.idempotencyKey),
+    index('deployment_app_deployed_at_idx').on(table.appId, table.deployedAt, table.id),
     index('deployment_app_service_env_deployed_at_idx').on(
       table.appId,
       table.service,
       table.environment,
-      table.deployedAt,
-    ),
-  ],
+      table.deployedAt
+    )
+  ]
 );
 
 export { deployment, deploymentStatus };

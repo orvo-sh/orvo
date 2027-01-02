@@ -33,9 +33,6 @@ importers:
       '@aws-sdk/client-s3':
         specifier: ^3.985.0
         version: 3.1062.0
-      '@aws-sdk/s3-request-presigner':
-        specifier: ^3.985.0
-        version: 3.1062.0
       '@better-auth/core':
         specifier: 1.7.0-beta.10
         version: 1.7.0-beta.10(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.1)(@cloudflare/workers-types@4.20260702.1)(@opentelemetry/api@1.9.1)(better-call@1.3.7(zod@4.4.3))(jose@6.2.3)(kysely@0.28.17)(nanostores@1.3.0)
@@ -60,9 +57,6 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
-      '@opentelemetry/api-logs':
-        specifier: ^0.218.0
-        version: 0.218.0
       '@opentelemetry/auto-instrumentations-node':
         specifier: ^0.76.0
         version: 0.76.0(@opentelemetry/api@1.9.1)(@opentelemetry/core@2.7.1(@opentelemetry/api@1.9.1))
@@ -129,12 +123,6 @@ importers:
       better-call:
         specifier: 1.3.7
         version: 1.3.7(zod@4.4.3)
-      d3-force:
-        specifier: ^3.0.0
-        version: 3.0.0
-      d3-scale:
-        specifier: ^4.0.2
-        version: 4.0.2
       d3-selection:
         specifier: ^3.0.1
         version: 3.0.1
@@ -165,9 +153,6 @@ importers:
       mode-watcher:
         specifier: ^1.1.0
         version: 1.1.0(svelte@5.55.9(@typescript-eslint/types@8.57.1))
-      node-watcher:
-        specifier: ^0.0.4
-        version: 0.0.4
       pg-boss:
         specifier: ^12.7.1
         version: 12.8.0
@@ -432,6 +417,9 @@ importers:
 
   apps/status:
     dependencies:
+      '@fontsource-variable/geist':
+        specifier: ^5.2.8
+        version: 5.2.9
       '@repo/storage':
         specifier: workspace:*
         version: link:../../packages/storage
@@ -887,6 +875,15 @@ importers:
       vite-node:
         specifier: ^5.2.0
         version: 5.3.0(@types/node@24.12.0)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.22.3)(yaml@2.9.0)
+
+  tools/illustrations:
+    devDependencies:
+      '@playwright/test':
+        specifier: ^1.60.0
+        version: 1.60.0
+      sharp:
+        specifier: ^0.34.2
+        version: 0.34.5
 
   tools/screenshots:
     dependencies:
@@ -5826,11 +5823,6 @@ packages:
 
   node-releases@2.0.44:
     resolution: {integrity: sha512-5WUyunoPMsvvEhS8AxHtRzP+oA8UCkJ7YRxatWKjngndhDGLiqEVAQKWjFAiAiuL8zMRGzGSJxFnLetoa43qGQ==}
-
-  node-watcher@0.0.4:
-    resolution: {integrity: sha512-1zOsItTuz00ufxhnSDHodJevyygUo2aJY7KY8QWL77jqgkvYo82ssfsXV8ebu/lGq06HCvb94ueyGq2aYikRfA==}
-    engines: {'0': '>', '1': '=', '2': '0', '3': ., '4': '4', '5': ., '6': x}
-    hasBin: true
 
   non-error@0.1.0:
     resolution: {integrity: sha512-TMB1uHiGsHRGv1uYclfhivcnf0/PdFp2pNqRxXjncaAsjYMoisaQJI+SSZCqRq+VliwRTC8tsMQfmrWjDMhkPQ==}
@@ -12323,8 +12315,6 @@ snapshots:
       formdata-polyfill: 4.0.10
 
   node-releases@2.0.44: {}
-
-  node-watcher@0.0.4: {}
 
   non-error@0.1.0: {}
 

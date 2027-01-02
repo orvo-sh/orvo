@@ -1,14 +1,13 @@
 <script lang="ts">
   import ScoutChatScreenshot from '$lib/assets/scout-chat-screenshot.png';
-  import { PixelBackground } from '@repo/components/ui/pixel-background';
+  import Fringe from '$lib/crayon/fringe.svelte';
   import { IconArrowRight } from '@tabler/icons-svelte';
   import ScoutCapabilities from './scout-capabilities.svelte';
-
-  const transitionHeight = 640;
 </script>
 
-<section id="scout" class="relative pb-14 md:pb-20">
-  <div class="border-border relative z-10 border-t pt-14 pb-6 md:pt-20 md:pb-8">
+<section id="scout" class="bg-crayon-wash relative my-16 overflow-x-clip pb-14 md:my-24 md:pb-20">
+  <Fringe side="bottom" seed={8} color="var(--color-crayon-wash)" />
+  <div class="relative z-10 pt-14 pb-6 md:pt-20 md:pb-8">
     <div class="relative z-10 mx-auto w-full max-w-6xl px-3 md:px-6">
       <div class="mx-auto max-w-200 text-center">
         <div class="space-y-3">
@@ -17,20 +16,25 @@
           </h2>
           <p class="text-secondary-foreground text-lg leading-relaxed">
             Scout AI investigates your telemetry to help you understand what's happening and why.
-            Ask a question, explore the evidence, and follow the investigation wherever it leads
+            Ask a question, explore the evidence, and follow the investigation wherever it leads.
           </p>
         </div>
       </div>
 
       <div class="relative mx-auto mt-10 pb-8 md:mt-14 md:pb-10">
-        <img
-          src={ScoutChatScreenshot}
-          alt="Scout AI investigates a checkout error spike, compares latency and database connections, and recommends rolling back the payments deployment"
-          width="2160"
-          height="1230"
-          loading="lazy"
-          class="border-foreground/20 bg-card h-auto w-full rounded-xl border"
-        />
+        <!-- On phones the full window is too small to read, so frame the conversation instead. -->
+        <div
+          class="border-foreground/20 bg-card relative overflow-hidden rounded-xl border shadow-[0_24px_60px_-26px_rgba(16,23,34,0.35)]"
+        >
+          <img
+            src={ScoutChatScreenshot}
+            alt="Scout AI investigates a checkout error spike, compares latency and database connections, and recommends rolling back the payments deployment"
+            width="2160"
+            height="1230"
+            loading="lazy"
+            class="relative h-auto w-full max-w-none max-sm:left-[-55%] max-sm:w-[180%]"
+          />
+        </div>
       </div>
 
       <ScoutCapabilities />
@@ -38,28 +42,12 @@
       <div class="flex justify-center pt-8 md:pt-10">
         <a
           href="/docs/product/scout"
-          class="text-foreground bg-muted hover:bg-muted/80 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-base font-medium transition-colors"
+          class="text-foreground bg-background/70 hover:bg-background inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-base font-medium transition-colors"
         >
           Learn more about Scout AI
           <IconArrowRight class="size-4" aria-hidden="true" />
         </a>
       </div>
     </div>
-  </div>
-  <div class="pointer-events-none absolute inset-0">
-    <div class="bg-muted absolute inset-x-0 top-0" style={`bottom: ${transitionHeight}px`}></div>
-    <PixelBackground
-      colorScale={[0.72, 0.84, 1]}
-      class="text-muted"
-      ditherTransition
-      varySquareSize
-      upwardSpread="full"
-      {transitionHeight}
-      pixelDensity={1.6}
-      colorVariance={1.2}
-      darkPixelRatio={0.2}
-      animationSpeed={1.5}
-    />
-    <div class="from-muted absolute inset-x-0 top-0 h-56 bg-linear-to-b from-20% to-transparent"></div>
   </div>
 </section>

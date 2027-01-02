@@ -3,7 +3,6 @@ import {
   createBillingPortalInputSchema,
   getBillingStateInputSchema,
   startFreeTrialInputSchema,
-  updateBillingEmailInputSchema,
   updateOverageSettingsInputSchema,
 } from "$lib/server/services/billing";
 import { getActiveOrganizationId } from "$lib/server/request-context";
@@ -72,27 +71,6 @@ export const startFreeTrialCommand = command(
     }
 
     return event.locals.container.billingService.startFreeTrial(input, {
-      organizationId,
-      userId: event.locals.auth!.user.id,
-    });
-  },
-);
-
-export const updateBillingEmailCommand = command(
-  updateBillingEmailInputSchema,
-  (input) => {
-    const event = getRequestEvent();
-    const organizationId = getActiveOrganizationId(event);
-
-    if (!organizationId) {
-      return err("No active organization selected.");
-    }
-
-    if (!event.locals.container.billingService) {
-      return err("Billing is not configured.");
-    }
-
-    return event.locals.container.billingService.updateBillingEmail(input, {
       organizationId,
       userId: event.locals.auth!.user.id,
     });

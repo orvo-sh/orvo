@@ -139,7 +139,10 @@ const createGetUptimeHistory =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to load uptime history", error as Error);
+      logger.error(
+        "getUptimeHistory: failed to load uptime history",
+        error as Error,
+      );
       return err("Failed to load uptime history.");
     }
   };

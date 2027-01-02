@@ -66,7 +66,10 @@ const createDeleteUptimeMonitor =
       return ok(undefined);
     } catch (error) {
       recordError(error);
-      logger.error("Failed to delete uptime monitor", error as Error);
+      logger.error(
+        "deleteUptimeMonitor: failed to delete uptime monitor",
+        error as Error,
+      );
       return err("Failed to delete uptime monitor.");
     }
   };

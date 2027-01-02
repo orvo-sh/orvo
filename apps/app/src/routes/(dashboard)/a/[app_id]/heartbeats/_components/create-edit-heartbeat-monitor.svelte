@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settleCommand } from "$lib/utils/settle-command";
   import { track } from "@repo/analytics";
   import { goto, invalidateAll } from "$app/navigation";
   import { resolve } from "$app/paths";
@@ -114,11 +115,13 @@
       destinationIds: selectedDestinationIds,
     };
     const result = heartbeatMonitor
-      ? await updateHeartbeatMonitorCommand({
-          id: heartbeatMonitor.id,
-          ...payload,
-        })
-      : await createHeartbeatMonitorCommand(payload);
+      ? await settleCommand(
+          updateHeartbeatMonitorCommand({
+            id: heartbeatMonitor.id,
+            ...payload,
+          }),
+        )
+      : await settleCommand(createHeartbeatMonitorCommand(payload));
 
     if (!result.success) {
       submitting = false;

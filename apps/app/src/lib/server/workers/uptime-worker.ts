@@ -10,6 +10,7 @@ class UptimeWorker extends BaseWorker {
     logger: Logger,
     private uptimeService: {
       evaluateUptimeMonitors: () => Promise<unknown>;
+      checkProberHealth: () => Promise<unknown>;
     },
   ) {
     super(logger, "UptimeWorker");
@@ -17,6 +18,7 @@ class UptimeWorker extends BaseWorker {
 
   protected async run() {
     await this.uptimeService.evaluateUptimeMonitors();
+    await this.uptimeService.checkProberHealth();
   }
 }
 

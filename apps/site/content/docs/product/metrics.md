@@ -1,6 +1,8 @@
 ---
 title: Metrics
+seoTitle: Metrics monitoring and exploration
 description: Explore OTLP metrics and trace-derived request signals, choose aggregations, and overlay deployments.
+updated: 2026-12-31
 order: 5
 previous: product/service-map
 next: product/dashboards
@@ -59,7 +61,7 @@ Monotonic sums handle both `delta` and `cumulative` temporality (including count
 
 ## Deployment markers
 
-When [Deployments](/docs/product/deployments) fall inside the selected time range, a **Deploys (`N`)** button appears next to the aggregation picker. Toggling it overlays vertical release lines and pins across the chart (persisted in your browser preference across Overview, Dashboards, and Metrics). Pins within 20 px cluster together using the highest-priority status color (`failed` > `rolled_back` > `in_progress` > `success`). Hover or focus a pin to inspect version, service, environment, author, and commit message, or click through to the deployment detail page.
+When [Deployments](/docs/product/deployments) fall inside the selected time range, a **Deploys (`N`)** button appears next to the aggregation picker. Toggling it overlays vertical release lines and pins across the chart (persisted in your browser preference across Home, Dashboards, and Metrics). Pins within 20 px cluster together using the highest-priority status color (`failed` > `rolled_back` > `in_progress` > `success`). Hover or focus a pin to inspect version, service, environment, author, and commit message, or click through to the deployment detail page.
 
 ## Query metrics from an assistant
 

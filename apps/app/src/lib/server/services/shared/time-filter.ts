@@ -25,8 +25,7 @@ const timeFilterSchema = z.discriminatedUnion("kind", [
     })
     .refine(
       (value) =>
-        new Date(value.start).getTime() <=
-        new Date(value.end).getTime(),
+        new Date(value.start).getTime() <= new Date(value.end).getTime(),
       {
         message: "start must be less than or equal to end",
         path: ["end"],

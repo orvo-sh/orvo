@@ -1,6 +1,6 @@
 import { error } from "@sveltejs/kit";
 
-export const load = (async ({ depends, locals, params }) => {
+export const load = async ({ depends, locals, params }) => {
   depends(`app:trace:${params.app_id}:${params.trace_id}`);
 
   const result = await locals.container.tracesService.getTrace(
@@ -13,4 +13,4 @@ export const load = (async ({ depends, locals, params }) => {
   return {
     spans: result.data.spans,
   };
-});
+};

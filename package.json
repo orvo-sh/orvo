@@ -15,6 +15,8 @@
     "build:demo": "pnpm --filter @orvo/demo run build",
     "dev:screenshots": "pnpm --filter @orvo/screenshots run dev",
     "capture:screenshots": "pnpm --filter @orvo/screenshots run capture",
+    "dev:illustrations": "pnpm --filter @orvo/illustrations run dev",
+    "render:illustration": "pnpm --filter @orvo/illustrations run render",
     "bench": "pnpm --filter @orvo/benchmarks run bench",
     "bench:list": "pnpm --filter @orvo/benchmarks run list",
     "bench:run": "pnpm --filter @orvo/benchmarks run run",

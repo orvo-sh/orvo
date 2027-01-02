@@ -12,7 +12,6 @@ import { createEvaluateDueMonitors } from "./methods/evaluate-due-monitors";
 import { createGetHeartbeatCheckInHistory } from "./methods/get-heartbeat-check-in-history";
 import { createGetHeartbeatMonitor } from "./methods/get-heartbeat-monitor";
 import { createListHeartbeatMonitors } from "./methods/list-heartbeat-monitors";
-import { createRecordHeartbeatCheckInBySecret } from "./methods/record-heartbeat-check-in-by-secret";
 import { createRegenerateHeartbeatMonitorSecret } from "./methods/regenerate-heartbeat-monitor-secret";
 import { createSendHeartbeatMonitorTestAlert } from "./methods/send-heartbeat-monitor-test-alert";
 import { createToggleHeartbeatMonitorPaused } from "./methods/toggle-heartbeat-monitor-paused";
@@ -22,7 +21,6 @@ import {
   createHeartbeatMonitorsInputSchema,
   deleteHeartbeatMonitorInputSchema,
   getHeartbeatMonitorInputSchema,
-  recordHeartbeatCheckInBySecretInputSchema,
   regenerateHeartbeatMonitorSecretInputSchema,
   sendHeartbeatMonitorTestAlertInputSchema,
   toggleHeartbeatMonitorPausedInputSchema,
@@ -66,9 +64,6 @@ class HeartbeatService {
   >;
   private sendHeartbeatMonitorTestAlertMethod: ReturnType<
     typeof createSendHeartbeatMonitorTestAlert
-  >;
-  private recordHeartbeatCheckInBySecretMethod: ReturnType<
-    typeof createRecordHeartbeatCheckInBySecret
   >;
   private evaluateDueMonitorsMethod: ReturnType<
     typeof createEvaluateDueMonitors
@@ -153,14 +148,6 @@ class HeartbeatService {
         logger: this.logger,
         config,
       });
-    this.recordHeartbeatCheckInBySecretMethod =
-      createRecordHeartbeatCheckInBySecret({
-        subscriptionRequired: config.subscriptionRequired,
-        db,
-        logger: this.logger,
-        incidentService,
-        insertHeartbeatDeliveries,
-      });
     this.evaluateDueMonitorsMethod = createEvaluateDueMonitors({
       subscriptionRequired: config.subscriptionRequired,
       db,
@@ -235,12 +222,6 @@ class HeartbeatService {
     context: { appId: string },
   ) {
     return this.sendHeartbeatMonitorTestAlertMethod(input, context);
-  }
-
-  async recordHeartbeatCheckInBySecret(
-    input: z.input<typeof recordHeartbeatCheckInBySecretInputSchema>,
-  ) {
-    return this.recordHeartbeatCheckInBySecretMethod(input);
   }
 
   async evaluateDueMonitors() {

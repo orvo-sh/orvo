@@ -19,7 +19,12 @@ afterAll(async () => {
   await provider.shutdown();
   trace.disable();
 });
-const identity = { userId: "user-1", organizationId: "org-1", appId: "app-1", chatId: "chat-1" };
+const identity = {
+  userId: "user-1",
+  organizationId: "org-1",
+  appId: "app-1",
+  chatId: "chat-1",
+};
 const step = (stepNumber = 0) =>
   ({
     callId: "call-1",
@@ -51,7 +56,14 @@ test("emits one usage span for each model step without prompts or aggregate doub
       "orvo.app.id": "app-1",
       "orvo.chat.id": "chat-1",
     });
-    expect(Object.keys(span.attributes).some((key) => /name$|email/.test(key) && key !== "gen_ai.provider.name" && key !== "gen_ai.operation.name")).toBe(false);
+    expect(
+      Object.keys(span.attributes).some(
+        (key) =>
+          /name$|email/.test(key) &&
+          key !== "gen_ai.provider.name" &&
+          key !== "gen_ai.operation.name",
+      ),
+    ).toBe(false);
   }
   expect(spans[0].kind).toBe(SpanKind.CLIENT);
   expect(spans[0].attributes).toMatchObject({
@@ -81,7 +93,9 @@ test("does not turn missing or invalid usage into zero and distinguishes title c
   missing.usage.totalTokens = undefined;
   createScoutTelemetry("title", identity)(missing);
   expect(exporter.getFinishedSpans()[0].attributes).toMatchObject({
-    "user.id": "user-1", "orvo.organization.id": "org-1", "orvo.chat.id": "chat-1",
+    "user.id": "user-1",
+    "orvo.organization.id": "org-1",
+    "orvo.chat.id": "chat-1",
   });
   expect(exporter.getFinishedSpans()[0].attributes).not.toHaveProperty(
     "gen_ai.usage.input_tokens",
@@ -114,14 +128,27 @@ test("usage spans are retained when the configured sampler drops ordinary traces
   );
 });
 
-
 test("separate chats do not share user attribution", () => {
-  const other = { ...identity, userId: "user-2", organizationId: "org-2", chatId: "chat-2" };
+  const other = {
+    ...identity,
+    userId: "user-2",
+    organizationId: "org-2",
+    chatId: "chat-2",
+  };
   const first = createScoutTelemetry("conversation", identity);
   const second = createScoutTelemetry("conversation", other);
   second(step());
   first(step());
-  expect(exporter.getFinishedSpans().map((span) => [span.attributes["user.id"], span.attributes["orvo.organization.id"], span.attributes["orvo.chat.id"]])).toEqual([
-    ["user-2", "org-2", "chat-2"], ["user-1", "org-1", "chat-1"],
+  expect(
+    exporter
+      .getFinishedSpans()
+      .map((span) => [
+        span.attributes["user.id"],
+        span.attributes["orvo.organization.id"],
+        span.attributes["orvo.chat.id"],
+      ]),
+  ).toEqual([
+    ["user-2", "org-2", "chat-2"],
+    ["user-1", "org-1", "chat-1"],
   ]);
 });

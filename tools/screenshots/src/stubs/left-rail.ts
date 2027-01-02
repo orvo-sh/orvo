@@ -1,4 +1,4 @@
-import Host from "@app/lib/left-rail/left-rail-host.svelte";
+import Host from '@app/lib/left-rail/left-rail-host.svelte';
 
 const useLeftRail = () => undefined;
 

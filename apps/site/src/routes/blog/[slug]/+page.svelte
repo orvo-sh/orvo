@@ -1,8 +1,9 @@
 <script lang="ts">
   /* eslint-disable svelte/no-navigation-without-resolve -- category links append a query string to resolve('/blog') */
   import { resolve } from '$app/paths';
+  import SocialImage from '$lib/social-image.svelte';
   import DecieAvatar from '$lib/assets/decie-avatar.jpg';
-  import { IconChevronDown, IconChevronLeft } from '@tabler/icons-svelte';
+  import { IconChevronDown } from '@tabler/icons-svelte';
   import CtaSection from '../../(home)/_components/cta-section.svelte';
   import BlogToc from '../_components/blog-toc.svelte';
   import SidebarCta from '../_components/sidebar-cta.svelte';
@@ -66,10 +67,10 @@
   <meta property="og:url" content={data.canonicalUrl} />
   <meta property="og:site_name" content="Orvo" />
   <meta property="article:published_time" content={data.date} />
-  <meta name="twitter:card" content={data.cover ? 'summary_large_image' : 'summary'} />
   <meta name="twitter:title" content={data.title} />
   <meta name="twitter:description" content={data.description} />
   {#if data.cover}
+    <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content={new URL(data.cover.src, data.canonicalUrl).href} />
     <meta property="og:image:alt" content={data.cover.alt} />
     <meta property="og:image:width" content={String(data.cover.width)} />
@@ -85,20 +86,16 @@
   {/if}
 </svelte:head>
 
+{#if !data.cover}
+  <SocialImage />
+{/if}
+
 <main class="mx-auto w-full max-w-6xl px-3 pt-28 sm:px-6 md:pt-32">
   <div
     class="mx-auto max-w-[65ch] lg:grid lg:max-w-none lg:grid-cols-[minmax(0,65ch)_14rem] lg:justify-center lg:gap-12 xl:gap-16"
   >
     <div>
-      <a
-        href={resolve('/blog')}
-        class="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm transition-colors"
-      >
-        <IconChevronLeft class="size-4" />
-        Blog
-      </a>
-
-      <header class="mt-8 border-b pb-8">
+      <header class="border-b pb-8">
         <div class="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <a
             href={`${resolve('/blog')}?category=${data.category.toLowerCase()}`}
@@ -173,7 +170,8 @@
     </div>
 
     <aside class="hidden lg:block" aria-label="Article sidebar">
-      <div class="sticky top-28">
+      <!-- Sticks exactly where it starts (the page's md:pt-32), so it never shifts. -->
+      <div class="sticky top-32">
         {#if data.toc.length}
           <BlogToc headings={data.toc} {activeHeading} />
         {/if}
@@ -181,17 +179,13 @@
       </div>
     </aside>
   </div>
-
-  <div class="mt-16 border-t">
-    <CtaSection placement="blog_article_cta" />
-  </div>
 </main>
 
-<style>
-  article :global(:not(pre) > code) {
-    overflow-wrap: anywhere;
-  }
+<div class="mt-16 md:mt-32">
+  <CtaSection placement="blog_article_cta" />
+</div>
 
+<style>
   article :global(h2[id]),
   article :global(h3[id]) {
     scroll-margin-top: 7rem;

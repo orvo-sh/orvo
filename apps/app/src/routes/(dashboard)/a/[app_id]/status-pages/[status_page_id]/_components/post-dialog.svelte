@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settleCommand } from "$lib/utils/settle-command";
   import { invalidateAll } from "$app/navigation";
   import {
     addStatusPagePostUpdateCommand,
@@ -74,18 +75,22 @@
   const submit = async () => {
     submitting = true;
     const result = post
-      ? await addStatusPagePostUpdateCommand({ postId: post.id, status, body })
-      : await createStatusPagePostCommand({
-          pageId,
-          kind,
-          title,
-          status,
-          impact,
-          componentIds,
-          body,
-          startsAt: kind === "maintenance" ? new Date(startsAt) : null,
-          endsAt: kind === "maintenance" ? new Date(endsAt) : null,
-        });
+      ? await settleCommand(
+          addStatusPagePostUpdateCommand({ postId: post.id, status, body }),
+        )
+      : await settleCommand(
+          createStatusPagePostCommand({
+            pageId,
+            kind,
+            title,
+            status,
+            impact,
+            componentIds,
+            body,
+            startsAt: kind === "maintenance" ? new Date(startsAt) : null,
+            endsAt: kind === "maintenance" ? new Date(endsAt) : null,
+          }),
+        );
     submitting = false;
     if (!result.success) {
       toast.error(result.error);

@@ -79,14 +79,12 @@ const createUpdateUptimeMonitor =
           .delete(uptimeMonitorDestination)
           .where(eq(uptimeMonitorDestination.uptimeMonitorId, id));
         if (destinationIds.length > 0) {
-          await tx
-            .insert(uptimeMonitorDestination)
-            .values(
-              destinationIds.map((destinationId) => ({
-                uptimeMonitorId: id,
-                destinationId,
-              })),
-            );
+          await tx.insert(uptimeMonitorDestination).values(
+            destinationIds.map((destinationId) => ({
+              uptimeMonitorId: id,
+              destinationId,
+            })),
+          );
         }
         return true;
       });
@@ -103,7 +101,10 @@ const createUpdateUptimeMonitor =
       return ok({ id });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to update uptime monitor", error as Error);
+      logger.error(
+        "updateUptimeMonitor: failed to update uptime monitor",
+        error as Error,
+      );
       return err("Failed to update uptime monitor.");
     }
   };
