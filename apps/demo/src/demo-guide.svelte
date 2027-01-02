@@ -18,12 +18,15 @@
     isCompletion?: boolean;
   };
 
-  const DISMISSED_KEY = "orvo-demo-coachmark-dismissed";
-  const PROGRESS_KEY = "orvo-demo-coachmark-progress";
+  const DISMISSED_KEY = "orvo-demo-coachmark-v2-dismissed";
+  const PROGRESS_KEY = "orvo-demo-coachmark-v2-progress";
 
   const readStoredFlag = (key: string) => {
     try {
-      return typeof sessionStorage !== "undefined" && sessionStorage.getItem(key) === "1";
+      return (
+        typeof sessionStorage !== "undefined" &&
+        sessionStorage.getItem(key) === "1"
+      );
     } catch {
       return false;
     }
@@ -40,7 +43,6 @@
   };
 
   let dismissed = $state(readStoredFlag(DISMISSED_KEY));
-  let poolInspected = $state(readStoredFlag(`${PROGRESS_KEY}:pool`));
   let completed = $state(readStoredFlag(`${PROGRESS_KEY}:done`));
   let domRevision = $state(0);
   let viewportRevision = $state(0);
@@ -74,6 +76,7 @@
   });
 
   const scrolledKeys = new Set<string>();
+  let guideHome: HTMLElement | null = null;
 
   const setCoordsIfChanged = (next: typeof coords) => {
     if (
@@ -106,13 +109,38 @@
   const restart = () => {
     dismissed = false;
     completed = false;
-    poolInspected = false;
     scrolledKeys.clear();
     writeStoredFlag(DISMISSED_KEY, false);
     writeStoredFlag(`${PROGRESS_KEY}:done`, false);
-    writeStoredFlag(`${PROGRESS_KEY}:pool`, false);
     void goto(DEFAULT_PATH, { state: {} });
     domRevision += 1;
+  };
+
+  const guideBack = () => {
+    const section = page.url.pathname.split("/")[3];
+    if (section === "logs" && page.url.searchParams.has("log")) {
+      const url = new URL(page.url);
+      url.searchParams.delete("log");
+      void goto(url);
+      return;
+    }
+    if (section === "logs") {
+      void goto(
+        "/a/app_orvo/traces/8f3a9c2e7b104d65a1f092bc4e836d70?span=pool",
+      );
+      return;
+    }
+    if (section === "traces" && page.params.trace_id) {
+      const params = new URLSearchParams(page.url.searchParams);
+      params.delete("span");
+      void goto(`/a/app_orvo/traces?${params}`);
+      return;
+    }
+    void goto(
+      section === "traces"
+        ? "/a/app_orvo/deployments/dep_v2_14_3"
+        : DEFAULT_PATH,
+    );
   };
 
   const isVisibleElement = (el: Element | null): el is HTMLElement => {
@@ -147,23 +175,15 @@
     params.getAll("filter").some((raw) => {
       try {
         const filter = JSON.parse(raw);
-        return ["trace_id", "trace.id"].includes(filter.attribute) &&
-          filter.operator === "eq" && filter.value === "cartlane-checkout";
-      } catch { return false; }
+        return (
+          ["trace_id", "trace.id"].includes(filter.attribute) &&
+          filter.operator === "eq" &&
+          filter.value === "8f3a9c2e7b104d65a1f092bc4e836d70"
+        );
+      } catch {
+        return false;
+      }
     });
-
-  $effect(() => {
-    const pathname = page.url.pathname;
-    const span = page.url.searchParams.get("span");
-    if (
-      pathname.endsWith("/traces/cartlane-checkout") &&
-      span === "pool" &&
-      !poolInspected
-    ) {
-      poolInspected = true;
-      writeStoredFlag(`${PROGRESS_KEY}:pool`, true);
-    }
-  });
 
   // Resolve only real, currently rendered controls. Route state supplies the
   // record/selection evidence; DOM changes only refresh portal and menu targets.
@@ -174,60 +194,121 @@
     const [, , , section = "overview", id] = page.url.pathname.split("/");
     const params = page.url.searchParams;
     const mobile = typeof window !== "undefined" && window.innerWidth < 768;
-    const step = (key: string, number: string, text: string, selector: string,
-      side: Side = "bottom", noAutoScroll = false): StepCandidate => ({
-        key, step: number, text, preferredSide: side, noAutoScroll,
-        findTarget: () => firstVisible(selector),
-      });
-    const logsLink = 'a[href="/a/app_orvo/logs"]';
-    const closeSpan = '[data-slot="sheet-content"] button[aria-label^="Close"]';
-    const errorTraces = 'section[aria-label="Explore telemetry"] a[href*="trace.status"]';
-
+    const step = (
+      key: string,
+      number: string,
+      text: string,
+      selector: string,
+      side: Side = "bottom",
+      noAutoScroll = false,
+    ): StepCandidate => ({
+      key,
+      step: number,
+      text,
+      preferredSide: side,
+      noAutoScroll,
+      findTarget: () => firstVisible(selector),
+    });
+    const errorTraces =
+      'section[aria-label="Explore telemetry"] a[href*="trace.status"]';
+    const featured = "8f3a9c2e7b104d65a1f092bc4e836d70";
     if (section === "overview") {
-      const popup = '[aria-label="Deployment details"] a[href$="dep_v2_14_3"]';
-      if (firstVisible(popup)) return step("release-popup", "1/4",
-        "Open v2.14.3 to compare the release.", popup, "top", true);
-      return { ...step("release-pin", "1/4",
-        "Checkout errors rose. Inspect deployment v2.14.3.",
-        '[aria-label="Inspect deployment v2.14.3"]', "top"),
-        measureEl: (el) => el.firstElementChild instanceof HTMLElement ? el.firstElementChild : el };
+      // The native release popover owns the next action; never stack two tips.
+      if (firstVisible('[aria-label="Deployment details"]')) return null;
+      return {
+        ...step(
+          "release-pin",
+          "1 of 6 · Release",
+          "Cartlane’s checkout errors rose after v2.14.3. Follow one failed payment to find why. Start with the release marker.",
+          '[aria-label="Inspect deployment v2.14.3"]',
+          "top",
+        ),
+        measureEl: (el) =>
+          el.firstElementChild instanceof HTMLElement
+            ? el.firstElementChild
+            : el,
+      };
     }
-    if (section === "deployments" && !id) return step("release-row", "1/4",
-      "Open deployment v2.14.3.",
-      '[data-slot="sidebar-inset"] a[href$="/deployments/dep_v2_14_3"]');
+    if (section === "deployments" && !id)
+      return step(
+        "release-row",
+        "1 of 6 · Release",
+        "Open v2.14.3, the payments release just before errors rose.",
+        '[data-slot="sidebar-inset"] a[href$="/deployments/dep_v2_14_3"]',
+      );
     if (section === "deployments" && id === "dep_v2_14_3") {
       if (mobile && !isInViewport(firstVisible(errorTraces), 36))
-        return step("comparison", "2/4", "Errors rose after this release. Compare the charts, then scroll to Error traces.",
-          'section[aria-label="Performance comparison"] h2', "top", true);
-      return step("error-traces", "2/4", "Inspect failed requests from v2.14.3.", errorTraces, "top", mobile);
+        return step(
+          "comparison",
+          "2 of 6 · Regression",
+          "Errors rose from 0.42% to 2.38%; p95 more than doubled. Scroll to Error traces to follow a failed request.",
+          'section[aria-label="Performance comparison"] h2',
+          "bottom",
+          true,
+        );
+      return step(
+        "error-traces",
+        "2 of 6 · Regression",
+        "Errors rose 0.42% → 2.38%. Open Error traces.",
+        errorTraces,
+        "bottom",
+        mobile,
+      );
     }
     if (section === "traces") {
-      if (id && id !== "cartlane-checkout") return null;
-      if (!poolInspected) return id
-        ? { ...step("pool", "3/4", "Select the 1.80s database connection wait.", '[data-span-id="pool"]'),
-            measureEl: (el) => el.firstElementChild instanceof HTMLElement ? el.firstElementChild : el }
-        : step("checkout", "3/4", "Open the failed POST /v1/checkout trace.", '[data-trace-id="cartlane-checkout"]');
-      if (firstVisible(closeSpan)) return step("close-span", "4/4",
-        "The pool timed out. Close details to follow its logs.", closeSpan);
-      if (firstVisible(logsLink)) return step("logs-nav", "4/4", "Open Logs to follow this request.", logsLink, "right");
-      return id
-        ? step("back", "4/4", "Return to Traces to open navigation.", 'a[aria-label="Back to traces"]')
-        : step("menu", "4/4", "Open navigation, then Logs.", '[data-sidebar="trigger"]');
+      if (id && id !== featured) return null;
+      if (!id)
+        return step(
+          "checkout",
+          "3 of 6 · Request",
+          "Open the failed 1.84s checkout. Its 28 spans show where the time went.",
+          `[data-trace-id="${featured}"]`,
+          "bottom",
+        );
+      if (params.get("span") === "pool")
+        return step(
+          "correlate",
+          "5 of 6 · Correlate",
+          "A 1.80s wait, no idle connections. Open this trace’s logs with its ID and time range already set.",
+          "[data-demo-correlated-logs]",
+          mobile ? "bottom" : "left",
+        );
+      return {
+        ...step(
+          "pool",
+          "4 of 6 · Bottleneck",
+          "Select postgres.pool.acquire: almost the whole request is spent waiting for a connection.",
+          '[data-span-id="pool"]',
+          "right",
+        ),
+        measureEl: (el) =>
+          ((mobile
+            ? el.firstElementChild
+            : el.querySelector(
+                ":scope > div:nth-child(2) .absolute.top-1\\/2",
+              )) as HTMLElement) ?? el,
+      };
     }
-    if (section !== "logs" || !poolInspected) return null;
-    if (hasTraceIdFilter(params) && params.get("log") === "cartlane-003") {
-      const evidence = step("confirmed", "4/4",
-        "Pool timeout confirmed: 20 active connections, none idle. Explore freely.",
-        '[data-testid="log-detail-panel"] > section:first-child', mobile ? "bottom" : "left", true);
+    if (section !== "logs" || !hasTraceIdFilter(params)) return null;
+    if (params.get("log") === "cartlane-003") {
+      const evidence = step(
+        "confirmed",
+        "6 of 6 · Finding",
+        "Checkout failed waiting for PostgreSQL: 20 active connections, none idle. The regression follows v2.14.3. Review its timeout change and pool capacity.",
+        '[data-testid="log-detail-panel"] > section:first-child',
+        mobile ? "bottom" : "left",
+        true,
+      );
       evidence.isCompletion = true;
       return evidence;
     }
-    if (hasTraceIdFilter(params)) return step("timeout-log", "4/4",
-      "Open the payments-service pool timeout log.", '[data-log-id="cartlane-003"]');
-    // Let the product's own filter picker teach attribute → operator → value.
-    if (document.querySelector('[data-testid="logs-toolbar"] .rounded-b-none')) return null;
-    return step("filter", "4/4", "Filter by Trace ID = cartlane-checkout.",
-      '[data-testid="logs-toolbar"] > div:first-child', "bottom");
+    return step(
+      "timeout-log",
+      "6 of 6 · Evidence",
+      "One request, eight events, in time order. Open the payments timeout.",
+      '[data-log-id="cartlane-003"]',
+      "bottom",
+    );
   });
 
   const findNearestScrollParent = (el: HTMLElement): HTMLElement | null => {
@@ -265,6 +346,21 @@
 
   const updatePosition = () => {
     const candidate = activeStep;
+    const target = candidate?.findTarget();
+    const modal = target?.closest('[data-slot="sheet-content"]');
+    if (guideRootEl && target && modal && window.innerWidth < 768) {
+      // On a phone, place the anchored tip in the sheet's flow. Evidence stays
+      // readable and the sheet's native focus/outside-click boundary is intact.
+      const anchor =
+        candidate?.key === "correlate" ? target.parentElement : target;
+      if (anchor?.parentElement && anchor.nextElementSibling !== guideRootEl)
+        anchor.after(guideRootEl);
+      guideRootEl.dataset.inline = "true";
+    } else if (guideRootEl && guideHome) {
+      delete guideRootEl.dataset.inline;
+      if (guideRootEl.parentElement !== guideHome)
+        guideHome.appendChild(guideRootEl);
+    }
     if (!candidate || !tooltipEl) {
       setCoordsIfChanged({ ...coords, visible: false });
       return;
@@ -278,7 +374,9 @@
 
     ensureScrolledIntoContainerOnce(candidate, rawTarget);
 
-    const anchorEl = candidate.measureEl ? candidate.measureEl(rawTarget) : rawTarget;
+    const anchorEl = candidate.measureEl
+      ? candidate.measureEl(rawTarget)
+      : rawTarget;
     const rect = anchorEl.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
@@ -294,6 +392,12 @@
     }
 
     const margin = 12;
+    const contentLeft = Math.max(
+      0,
+      document
+        .querySelector('[data-slot="sidebar-inset"]')
+        ?.getBoundingClientRect().left ?? 0,
+    );
     const gap = 10;
     const tipRect = tooltipEl.getBoundingClientRect();
     const tipW = tipRect.width || Math.min(280, vw - 24);
@@ -302,16 +406,20 @@
     const visLeft = Math.max(margin, rect.left);
     const visRight = Math.min(vw - margin, rect.right);
     const anchorX =
-      visRight >= visLeft ? (visLeft + visRight) / 2 : rect.left + rect.width / 2;
+      visRight >= visLeft
+        ? (visLeft + visRight) / 2
+        : rect.left + rect.width / 2;
     const visTop = Math.max(margin, rect.top);
     const visBottom = Math.min(vh - margin, rect.bottom);
     const anchorY =
-      visBottom >= visTop ? (visTop + visBottom) / 2 : rect.top + rect.height / 2;
+      visBottom >= visTop
+        ? (visTop + visBottom) / 2
+        : rect.top + rect.height / 2;
 
     const space: Record<Side, number> = {
       top: rect.top - margin - gap,
       bottom: vh - rect.bottom - margin - gap,
-      left: rect.left - margin - gap,
+      left: rect.left - contentLeft - margin - gap,
       right: vw - rect.right - margin - gap,
     };
 
@@ -327,47 +435,108 @@
       left: ["left", "top", "bottom", "right"],
     };
 
-    const side =
-      fallbacks[candidate.preferredSide].find(fits) ??
-      (space.bottom >= space.top ? "bottom" : "top");
-
-    let x = 0;
-    let y = 0;
-
-    if (side === "top") {
-      x = Math.min(
-        Math.max(margin, anchorX - tipW / 2),
-        Math.max(margin, vw - tipW - margin),
+    const clampX = (value: number) =>
+      Math.min(
+        Math.max(contentLeft + margin, value),
+        Math.max(contentLeft + margin, vw - tipW - margin),
       );
-      y = Math.max(margin, rect.top - gap - tipH);
-    } else if (side === "bottom") {
-      x = Math.min(
-        Math.max(margin, anchorX - tipW / 2),
-        Math.max(margin, vw - tipW - margin),
-      );
-      y = Math.min(Math.max(margin, vh - tipH - margin), rect.bottom + gap);
-    } else if (side === "right") {
-      x = Math.min(Math.max(margin, vw - tipW - margin), rect.right + gap);
-      y = Math.min(
-        Math.max(margin, anchorY - tipH / 2),
-        Math.max(margin, vh - tipH - margin),
-      );
-    } else {
-      x = Math.max(margin, rect.left - gap - tipW);
-      y = Math.min(
-        Math.max(margin, anchorY - tipH / 2),
-        Math.max(margin, vh - tipH - margin),
-      );
+    const clampY = (value: number) =>
+      Math.min(Math.max(margin, value), Math.max(margin, vh - tipH - margin));
+    const obstacles = Array.from(
+      document.querySelectorAll(
+        'h1, h2, h3, [data-slot="card-header"], [data-testid="span-detail-panel"] section, [data-testid="log-detail-panel"] section:first-child, [aria-label="Deployment details"]',
+      ),
+    )
+      .filter((node) => !rawTarget.contains(node) && !node.contains(rawTarget))
+      .map((node) => node.getBoundingClientRect());
+    if (candidate.key === "release-pin") {
+      const chart = rawTarget
+        .closest('[data-slot="card"]')
+        ?.getBoundingClientRect();
+      if (chart)
+        obstacles.push({
+          left: rect.left,
+          right: chart.right,
+          top: rect.bottom,
+          bottom: chart.bottom - 24,
+        } as DOMRect);
     }
+    // Protect the sticky span-name column; a coachmark belongs over the lane.
+    if (candidate.key === "pool") {
+      const label = rawTarget.firstElementChild?.getBoundingClientRect();
+      if (label)
+        obstacles.push({
+          ...label,
+          left: label.left,
+          right: label.right,
+          top: 56,
+          bottom: vh,
+        } as DOMRect);
+    }
+    const overlap = (x: number, y: number, obstacle: DOMRect) =>
+      Math.max(
+        0,
+        Math.min(x + tipW, obstacle.right) - Math.max(x, obstacle.left),
+      ) *
+      Math.max(
+        0,
+        Math.min(y + tipH, obstacle.bottom) - Math.max(y, obstacle.top),
+      );
+    const placements = fallbacks[candidate.preferredSide].flatMap(
+      (side, rank) => {
+        if (!fits(side)) return [];
+        const vertical = side === "top" || side === "bottom";
+        return [-1, 0, 1].map((shift) => {
+          const x = clampX(
+            vertical
+              ? anchorX - tipW / 2 + (shift * tipW) / 2
+              : side === "right"
+                ? rect.right + gap
+                : rect.left - gap - tipW,
+          );
+          const y = clampY(
+            vertical
+              ? side === "top"
+                ? rect.top - gap - tipH
+                : rect.bottom + gap
+              : anchorY - tipH / 2 + (shift * tipH) / 2,
+          );
+          const penalty =
+            overlap(x, y, rect) * 100 +
+            obstacles.reduce(
+              (sum, obstacle) => sum + overlap(x, y, obstacle),
+              0,
+            );
+          return {
+            side,
+            x,
+            y,
+            score: penalty + rank * 80 + Math.abs(shift) * 8,
+          };
+        });
+      },
+    );
+    placements.sort((a, b) => a.score - b.score);
+    const { side, x, y } = placements[0] ?? {
+      side: "bottom" as Side,
+      x: clampX(anchorX - tipW / 2),
+      y: clampY(rect.bottom + gap),
+    };
 
     const arrowPad = 14;
     const arrowX =
       side === "top" || side === "bottom"
-        ? Math.min(Math.max(arrowPad, anchorX - x), Math.max(arrowPad, tipW - arrowPad))
+        ? Math.min(
+            Math.max(arrowPad, anchorX - x),
+            Math.max(arrowPad, tipW - arrowPad),
+          )
         : null;
     const arrowY =
       side === "left" || side === "right"
-        ? Math.min(Math.max(arrowPad, anchorY - y), Math.max(arrowPad, tipH - arrowPad))
+        ? Math.min(
+            Math.max(arrowPad, anchorY - y),
+            Math.max(arrowPad, tipH - arrowPad),
+          )
         : null;
 
     const ringPadding = rect.width <= 20 && rect.height <= 20 ? 4 : 2;
@@ -404,17 +573,21 @@
   });
 
   onMount(() => {
+    guideHome = guideRootEl?.parentElement ?? null;
     let layoutRaf = 0;
     let domRaf = 0;
+    let lastWidth = window.innerWidth;
 
     const scheduleLayoutOnly = () => {
       if (layoutRaf) return;
       layoutRaf = requestAnimationFrame(() => {
         layoutRaf = 0;
         if (
-          window.innerWidth < 768 &&
-          page.url.pathname.includes("/deployments/")
+          window.innerWidth !== lastWidth ||
+          (window.innerWidth < 768 &&
+            page.url.pathname.includes("/deployments/"))
         ) {
+          lastWidth = window.innerWidth;
           viewportRevision += 1;
         }
         updatePosition();
@@ -469,7 +642,6 @@
       attributeFilter: ["data-state", "aria-hidden", "aria-expanded"],
     });
 
-
     window.addEventListener("resize", scheduleLayoutOnly, { passive: true });
     window.addEventListener("scroll", scheduleLayoutOnly, {
       capture: true,
@@ -482,7 +654,9 @@
       if (domRaf) cancelAnimationFrame(domRaf);
       observer.disconnect();
       window.removeEventListener("resize", scheduleLayoutOnly);
-      window.removeEventListener("scroll", scheduleLayoutOnly, { capture: true });
+      window.removeEventListener("scroll", scheduleLayoutOnly, {
+        capture: true,
+      });
       window.removeEventListener("keydown", handleKeydown);
     };
   });
@@ -508,22 +682,36 @@
       aria-label="Investigation guide"
       data-testid="demo-coachmark"
       data-step={activeStep.step}
+      inert={!coords.visible || coords.targetKey !== activeStep.key}
       data-side={coords.side}
-      class="fixed top-0 left-0 z-[60] w-[min(280px,calc(100vw-24px))] rounded-lg bg-primary px-3.5 py-3 text-xs text-primary-foreground shadow-md transition-opacity duration-150 select-none"
+      class="bg-primary text-primary-foreground fixed top-0 left-0 z-[60] w-[min(304px,calc(100vw-24px))] rounded-lg px-3.5 py-3 text-xs shadow-md transition-opacity duration-150 select-none"
       class:opacity-100={coords.visible && coords.targetKey === activeStep.key}
       class:opacity-0={!coords.visible || coords.targetKey !== activeStep.key}
-      class:pointer-events-auto={coords.visible && coords.targetKey === activeStep.key}
-      class:pointer-events-none={!coords.visible || coords.targetKey !== activeStep.key}
+      class:pointer-events-auto={coords.visible &&
+        coords.targetKey === activeStep.key}
+      class:pointer-events-none={!coords.visible ||
+        coords.targetKey !== activeStep.key}
       style:transform={`translate3d(${coords.x}px, ${coords.y}px, 0)`}
     >
       <div class="flex items-start justify-between gap-2.5">
         <div class="min-w-0 flex-1 space-y-1">
-          <span
-            class="block font-mono text-[11px] leading-none font-medium text-primary-foreground/80 tabular-nums"
+          <div class="flex min-h-6 items-center justify-between gap-2">
+            <span
+              class="text-primary-foreground/80 font-mono text-[11px] leading-none font-medium tabular-nums"
+              >{activeStep.step}</span
+            >
+            {#if activeStep.key !== "release-pin"}
+              <button
+                type="button"
+                class="min-h-6 rounded px-1 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-white"
+                onclick={guideBack}>Back</button
+              >
+            {/if}
+          </div>
+          <p
+            aria-live="polite"
+            class="text-primary-foreground leading-snug font-normal"
           >
-            {activeStep.step}
-          </span>
-          <p aria-live="polite" class="leading-snug font-normal text-primary-foreground">
             {activeStep.text}
           </p>
         </div>
@@ -531,16 +719,48 @@
           type="button"
           aria-label="Dismiss guide"
           data-testid="dismiss-demo-guide"
-          class="-mt-0.5 -mr-1 inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-primary-foreground/75 transition-colors hover:bg-white/15 hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
+          class="text-primary-foreground/75 hover:text-primary-foreground -mt-1 -mr-1 inline-flex size-7 shrink-0 items-center justify-center rounded-sm transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
           onclick={dismiss}
         >
           <IconX class="size-3.5" />
         </button>
       </div>
 
+      {#if activeStep.isCompletion || activeStep.key === "comparison"}
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          {#if activeStep.isCompletion}
+            <a
+              class="min-h-7 rounded bg-white px-2 py-1 font-medium text-blue-700 focus-visible:outline-2 focus-visible:outline-white"
+              href="https://orvo.sh"
+              target="_blank"
+              rel="noreferrer">Try Orvo</a
+            >
+            <button
+              type="button"
+              class="min-h-7 rounded px-1 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-white"
+              onclick={dismiss}>Explore</button
+            >
+            <button
+              type="button"
+              class="min-h-7 rounded px-1 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-white"
+              onclick={restart}>Restart</button
+            >
+          {:else if activeStep.key === "comparison"}
+            <button
+              type="button"
+              class="min-h-7 rounded px-1 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-white"
+              onclick={() =>
+                firstVisible(
+                  'section[aria-label="Explore telemetry"] a[href*="trace.status"]',
+                )?.scrollIntoView({ block: "center" })}
+              >Show error traces</button
+            >
+          {/if}
+        </div>
+      {/if}
       <span
         aria-hidden="true"
-        class="pointer-events-none absolute size-2 rotate-45 bg-primary"
+        class="bg-primary pointer-events-none absolute size-2 rotate-45"
         style:left={coords.side === "top" || coords.side === "bottom"
           ? `${(coords.arrowX ?? 24) - 4}px`
           : coords.side === "right"
@@ -555,13 +775,14 @@
         style:bottom={coords.side === "top" ? "-4px" : undefined}
       ></span>
     </div>
-  {:else if dismissed || completed}
+  {/if}
+  {#if !activeStep || !coords.visible}
     <button
       type="button"
       data-testid="show-demo-guide"
       aria-label="Restart demo guide"
       onclick={restart}
-      class="fixed right-3 bottom-3 z-40 inline-flex h-6 items-center gap-1 rounded-md border border-border bg-card/95 px-2 text-[11px] font-medium text-muted-foreground shadow-xs backdrop-blur-xs transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      class="border-border bg-card/95 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring fixed right-3 bottom-3 z-40 inline-flex h-8 items-center gap-1 rounded-md border px-2 text-[11px] font-medium shadow-xs backdrop-blur-xs transition-colors focus-visible:ring-2 focus-visible:outline-none"
     >
       <IconRotateClockwise class="size-3" />
       <span>Guide</span>

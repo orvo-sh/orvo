@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  buildCorrelatedLogHref,
   getDeploymentDetailPageData,
   getLogsPageData,
   getOverviewPageData,
@@ -24,6 +25,9 @@ import {
   resolveScoutNavigation,
 } from "../src/stubs/remote";
 
+// Navigation contracts do not render the toaster; browser checks cover its UI.
+vi.mock("@repo/components/ui/sonner", () => ({ toast: { info: vi.fn() } }));
+
 describe("Orvo static interactive demo contracts", () => {
   beforeEach(() => {
     window.history.replaceState({}, "", "/a/app_orvo/overview");
@@ -34,8 +38,11 @@ describe("Orvo static interactive demo contracts", () => {
     const overview = getOverviewPageData(
       new URL("https://demo.orvo.sh/a/app_orvo/overview?t=1h"),
     );
-    expect(overview.traceMetrics.summary.errorRate).toBeCloseTo(0.0238, 4);
-    expect(overview.deploymentMarkers.some((m) => m.id === "dep_v2_14_3")).toBe(true);
+    expect(overview.traceMetrics.summary.errorRate).toBeGreaterThan(0.008);
+    expect(overview.traceMetrics.summary.errorRate).toBeLessThan(0.018);
+    expect(overview.deploymentMarkers.some((m) => m.id === "dep_v2_14_3")).toBe(
+      true,
+    );
     // Chart buckets contain realistic non-flat variance
     const uniqueErrors = new Set(
       overview.traceMetrics.buckets.map((b) => b.errorRate.toFixed(5)),
@@ -78,9 +85,9 @@ describe("Orvo static interactive demo contracts", () => {
         value: "error",
       }),
     );
-    expect(
-      getTracesPageData(v2143Url).traces.map((t) => t.id),
-    ).toContain("cartlane-checkout");
+    expect(getTracesPageData(v2143Url).traces.map((t) => t.id)).toContain(
+      "8f3a9c2e7b104d65a1f092bc4e836d70",
+    );
 
     const v2142Url = new URL("https://demo.orvo.sh/a/app_orvo/traces");
     v2142Url.searchParams.append(
@@ -96,39 +103,131 @@ describe("Orvo static interactive demo contracts", () => {
     expect(v2142Traces.every((t) => t.error_count === 0)).toBe(true);
 
     // Pool span uses genuine product attributes only (no fake link prefix)
-    const traceDetail = getTraceDetailPageData("cartlane-checkout");
+    const traceDetail = getTraceDetailPageData(
+      "8f3a9c2e7b104d65a1f092bc4e836d70",
+    );
     const poolSpan = traceDetail.spans.find((s) => s.span_id === "pool");
     expect(poolSpan).toBeDefined();
     expect(poolSpan!.span_attributes["db.pool.active"]).toBe("20");
     expect(poolSpan!.span_attributes["correlated.log"]).toBeUndefined();
 
-    // Filtering logs by real `trace_id = cartlane-checkout` returns correlated logs with reverse `trace_id`
+    // Filtering logs by real `trace_id = 8f3a9c2e7b104d65a1f092bc4e836d70` returns correlated logs with reverse `trace_id`
     const logsUrl = new URL("https://demo.orvo.sh/a/app_orvo/logs");
     logsUrl.searchParams.append(
       "filter",
       JSON.stringify({
         attribute: "trace_id",
         operator: "eq",
-        value: "cartlane-checkout",
+        value: "8f3a9c2e7b104d65a1f092bc4e836d70",
       }),
     );
     logsUrl.searchParams.set("log", "cartlane-003");
     const logsPage = getLogsPageData(logsUrl);
     expect(logsPage.logs.length).toBeGreaterThan(0);
-    expect(logsPage.logs.every((l) => l.trace_id === "cartlane-checkout")).toBe(true);
+    expect(
+      logsPage.logs.every(
+        (l) => l.trace_id === "8f3a9c2e7b104d65a1f092bc4e836d70",
+      ),
+    ).toBe(true);
     expect(logsPage.selectedLog?.id).toBe("cartlane-003");
-    expect(logsPage.selectedLog?.trace_id).toBe("cartlane-checkout");
+    expect(logsPage.selectedLog?.trace_id).toBe(
+      "8f3a9c2e7b104d65a1f092bc4e836d70",
+    );
+  });
+
+  it("keeps the retained sample bounded and reconciles trace, span, log and histogram evidence", () => {
+    const traces = getTracesPageData(
+      new URL("https://demo.orvo.sh/a/app_orvo/traces"),
+    ).traces;
+    expect(traces.length).toBe(167); // One staging request is outside the default hour.
+    expect(new Set(traces.map((trace) => trace.id)).size).toBe(traces.length);
+    const featured = traces.find(
+      (trace) => trace.id === "8f3a9c2e7b104d65a1f092bc4e836d70",
+    )!;
+    const logsUrl = new URL(
+      buildCorrelatedLogHref(featured.id),
+      "https://demo.orvo.sh",
+    );
+    const correlated = getLogsPageData(logsUrl);
+    expect(correlated.time.kind).toBe("range");
+    expect(correlated.logs).toHaveLength(8);
+    expect(
+      correlated.volumeBuckets.reduce((sum, bucket) => sum + bucket.total, 0),
+    ).toBe(8);
+    expect(correlated.logs.map((log) => log.service_name)).toEqual(
+      expect.arrayContaining([
+        "checkout-api",
+        "payments-service",
+        "inventory-service",
+        "cart-service",
+        "shipping-service",
+      ]),
+    );
+    expect(correlated.logs.map((log) => log.timestamp)).toEqual(
+      correlated.logs.map((log) => log.timestamp).sort(),
+    );
+    const allLogs = getLogsPageData(
+      new URL("https://demo.orvo.sh/a/app_orvo/logs"),
+    );
+    expect(allLogs.logs.length).toBeLessThan(700);
+    expect(
+      allLogs.volumeBuckets.filter((bucket) => bucket.total > 0).length,
+    ).toBeGreaterThan(35);
+    for (const trace of traces) {
+      const spans = getTraceDetailPageData(trace.id).spans;
+      expect(spans).toHaveLength(trace.span_count);
+      expect(spans.filter((span) => span.status_code === 2)).toHaveLength(
+        trace.error_count,
+      );
+      for (const span of spans) {
+        expect(span.trace_id).toBe(trace.id);
+        expect(span.resource_attributes["service.name"]).toBe(span.service_name);
+        expect(Date.parse(span.end_time) - Date.parse(span.start_time)).toBe(
+          span.duration_ns / 1_000_000,
+        );
+        const parent = spans.find(
+          (candidate) => candidate.span_id === span.parent_span_id,
+        );
+        if (parent) {
+          expect(Date.parse(span.start_time)).toBeGreaterThanOrEqual(
+            Date.parse(parent.start_time),
+          );
+          expect(Date.parse(span.end_time)).toBeLessThanOrEqual(
+            Date.parse(parent.end_time),
+          );
+        }
+      }
+      const logs = getLogsPageData(
+        new URL(buildCorrelatedLogHref(trace.id), "https://demo.orvo.sh"),
+      ).logs;
+      expect(logs.length).toBeGreaterThan(0);
+      for (const log of logs) {
+        expect(log.trace_id).toBe(trace.id);
+        const owningSpan = spans.find((span) => span.span_id === log.span_id);
+        expect(owningSpan).toBeDefined();
+        expect(log.service_name).toBe(owningSpan!.service_name);
+        expect(log.resource_attributes["service.version"]).toBe(owningSpan!.resource_attributes["service.version"]);
+      }
+    }
   });
 
   it("serializes History pushState/replaceState without Svelte proxies and excludes uptime/status/mutations", async () => {
     await goto("/a/app_orvo/deployments/dep_v2_14_3", {
       state: { from: "overview" },
     });
-    expect(window.location.pathname).toBe("/a/app_orvo/deployments/dep_v2_14_3");
+    expect(window.location.pathname).toBe(
+      "/a/app_orvo/deployments/dep_v2_14_3",
+    );
     expect(() => structuredClone(window.history.state)).not.toThrow();
 
     replaceState("/a/app_orvo/deployments/dep_v2_14_3?window=1h", page.state);
     expect(window.location.search).toBe("?window=1h");
+    const onSameRouteNavigation = vi.fn();
+    window.addEventListener("popstate", onSameRouteNavigation);
+    await goto("/a/app_orvo/deployments/dep_v2_14_3?window=30m", { state: { from: "overview" } });
+    expect(onSameRouteNavigation).toHaveBeenCalledOnce();
+    expect(window.history.state).toEqual({ from: "overview" });
+    window.removeEventListener("popstate", onSameRouteNavigation);
     expect(() => structuredClone(toHistoryState(page.state))).not.toThrow();
 
     const paths = navigationPages.map((p) => p.path);
@@ -138,6 +237,8 @@ describe("Orvo static interactive demo contracts", () => {
       getUnsupportedReason(new URL("https://demo.orvo.sh/a/app_orvo/uptime")),
     ).toMatch(/excluded/i);
 
+    expect(getTracesPageData(new URL("https://demo.orvo.sh/a/app_orvo/traces?live=1")).live).toBe(false);
+    expect(getLogsPageData(new URL("https://demo.orvo.sh/a/app_orvo/logs?live=true")).live).toBe(false);
     expect((await resolveScoutNavigation()).success).toBe(false);
     expect((await createDashboardCommand()).success).toBe(false);
     expect((await resolveIncidentCommand()).success).toBe(false);

@@ -34,7 +34,7 @@ const navigationPages = [
 const scoutSuggestions = [
   "Checkout errors after payments v2.14.3",
   "Show error traces for payments-service",
-  "Logs correlated with cartlane-checkout",
+  "Logs for the failed checkout",
   "Open the latest deployment",
   "Open the API monitoring dashboard",
 ] as const;

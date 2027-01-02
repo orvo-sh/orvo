@@ -75,6 +75,7 @@ const navigateInternal = (
   const nextUrl =
     target instanceof URL ? new URL(target.href) : new URL(target, prevUrl);
 
+  nextUrl.searchParams.delete("live");
   const unsupported = getUnsupportedReason(nextUrl);
   if (unsupported) {
     toast.info(unsupported);
@@ -102,8 +103,8 @@ const navigateInternal = (
   };
 
   const navType = opts?.type ?? "goto";
-  if (navType === "link" && prevUrl.pathname === nextUrl.pathname) {
-    window.dispatchEvent(new PopStateEvent("popstate"));
+  if (navType !== "popstate" && prevUrl.pathname === nextUrl.pathname) {
+    window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state }));
   }
   for (const cb of afterCallbacks) {
     try {

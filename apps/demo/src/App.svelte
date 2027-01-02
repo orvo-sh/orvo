@@ -6,7 +6,7 @@
   import * as RightRail from "$lib/right-rail";
   import { provideDeploymentMarkers } from "$lib/preferences/deployment-markers";
   import * as Sidebar from "@repo/components/ui/sidebar";
-  import { Toaster } from "@repo/components/ui/sonner";
+  import { Toaster, toast } from "@repo/components/ui/sonner";
   import * as Tooltip from "@repo/components/ui/tooltip";
 
   import AppSidebar from "@app/routes/(dashboard)/a/[app_id]/_components/app-sidebar/app-sidebar.svelte";
@@ -91,7 +91,7 @@
     return getTracesPageData(page.url);
   });
   const traceDetailData = $derived(
-    getTraceDetailPageData(subId ?? "cartlane-checkout"),
+    getTraceDetailPageData(subId ?? "8f3a9c2e7b104d65a1f092bc4e836d70"),
   );
   const logsData = $derived.by(() => {
     getInvalidationVersion();
@@ -116,6 +116,12 @@
   const settingsData = $derived(getSettingsPageData());
 
   onMount(() => {
+    const handleUnsupportedLive = (event: MouseEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest('[data-testid="live-refresh-toggle"]')) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      toast.info("Live streaming is unavailable in this static demo. Refresh reads retained records.");
+    };
     const handleClick = (event: MouseEvent) => {
       if (
         event.defaultPrevented ||
@@ -163,9 +169,11 @@
       });
     };
 
+    window.addEventListener("click", handleUnsupportedLive, { capture: true });
     window.addEventListener("click", handleClick);
     window.addEventListener("popstate", handlePopState, { capture: true });
     return () => {
+      window.removeEventListener("click", handleUnsupportedLive, { capture: true });
       window.removeEventListener("click", handleClick);
       window.removeEventListener("popstate", handlePopState, { capture: true });
     };
@@ -251,6 +259,11 @@
                   </SettingsLayout>
                 {:else}
                   <OverviewPage data={overviewData as never} />
+                {/if}
+                {#if (section === "traces" && !subId) || section === "logs"}
+                  <p class="shrink-0 border-t border-border px-3 py-1.5 text-[11px] leading-snug text-muted-foreground" data-demo-sampling>
+                    Synthetic investigation sample · errors retained more densely. Release charts show full traffic; lists and log volume show retained records.
+                  </p>
                 {/if}
               </div>
               <Chat.Rail />

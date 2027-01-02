@@ -70,6 +70,14 @@ export default defineConfig({
   ],
   resolve: {
     alias: [
+      {
+        find: /^\.\/_components\/chart-card\.svelte$/,
+        replacement: fromHere("./src/stubs/demo-chart-card.svelte"),
+      },
+      {
+        find: /^\.\/_components\/span-detail-panel\.svelte$/,
+        replacement: fromHere("./src/stubs/demo-span-panel.svelte"),
+      },
       { find: "@repo/analytics", replacement: fromHere("./src/stubs/analytics.ts") },
       { find: "$app/state", replacement: fromHere("./src/stubs/app-state.svelte.ts") },
       { find: "$app/navigation", replacement: fromHere("./src/stubs/app-navigation.ts") },

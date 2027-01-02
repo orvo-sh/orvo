@@ -49,7 +49,7 @@ const minsAgoIso = (minutes: number) => minsAgoDate(minutes).toISOString();
 // - v2.14.2 deployed 120m ago (healthy baseline: 0.42% error rate, 192ms p95)
 // - v2.14.3 deployed 18m ago (tightened pg-pool acquisition timeout to 1800ms -> pool exhaustion)
 // - High checkout error rate incident opened 14m ago
-// - Featured failed checkout trace `cartlane-checkout` occurred 12m ago with correlated logs
+// - Featured failed checkout trace `8f3a9c2e7b104d65a1f092bc4e836d70` occurred 12m ago with correlated logs
 const DEPLOY_V2143_MINS_AGO = 18;
 const CHECKOUT_FAILURE_MINS_AGO = 12;
 const CHECKOUT_FAILURE_MS = DEMO_NOW_MS - CHECKOUT_FAILURE_MINS_AGO * 60_000;
@@ -63,9 +63,8 @@ const deploymentsList = [
     version: "v2.14.3",
     commitSha: "9f82c1a4e7b6d5c3a2f1098e7d6c5b4a3f2e1d0c",
     commitMessage: "feat: tighten pg-pool checkout acquisition timeout to 1800ms",
-    repositoryUrl: "https://github.com/cartlane/cartlane",
-    commitUrl:
-      "https://github.com/cartlane/cartlane/commit/9f82c1a4e7b6d5c3a2f1098e7d6c5b4a3f2e1d0c",
+    repositoryUrl: null,
+    commitUrl: null,
     author: "Alex Rivera",
     authorAvatarUrl: null,
     status: "success" as const,
@@ -79,9 +78,8 @@ const deploymentsList = [
     version: "v2.14.2",
     commitSha: "4a10bc98d2f4e10987654321fedcba9876543210",
     commitMessage: "chore: upgrade stripe sdk and retry backoff jitter",
-    repositoryUrl: "https://github.com/cartlane/cartlane",
-    commitUrl:
-      "https://github.com/cartlane/cartlane/commit/4a10bc98d2f4e10987654321fedcba9876543210",
+    repositoryUrl: null,
+    commitUrl: null,
     author: "Maria Gomez",
     authorAvatarUrl: null,
     status: "success" as const,
@@ -95,9 +93,8 @@ const deploymentsList = [
     version: "v1.9.0",
     commitSha: "77de01a2b3c4d5e6f708192a3b4c5d6e7f8091a2",
     commitMessage: "fix: skip stale reservation lock cleanup on read replicas",
-    repositoryUrl: "https://github.com/cartlane/cartlane",
-    commitUrl:
-      "https://github.com/cartlane/cartlane/commit/77de01a2b3c4d5e6f708192a3b4c5d6e7f8091a2",
+    repositoryUrl: null,
+    commitUrl: null,
     author: "Sam Chen",
     authorAvatarUrl: null,
     status: "failed" as const,
@@ -111,9 +108,8 @@ const deploymentsList = [
     version: "v1.8.4",
     commitSha: "3b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c",
     commitMessage: "perf: cache regional tax lookup per currency",
-    repositoryUrl: "https://github.com/cartlane/cartlane",
-    commitUrl:
-      "https://github.com/cartlane/cartlane/commit/3b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c",
+    repositoryUrl: null,
+    commitUrl: null,
     author: "Jordan Lee",
     authorAvatarUrl: null,
     status: "success" as const,
@@ -127,9 +123,8 @@ const deploymentsList = [
     version: "v3.2.1",
     commitSha: "c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0",
     commitMessage: "feat: add carrier rate fallback for EU central routes",
-    repositoryUrl: "https://github.com/cartlane/cartlane",
-    commitUrl:
-      "https://github.com/cartlane/cartlane/commit/c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0",
+    repositoryUrl: null,
+    commitUrl: null,
     author: "Alex Rivera",
     authorAvatarUrl: null,
     status: "success" as const,
@@ -209,7 +204,7 @@ const getOverviewPageData = (url: URL) => {
     traceTrend: { total: Math.round(128_410 * scale), trend: -2.4 },
     metricsTrend: { total: Math.round(1_942_080 * scale), trend: 3.1 },
     traceMetrics: {
-      summary: { errorRate: 0.0238, p95LatencyMs: 418 },
+      summary: { errorRate: buckets.reduce((sum, bucket) => sum + bucket.errorRate, 0) / buckets.length, p95LatencyMs: 418 },
       baselineSummary: { errorRate: 0.0042, p95LatencyMs: 192 },
       buckets,
     },
@@ -644,7 +639,7 @@ type DemoTraceRow = {
 
 const demoTraces: DemoTraceRow[] = [
   {
-    id: "cartlane-checkout",
+    id: "8f3a9c2e7b104d65a1f092bc4e836d70",
     name: "POST /v1/checkout",
     display_name: "POST /v1/checkout",
     start_time: new Date(CHECKOUT_FAILURE_MS).toISOString(),
@@ -667,7 +662,7 @@ const demoTraces: DemoTraceRow[] = [
     name: "POST /v1/payments/confirm",
     display_name: "POST /v1/payments/confirm",
     start_time: minsAgoIso(7),
-    duration_ns: 1_816_000_000,
+    duration_ns: 1_828_000_000,
     span_count: 6,
     error_count: 2,
     service_names: ["payments-service"],
@@ -760,6 +755,36 @@ const demoTraces: DemoTraceRow[] = [
   },
 ];
 
+for (const [index, trace] of demoTraces.entries()) {
+  if (index > 0) trace.id = `b73d9a2e415f4068${index.toString(16).padStart(16, "0")}`;
+}
+
+// Bounded retained sample, not an exhaustive traffic ledger. Errors are retained
+// more densely so visitors can investigate without creating 6,420 request objects.
+for (let index = 0; index < 160; index += 1) {
+  const after = index < 80;
+  const failed = after && index % 5 === 0;
+  const minutes = after ? 3.3 + index * 0.18 : 19 + (index - 80) * 0.48;
+  const route = index % 3 === 0 ? "POST /v1/payments/confirm" : index % 3 === 1 ? "POST /v1/checkout" : "GET /v1/orders/:id";
+  demoTraces.push({
+    id: `a47e92b8c3154d60${(index + 1).toString(16).padStart(16, "0")}`,
+    name: route, display_name: route,
+    start_time: new Date(DEMO_NOW_MS - minutes * 60_000 - (index * 137) % 900).toISOString(),
+    duration_ns: (failed ? 1823 + index % 17 : after ? 126 + (index * 31) % 370 : 78 + (index * 17) % 130) * 1_000_000,
+    span_count: 3, error_count: failed ? 3 : 0,
+    service_names: route.includes("payments") ? ["payments-service"] : ["checkout-api", "payments-service"],
+    environment: "production", version: after ? "v2.14.3" : "v2.14.2",
+    commit_sha: deploymentsList[after ? 0 : 1]!.commitSha,
+  });
+}
+// The eight handpicked requests use the same three-span detail contract except
+// the featured, real 28-span waterfall.
+for (const trace of demoTraces) {
+  if (trace.id === "8f3a9c2e7b104d65a1f092bc4e836d70") continue;
+  trace.span_count = 3;
+  trace.error_count = trace.error_count ? 3 : 0;
+}
+
 const traceFilterAttributes: FilterBuilderAttribute[] = [
   {
     key: "service.name",
@@ -851,7 +876,7 @@ const getTraceAttributeValues = (row: DemoTraceRow, attribute: string): string[]
     case "trace_id":
       return [row.id];
     case "dependency.name":
-      return row.id === "cartlane-checkout" || row.service_names.includes("payments-service")
+      return row.id === "8f3a9c2e7b104d65a1f092bc4e836d70" || row.service_names.includes("payments-service")
         ? ["postgres", "api.stripe.com"]
         : ["postgres", "redis"];
     default:
@@ -920,7 +945,7 @@ const parseTraceFiltersFromUrl = (searchParams: URLSearchParams): ActiveTraceFil
 const getTracesPageData = (url: URL) => {
   const sp = url.searchParams;
   const time =
-    parseOptionalTimeFilter(sp) ?? ({ kind: "preset", preset: "last_24_hours" } as const);
+    parseOptionalTimeFilter(sp) ?? ({ kind: "preset", preset: "last_hour" } as const);
   const rawSort = sp.get("sort");
   const sortBy: TraceSortBy =
     rawSort && ["start_time", "duration", "span_count", "trace_name"].includes(rawSort)
@@ -936,7 +961,7 @@ const getTracesPageData = (url: URL) => {
   });
 
   return {
-    live: sp.get("live") === "1",
+    live: false,
     time,
     sortBy,
     sortOrder,
@@ -971,27 +996,34 @@ const queryTraceSuggestions = ({
   };
 };
 
-const buildCorrelatedLogHref = (traceId: string, logId: string) => {
+const buildCorrelatedLogHref = (traceId: string, logId?: string) => {
   const params = new URLSearchParams();
-  params.set("preset", "last_24_hours");
+  const trace = demoTraces.find((row) => row.id === traceId);
+  const start = trace ? Date.parse(trace.start_time) : CHECKOUT_FAILURE_MS;
+  params.set("start", new Date(start - 250).toISOString());
+  params.set("end", new Date(start + (trace?.duration_ns ?? 1_842_000_000) / 1_000_000 + 250).toISOString());
+  params.set("order", "asc");
   params.append(
     "filter",
     JSON.stringify({ attribute: "trace_id", operator: "eq", value: traceId }),
   );
-  params.set("log", logId);
+  if (logId) params.set("log", logId);
   return `/a/${APP_ID}/logs?${params.toString()}`;
 };
 
 const originalTraceBaseMs = Date.parse(baseCheckoutSpans[0]!.start_time);
 
 const getTraceDetailPageData = (traceId: string) => {
-  if (traceId === "cartlane-checkout") {
+  if (traceId === "8f3a9c2e7b104d65a1f092bc4e836d70") {
     const spans = baseCheckoutSpans.map((s) => {
       const offsetMs = Date.parse(s.start_time) - originalTraceBaseMs;
       const durMs = Math.round(s.duration_ns / 1_000_000);
       const startIso = new Date(CHECKOUT_FAILURE_MS + offsetMs).toISOString();
       const endIso = new Date(CHECKOUT_FAILURE_MS + offsetMs + durMs).toISOString();
-      const isPayments = s.service_name === "payments-service";
+      const service = ["inventory", "stock", "stock-connect", "stock-update", "stock-commit", "rollback"].includes(s.span_id)
+        ? "inventory-service" : s.span_id.startsWith("cart") ? "cart-service"
+        : s.span_id.startsWith("shipping") ? "shipping-service" : s.service_name;
+      const isPayments = service === "payments-service";
       const extraSpanAttrs: Record<string, string> = { ...s.span_attributes };
       if (s.span_id === "pool" || s.span_id === "payment") {
         extraSpanAttrs["db.pool.active"] = "20";
@@ -1003,6 +1035,8 @@ const getTraceDetailPageData = (traceId: string) => {
       }
       return {
         ...s,
+        trace_id: traceId,
+        service_name: service,
         start_time: startIso,
         end_time: endIso,
         deployment_environment: "production",
@@ -1010,8 +1044,8 @@ const getTraceDetailPageData = (traceId: string) => {
         span_attributes: extraSpanAttrs,
         resource_attributes: {
           ...s.resource_attributes,
-          "service.name": s.service_name,
-          "service.version": "v2.14.3",
+          "service.name": service,
+          "service.version": isPayments || service === "checkout-api" ? "v2.14.3" : service === "inventory-service" ? "v1.9.0" : service === "cart-service" ? "v1.8.4" : "v3.2.1",
           "deployment.environment.name": "production",
           "cloud.region": "eu-central-1",
         },
@@ -1028,9 +1062,8 @@ const getTraceDetailPageData = (traceId: string) => {
   const startMs = Date.parse(summary.start_time);
   const durMs = Math.round(summary.duration_ns / 1_000_000);
   const isErr = summary.error_count > 0;
-  return {
-    spans: [
-      {
+  const dependency = summary.service_names.includes("payments-service") ? "payments-service" : summary.service_names[0]!;
+  const root = {
         span_id: `${summary.id}_root`,
         parent_span_id: "",
         trace_id: summary.id,
@@ -1060,103 +1093,63 @@ const getTraceDetailPageData = (traceId: string) => {
         scope_attributes: {},
         events_json: "[]",
         links_json: "[]",
-      },
-    ],
-  };
+      };
+  return { spans: [root, {
+    ...root, span_id: `${summary.id}_payment`, parent_span_id: root.span_id,
+    name: dependency === "payments-service" ? "payments.confirm" : `${dependency}.handle`, service_name: dependency, kind: 1,
+    resource_attributes: { ...root.resource_attributes, "service.name": dependency },
+    start_time: new Date(startMs + 8).toISOString(),
+    end_time: new Date(startMs + durMs - 4).toISOString(),
+    duration_ns: (durMs - 12) * 1_000_000,
+  }, {
+    ...root, span_id: `${summary.id}_db`, parent_span_id: `${summary.id}_payment`,
+    name: isErr ? "postgres.pool.acquire" : dependency === "payments-service" ? "SELECT payment_intents" : dependency === "inventory-service" ? "SELECT inventory" : "rates.cache.get", service_name: dependency, kind: 3,
+    resource_attributes: { ...root.resource_attributes, "service.name": dependency },
+    start_time: new Date(startMs + 12).toISOString(),
+    end_time: new Date(startMs + durMs - 8).toISOString(),
+    duration_ns: (durMs - 20) * 1_000_000,
+  }] };
+
 };
 
-// Connected Cartlane logs with trace_id & resource.service.version reconciliation
-const logTemplates = [
-  ["checkout-api", "ERROR", "POST /v1/checkout failed: payment confirmation timed out"],
-  ["inventory-service", "INFO", "Released inventory reservation after checkout failure"],
-  ["payments-service", "ERROR", "PostgreSQL connection acquisition timed out after 1800 ms"],
-  ["shipping-service", "INFO", "Shipping rates calculated for 3 available carriers"],
-  ["cart-service", "DEBUG", "Loaded 3 line items from shopping cart"],
-  ["checkout-api", "INFO", "POST /v1/checkout started"],
-  ["payments-service", "WARN", "PostgreSQL pool saturated: 20 active connections, 0 idle"],
-  ["inventory-service", "INFO", "Reserved stock for 3 line items"],
-  ["checkout-api", "INFO", "GET /v1/orders completed with status 200"],
-  ["payments-service", "INFO", "Payment authorization completed"],
-  ["payments-service", "ERROR", "PoolAcquireTimeout while confirming payment intent"],
-  ["cart-service", "INFO", "Cart totals recalculated"],
-  ["checkout-api", "WARN", "Checkout latency exceeded 1 second"],
-  ["shipping-service", "DEBUG", "Carrier quote served from cache"],
-  ["payments-service", "INFO", "Stripe webhook verification succeeded"],
-] as const;
-
-const linkedOffsetsMs = [1842, 1838, 1820, 1124, 956, 0];
-const linkedSpanIds = ["request", "rollback", "pool", "shipping", "cart", "request"];
-
-const demoLogs: LogRecord[] = Array.from({ length: 72 }, (_, index) => {
-  const linked = index < linkedOffsetsMs.length;
-  const [rawService, rawSeverity, rawBody] = logTemplates[index % logTemplates.length]!;
-  const tsMs = linked
-    ? CHECKOUT_FAILURE_MS + linkedOffsetsMs[index]!
-    : DEMO_NOW_MS - (index * 95_000 + 45_000);
-  const deployCutoffMs = deploymentsList[0]!.deployedAt.getTime();
-  const isBeforeV2143 = tsMs < deployCutoffMs;
-
-  // Before v2.14.3, payments-service did not have pg-pool timeouts.
-  const severity =
-    isBeforeV2143 && rawService === "payments-service" && rawSeverity === "ERROR"
-      ? "INFO"
-      : rawSeverity;
-  const body =
-    isBeforeV2143 && rawService === "payments-service" && rawSeverity === "ERROR"
-      ? "Payment authorization completed within 142 ms"
-      : rawBody;
-  const version =
-    rawService === "payments-service" || rawService === "checkout-api"
-      ? isBeforeV2143
-        ? "v2.14.2"
-        : "v2.14.3"
-      : rawService === "inventory-service"
-        ? "v1.9.0"
-        : rawService === "cart-service"
-          ? "v1.8.4"
-          : "v3.2.1";
-  const environment =
-    rawService === "shipping-service" && index > 30 ? "staging" : "production";
-  const iso = new Date(tsMs).toISOString();
-
-  return {
-    id: `cartlane-${String(index + 1).padStart(3, "0")}`,
-    timestamp: iso,
-    observed_timestamp: iso,
-    severity_number: { DEBUG: 5, INFO: 9, WARN: 13, ERROR: 17 }[severity],
-    severity_text: severity,
-    body,
-    trace_id: linked ? "cartlane-checkout" : index === 10 ? "tr_payments_confirm_timeout_2" : null,
-    span_id: linked ? linkedSpanIds[index]! : "",
-    trace_flags: linked || index === 10 ? 1 : 0,
-    resource_attributes: {
-      "service.name": rawService,
-      "service.version": version,
-      "deployment.environment.name": environment,
-      "cloud.region": "eu-central-1",
-    },
-    resource_schema_url: "",
-    scope_name: index === 2 || index === 6 || index === 10 ? "pg-pool" : "cartlane",
-    scope_version: version,
-    scope_attributes: {},
-    scope_schema_url: "",
-    log_attributes:
-      index === 2 || (!isBeforeV2143 && index === 10)
-        ? {
-            "error.type": "PoolAcquireTimeout",
-            "db.system.name": "postgresql",
-            "db.pool.active": "20",
-            "db.pool.idle": "0",
-            "db.pool.wait_ms": "1800",
-            "http.route": "/v1/checkout",
-          }
-        : {
-            "event.name":
-              severity === "ERROR" ? "checkout.failed" : "request.completed",
-          },
-    service_name: rawService,
-    deployment_environment: environment,
-  };
+// Each record belongs to a retained trace and occurs inside its waterfall.
+const demoLogs: LogRecord[] = demoTraces.flatMap((trace, traceIndex) => {
+  const failed = trace.error_count > 0;
+  const featured = traceIndex === 0;
+  const duration = trace.duration_ns / 1_000_000;
+  const dependency = trace.service_names.includes("payments-service") ? "payments-service" : trace.service_names[0]!;
+  const events = featured ? [
+    [0, "checkout-api", "INFO", "POST /v1/checkout started", "request"],
+    [956, "cart-service", "DEBUG", "Loaded 3 line items; cart total EUR 124.90", "cart"],
+    [972, "inventory-service", "INFO", "Reserved stock for 3 line items", "inventory"],
+    [1134, "shipping-service", "INFO", "Carrier quotes ready: 3 options for EU delivery", "shipping"],
+    [1720, "payments-service", "WARN", "PostgreSQL pool saturated: 20 active connections, 0 idle", "pool"],
+    [1820, "payments-service", "ERROR", "PostgreSQL connection acquisition timed out after 1800 ms", "pool"],
+    [1838, "inventory-service", "INFO", "Released inventory reservation after payment failure", "rollback"],
+    [1842, "checkout-api", "ERROR", "POST /v1/checkout returned HTTP 500: payment confirmation timed out", "request"],
+  ] : [
+    [0, trace.service_names[0]!, "INFO", `${trace.name} started`, `${trace.id}_root`],
+    [12, dependency, "DEBUG", `Request lookup; release ${trace.version}`, `${trace.id}_db`],
+    [duration - 8, dependency, failed ? "ERROR" : "INFO", failed ? `PoolAcquireTimeout: waited ${duration - 20} ms; 20 active, 0 idle` : `Request lookup completed in ${duration - 20} ms`, `${trace.id}_db`],
+    [duration, trace.service_names[0]!, failed ? "ERROR" : "INFO", `${trace.name} returned HTTP ${failed ? 500 : 200} in ${duration} ms`, `${trace.id}_root`],
+  ];
+  return events.map(([offset, service, severity, body, spanId], eventIndex) => {
+    const timestamp = new Date(Date.parse(trace.start_time) + Number(offset)).toISOString();
+    const version = service === "inventory-service" ? "v1.9.0" : service === "cart-service" ? "v1.8.4" : service === "shipping-service" ? "v3.2.1" : trace.version;
+    return {
+      id: featured ? (eventIndex === 5 ? "cartlane-003" : `checkout-event-${eventIndex}`) : `request-${traceIndex}-event-${eventIndex}`,
+      timestamp, observed_timestamp: timestamp,
+      severity_number: { DEBUG: 5, INFO: 9, WARN: 13, ERROR: 17 }[String(severity)] ?? 9,
+      severity_text: String(severity), body: String(body), trace_id: trace.id, span_id: String(spanId), trace_flags: 1,
+      resource_attributes: { "service.name": String(service), "service.version": version, "deployment.environment.name": trace.environment, "cloud.region": "eu-central-1" },
+      resource_schema_url: "", scope_name: service === "payments-service" ? "pg-pool" : "cartlane", scope_version: version,
+      scope_attributes: {}, scope_schema_url: "",
+      log_attributes: severity === "ERROR" && service === "payments-service" ? {
+        "error.type": "PoolAcquireTimeout", "db.system.name": "postgresql", "db.pool.active": "20", "db.pool.idle": "0", "db.pool.wait_ms": String(featured ? 1800 : duration - 20),
+      } : { "event.name": eventIndex === 0 ? "request.started" : failed ? "checkout.failed" : "request.completed" },
+      service_name: String(service), deployment_environment: trace.environment,
+    };
+  });
 });
 
 const logFilterAttributes: FilterBuilderAttribute[] = [
@@ -1317,7 +1310,9 @@ const computeLogVolumeBuckets = (
 };
 
 const getLogsPageData = (url: URL) => {
-  const state = resolveLogStateFromSearchParams(url.searchParams);
+  const params = new URLSearchParams(url.searchParams);
+  if (!params.has("preset") && !params.has("start")) params.set("preset", "last_hour");
+  const state = resolveLogStateFromSearchParams(params);
   const range = resolveTimeFilter(state.time);
   const logs = filterAndSortLogs({
     time: state.time,
@@ -1330,7 +1325,7 @@ const getLogsPageData = (url: URL) => {
     : null;
 
   return {
-    live: state.live,
+    live: false,
     selectedLogId: state.selectedLogId,
     sortBy: state.sortBy,
     sortOrder: state.sortOrder,

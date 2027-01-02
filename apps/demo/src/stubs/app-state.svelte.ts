@@ -26,6 +26,10 @@ const toHistoryState = (value: unknown): Record<string, unknown> => {
 
 const normalizeInitialUrl = () => {
   const initial = new URL(window.location.href);
+  if (initial.searchParams.has("live")) {
+    initial.searchParams.delete("live");
+    window.history.replaceState({}, "", `${initial.pathname}${initial.search}${initial.hash}`);
+  }
   if (
     initial.pathname === "/" ||
     initial.pathname === `/a/${APP_ID}` ||
