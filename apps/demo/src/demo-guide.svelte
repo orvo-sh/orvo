@@ -54,6 +54,11 @@
     arrowX: number | null;
     arrowY: number | null;
     visible: boolean;
+    targetKey: string;
+    ringLeft: number;
+    ringTop: number;
+    ringWidth: number;
+    ringHeight: number;
   }>({
     x: -9999,
     y: -9999,
@@ -61,6 +66,11 @@
     arrowX: null,
     arrowY: null,
     visible: false,
+    targetKey: "",
+    ringLeft: 0,
+    ringTop: 0,
+    ringWidth: 0,
+    ringHeight: 0,
   });
 
   const scrolledKeys = new Set<string>();
@@ -72,7 +82,12 @@
       coords.side === next.side &&
       coords.arrowX === next.arrowX &&
       coords.arrowY === next.arrowY &&
-      coords.visible === next.visible
+      coords.visible === next.visible &&
+      coords.targetKey === next.targetKey &&
+      coords.ringLeft === next.ringLeft &&
+      coords.ringTop === next.ringTop &&
+      coords.ringWidth === next.ringWidth &&
+      coords.ringHeight === next.ringHeight
     ) {
       return;
     }
@@ -355,7 +370,18 @@
         ? Math.min(Math.max(arrowPad, anchorY - y), Math.max(arrowPad, tipH - arrowPad))
         : null;
 
+    const ringPadding = rect.width <= 20 && rect.height <= 20 ? 4 : 2;
+    const ringLeft = Math.max(1, Math.round(rect.left - ringPadding));
+    const ringTop = Math.max(1, Math.round(rect.top - ringPadding));
+    const ringRight = Math.min(vw - 1, Math.round(rect.right + ringPadding));
+    const ringBottom = Math.min(vh - 1, Math.round(rect.bottom + ringPadding));
+
     setCoordsIfChanged({
+      targetKey: candidate.key,
+      ringLeft,
+      ringTop,
+      ringWidth: Math.max(0, ringRight - ringLeft),
+      ringHeight: Math.max(0, ringBottom - ringTop),
       x: Math.round(x),
       y: Math.round(y),
       side,
@@ -464,6 +490,18 @@
 
 <div bind:this={guideRootEl} data-demo-guide-root>
   {#if activeStep}
+    {#if coords.visible && coords.targetKey === activeStep.key && !activeStep.isCompletion && activeStep.key !== "comparison"}
+      <div
+        aria-hidden="true"
+        data-testid="demo-target-highlight"
+        class="demo-target-highlight"
+        style:left={`${coords.ringLeft}px`}
+        style:top={`${coords.ringTop}px`}
+        style:width={`${coords.ringWidth}px`}
+        style:height={`${coords.ringHeight}px`}
+        class:rounded-full={coords.ringWidth <= 30 && coords.ringHeight <= 30}
+      ></div>
+    {/if}
     <div
       bind:this={tooltipEl}
       role="region"
@@ -472,10 +510,10 @@
       data-step={activeStep.step}
       data-side={coords.side}
       class="fixed top-0 left-0 z-[60] w-[min(280px,calc(100vw-24px))] rounded-lg bg-primary px-3.5 py-3 text-xs text-primary-foreground shadow-md transition-opacity duration-150 select-none"
-      class:opacity-100={coords.visible}
-      class:opacity-0={!coords.visible}
-      class:pointer-events-auto={coords.visible}
-      class:pointer-events-none={!coords.visible}
+      class:opacity-100={coords.visible && coords.targetKey === activeStep.key}
+      class:opacity-0={!coords.visible || coords.targetKey !== activeStep.key}
+      class:pointer-events-auto={coords.visible && coords.targetKey === activeStep.key}
+      class:pointer-events-none={!coords.visible || coords.targetKey !== activeStep.key}
       style:transform={`translate3d(${coords.x}px, ${coords.y}px, 0)`}
     >
       <div class="flex items-start justify-between gap-2.5">

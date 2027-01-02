@@ -42,3 +42,22 @@
   word-break: normal;
   overflow-wrap: anywhere;
 }
+
+/* A single non-interactive pulse marks the current actionable guide target. */
+.demo-target-highlight {
+  position: fixed;
+  z-index: 59;
+  pointer-events: none;
+  border: 2px solid var(--primary);
+  border-radius: 6px;
+  animation: demo-target-pulse 1.35s ease-out infinite;
+}
+
+@keyframes demo-target-pulse {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent); }
+  75%, to { box-shadow: 0 0 0 6px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-target-highlight { animation: none; }
+}
