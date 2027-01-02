@@ -7,8 +7,28 @@ import (
 	"time"
 )
 
+// lookup reads key, or the file named by key_FILE when key is empty. Self-hosted
+// installs share generated secrets between containers as files.
+func lookup(key string) string {
+	if value := strings.TrimSpace(os.Getenv(key)); value != "" {
+		return value
+	}
+
+	path := strings.TrimSpace(os.Getenv(key + "_FILE"))
+	if path == "" {
+		return ""
+	}
+
+	contents, err := os.ReadFile(path)
+	if err != nil {
+		panic(fmt.Sprintf("environment variable %q: %v", key+"_FILE", err))
+	}
+
+	return strings.TrimSpace(string(contents))
+}
+
 func GetString(key string, fallback string) string {
-	value := strings.TrimSpace(os.Getenv(key))
+	value := lookup(key)
 	if value == "" {
 		return fallback
 	}
@@ -17,7 +37,7 @@ func GetString(key string, fallback string) string {
 }
 
 func MustString(key string) string {
-	value := strings.TrimSpace(os.Getenv(key))
+	value := lookup(key)
 	if value == "" {
 		panic(fmt.Sprintf("required environment variable %q is missing", key))
 	}
@@ -26,7 +46,7 @@ func MustString(key string) string {
 }
 
 func GetDuration(key string, fallback time.Duration) time.Duration {
-	value := strings.TrimSpace(os.Getenv(key))
+	value := lookup(key)
 	if value == "" {
 		return fallback
 	}

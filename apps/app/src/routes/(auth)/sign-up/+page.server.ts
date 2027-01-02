@@ -1,4 +1,5 @@
 import { getFriendlyAuthErrorMessage } from "$lib/auth-errors";
+import { getInvitationIdFromPath } from "$lib/server/auth";
 import type { PageServerLoad } from "./$types";
 
 export const load = (async (event) => {
@@ -24,9 +25,17 @@ export const load = (async (event) => {
     }
   }
 
+  const invitationEmail = event.url.searchParams.get("email") ?? "";
+
   return {
+    invitationRequired:
+      !(await event.locals.container.invitationService.canSignUp({
+        email: invitationEmail,
+        emailProven: false,
+        invitationId: getInvitationIdFromPath(callback),
+      })),
     callback,
-    invitationEmail: event.url.searchParams.get("email") ?? "",
+    invitationEmail,
     error: code
       ? (getFriendlyAuthErrorMessage(code) ??
         description ??

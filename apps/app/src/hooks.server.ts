@@ -1,6 +1,7 @@
 import { building, dev } from "$app/environment";
 import { getServerEnv, requireEnv, requireUrlEnv } from "$lib/server/env";
 import { createServerContainer } from "$lib/server/container";
+import { getLoopbackRedirect } from "$lib/server/loopback-redirect";
 import { resolveRequestAppContext } from "$lib/server/request-context";
 import { ensureWorkersStarted, stopWorkers } from "$lib/server/workers";
 import {
@@ -91,6 +92,13 @@ export const handle = async ({ event, resolve }) => {
       event.request.method,
       event.route.id,
     );
+  }
+  if (!building && !dev) {
+    const location = getLoopbackRedirect(
+      event.request,
+      requireUrlEnv("ORIGIN"),
+    );
+    if (location) redirect(302, location);
   }
   const contentType =
     event.request.headers

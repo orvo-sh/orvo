@@ -213,18 +213,19 @@
   bind:asideOpen={chat.conversationsOpen}
 >
   {#snippet actions()}
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      class={chat.conversationsOpen
-        ? "border-muted bg-muted text-foreground dark:bg-muted/50"
-        : ""}
-      aria-label="Conversations"
-      aria-pressed={chat.conversationsOpen}
-      onclick={() => (chat.conversationsOpen = !chat.conversationsOpen)}
-    >
-      <IconHistory data-slot="button-icon" />
-    </Button>
+    {#if page.data.capabilities.scout}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        class={chat.conversationsOpen
+          ? "border-muted bg-muted text-foreground dark:bg-muted/50"
+          : ""}
+        aria-label="Conversations"
+        aria-pressed={chat.conversationsOpen}
+        onclick={() => (chat.conversationsOpen = !chat.conversationsOpen)}
+      >
+        <IconHistory data-slot="button-icon" />
+      </Button>{/if}
     <DropdownMenu.Root>
       <DropdownMenu.Trigger>
         {#snippet child({ props })}
@@ -252,24 +253,32 @@
     <h2 class="mb-4 text-lg font-medium tracking-tight text-foreground">
       {greeting}
     </h2>
-    <ChatComposer
-      status="ready"
-      onSend={send}
-      onStop={() => {}}
-      inline
-      suggestions={data.hasReceivedFirstSignal ? suggestions : []}
-    />
-    {#if chat.error}<p role="alert" class="mt-2 text-sm text-destructive">
-        {chat.error}
-      </p>{/if}
+    {#if page.data.capabilities.scout}
+      <ChatComposer
+        status="ready"
+        onSend={send}
+        onStop={() => {}}
+        inline
+        suggestions={data.hasReceivedFirstSignal ? suggestions : []}
+      />
+      {#if chat.error}<p role="alert" class="mt-2 text-sm text-destructive">
+          {chat.error}
+        </p>{/if}{/if}
 
     {#if !data.hasReceivedFirstSignal}
       <div class="mt-10">
-        <OnboardingBanner ingestionKey={data.ingestionKey ?? ""} />
+        <OnboardingBanner
+          ingestEndpoint={data.deployment.ingestBaseUrl}
+          ingestionKey={data.ingestionKey ?? ""}
+          selfHosted={data.deployment.selfHosted}
+        />
       </div>
     {/if}
     <div
-      class="mt-8 grid min-w-0 grid-cols-1 gap-x-10 gap-y-8 text-sm lg:grid-cols-3"
+      class={[
+        "mt-8 grid min-w-0 grid-cols-1 gap-x-10 gap-y-8 text-sm",
+        page.data.capabilities.scout ? "lg:grid-cols-3" : "lg:grid-cols-2",
+      ]}
     >
       <section class="min-w-0" aria-label="Open incidents">
         <div class="flex h-8 items-center gap-2 text-muted-foreground">
@@ -358,66 +367,69 @@
             </p>{/each}
         </div>
       </section>
-      <section class="min-w-0" aria-label="Recent conversations">
-        <div class="flex h-8 items-center gap-2 text-muted-foreground">
-          <h2 class="font-medium">Recent conversations</h2>
-          <DropdownMenu.Root>
-            {@render menuTrigger("Conversation actions")}
-            <DropdownMenu.Content align="end">
-              <DropdownMenu.Item
-                onSelect={() => (chat.conversationsOpen = true)}
-                >View all conversations</DropdownMenu.Item
+      {#if page.data.capabilities.scout}
+        <section class="min-w-0" aria-label="Recent conversations">
+          <div class="flex h-8 items-center gap-2 text-muted-foreground">
+            <h2 class="font-medium">Recent conversations</h2>
+            <DropdownMenu.Root>
+              {@render menuTrigger("Conversation actions")}
+              <DropdownMenu.Content align="end">
+                <DropdownMenu.Item
+                  onSelect={() => (chat.conversationsOpen = true)}
+                  >View all conversations</DropdownMenu.Item
+                >
+              </DropdownMenu.Content>
+            </DropdownMenu.Root>
+          </div>
+          <div class="mt-1 divide-y divide-border">
+            {#if chat.historyLoading && !chat.threads.length}
+              <p
+                class="flex min-h-13 items-center gap-3 text-muted-foreground"
+                role="status"
               >
-            </DropdownMenu.Content>
-          </DropdownMenu.Root>
-        </div>
-        <div class="mt-1 divide-y divide-border">
-          {#if chat.historyLoading && !chat.threads.length}
-            <p
-              class="flex min-h-13 items-center gap-3 text-muted-foreground"
-              role="status"
-            >
-              Loading conversations…
-            </p>
-          {:else if chat.historyError}
-            <div class="flex min-h-13 items-center gap-3 text-muted-foreground">
-              <p>{chat.historyError}</p>
-              <Button
-                variant="ghost"
-                size="sm"
-                onclick={() => chat.loadHistory()}>Retry</Button
-              >
-            </div>
-          {:else}
-            {#each chat.threads.slice(0, 3) as conversation (conversation.id)}
-              <a
-                href={resolve("/(dashboard)/a/[app_id]/chat/[chat_id]", {
-                  app_id: page.params.app_id!,
-                  chat_id: conversation.id,
-                })}
-                class="group flex min-h-13 items-center gap-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-              >
-                <IconMessageCircle
-                  class="size-4 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                {@render row(
-                  conversation.title,
-                  conversation.contexts[0]?.label ??
-                    new Date(conversation.updatedAt).toLocaleDateString(
-                      undefined,
-                      { month: "short", day: "numeric" },
-                    ),
-                )}
-              </a>
-            {:else}<p
+                Loading conversations…
+              </p>
+            {:else if chat.historyError}
+              <div
                 class="flex min-h-13 items-center gap-3 text-muted-foreground"
               >
-                No conversations yet
-              </p>{/each}
-          {/if}
-        </div>
-      </section>
+                <p>{chat.historyError}</p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onclick={() => chat.loadHistory()}>Retry</Button
+                >
+              </div>
+            {:else}
+              {#each chat.threads.slice(0, 3) as conversation (conversation.id)}
+                <a
+                  href={resolve("/(dashboard)/a/[app_id]/chat/[chat_id]", {
+                    app_id: page.params.app_id!,
+                    chat_id: conversation.id,
+                  })}
+                  class="group flex min-h-13 items-center gap-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                >
+                  <IconMessageCircle
+                    class="size-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  {@render row(
+                    conversation.title,
+                    conversation.contexts[0]?.label ??
+                      new Date(conversation.updatedAt).toLocaleDateString(
+                        undefined,
+                        { month: "short", day: "numeric" },
+                      ),
+                  )}
+                </a>
+              {:else}<p
+                  class="flex min-h-13 items-center gap-3 text-muted-foreground"
+                >
+                  No conversations yet
+                </p>{/each}
+            {/if}
+          </div>
+        </section>{/if}
     </div>
     {#if data.hasReceivedFirstSignal}
       <section class="mt-10" aria-label="Health">

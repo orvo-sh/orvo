@@ -35,7 +35,11 @@ RUN pnpm --filter app build
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
   pnpm --ignore-scripts --filter app deploy --prod /out/app \
   && cp apps/app/package.json /out/app/package.json \
-  && cp -R apps/app/build /out/app/build
+  && cp -R apps/app/build /out/app/build \
+  && rm -rf /out/app/selfhost && cp -R apps/app/selfhost /out/app/selfhost \
+  && cp -R packages/db/drizzle /out/app/selfhost/postgres \
+  && mkdir -p /out/app/selfhost/clickhouse \
+  && cp -R packages/clickhouse/migrations packages/clickhouse/scripts /out/app/selfhost/clickhouse/
 
 FROM deps AS migrate
 
@@ -64,4 +68,5 @@ EXPOSE 3000
 
 HEALTHCHECK --interval=10s --timeout=4s --start-period=20s --retries=3 CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT}/health`).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 
-CMD ["node", "build"]
+# Self-hosted installs keep secrets in files; load-env.mjs resolves them before the app starts.
+CMD ["node", "--import", "./selfhost/load-env.mjs", "build"]

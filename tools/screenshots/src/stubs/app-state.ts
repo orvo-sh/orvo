@@ -96,6 +96,18 @@ const page = {
   ),
   state: {},
   data: {
+    capabilities: {
+      billing: true,
+      email: true,
+      feedback: true,
+      github: true,
+      scout: true,
+      slack: true,
+      statusPages: true,
+      uploads: true,
+      uptime: true
+    },
+    deployment: { ingestBaseUrl: 'https://ingest.orvo.sh', selfHosted: false },
     apps: [{ id: 'app_orvo', name: 'Cartlane', logo: cartlaneLogo }],
     currentApp: { id: 'app_orvo' },
     dashboards: (traceLikeScene ? dashboards.slice(0, 3) : dashboards).map((d) => ({

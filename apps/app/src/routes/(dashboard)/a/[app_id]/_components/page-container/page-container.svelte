@@ -31,7 +31,7 @@
     class: className = "",
     contentClass,
     back,
-    scout,
+    scout: scoutContext,
   }: {
     title: string;
     actions?: Snippet;
@@ -46,6 +46,10 @@
     back?: { href: string; title: string };
     scout?: Chat.ChatContextDescriptor;
   } = $props();
+
+  const scout = $derived(
+    page.data.capabilities.scout ? scoutContext : undefined,
+  );
 
   let isMobile = $state(false);
 

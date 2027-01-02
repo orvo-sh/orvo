@@ -112,21 +112,22 @@
         </div>
       </div>
 
-      <Field>
-        <Button
-          id="sign-in-github-button"
-          type="button"
-          variant="outline"
-          class="w-full"
-          loading={githubLoading}
-          onclick={handleGithubSignIn}
-        >
-          <GitHubIcon data-slot="button-icon" class="size-4" />
-          Continue with GitHub
-        </Button>
-      </Field>
+      {#if data.capabilities.github}
+        <Field>
+          <Button
+            id="sign-in-github-button"
+            type="button"
+            variant="outline"
+            class="w-full"
+            loading={githubLoading}
+            onclick={handleGithubSignIn}
+          >
+            <GitHubIcon data-slot="button-icon" class="size-4" />
+            Continue with GitHub
+          </Button>
+        </Field>
 
-      <FieldSeparator>OR</FieldSeparator>
+        <FieldSeparator>OR</FieldSeparator>{/if}
 
       <div class="grid gap-3">
         <Field>
@@ -143,13 +144,14 @@
         <Field>
           <div class="flex items-center justify-between gap-3">
             <FieldLabel for="sign-in-password">Password</FieldLabel>
-            <!-- eslint-disable svelte/no-navigation-without-resolve -->
-            <a
-              id="forgot-password-link"
-              href={`${resolve("/forgot-password")}?callback=${encodeURIComponent(data.callback)}`}
-              class="text-sm text-primary hover:underline">Forgot password?</a
-            >
-            <!-- eslint-enable svelte/no-navigation-without-resolve -->
+            {#if data.capabilities.email}
+              <!-- eslint-disable svelte/no-navigation-without-resolve -->
+              <a
+                id="forgot-password-link"
+                href={`${resolve("/forgot-password")}?callback=${encodeURIComponent(data.callback)}`}
+                class="text-sm text-primary hover:underline">Forgot password?</a
+              >
+              <!-- eslint-enable svelte/no-navigation-without-resolve -->{/if}
           </div>
           <Input
             id="sign-in-password"

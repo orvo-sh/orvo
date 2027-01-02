@@ -1,3 +1,5 @@
+import type { Capabilities } from "$lib/server/capabilities";
+
 const navigationPages = [
   {
     path: "home",
@@ -81,6 +83,11 @@ const navigationPages = [
     aliases: ["billing", "usage", "scout credits", "plan", "subscription"],
   },
   {
+    path: "settings/features",
+    label: "Features",
+    aliases: ["self-hosted features", "email setup", "environment variables"],
+  },
+  {
     path: "settings/integrations/mcp",
     label: "MCP",
     aliases: ["mcp tokens", "mcp integration"],
@@ -96,6 +103,26 @@ const navigationPages = [
     aliases: ["account", "my profile", "account settings"],
   },
 ] as const;
+
+/** Pages that exist only when the deployment has the capability behind them. */
+const pageCapabilities: Partial<
+  Record<(typeof navigationPages)[number]["path"], keyof Capabilities>
+> = {
+  uptime: "uptime",
+  "status-pages": "statusPages",
+  "settings/billing": "billing",
+  "settings/integrations/slack": "slack",
+};
+
+const getNavigationPages = ({
+  capabilities,
+  deployment,
+}: Pick<App.PageData, "capabilities" | "deployment">) =>
+  navigationPages.filter(({ path }) => {
+    if (path === "settings/features") return deployment.selfHosted;
+    const capability = pageCapabilities[path];
+    return !capability || capabilities[capability];
+  });
 
 const scoutSuggestions = [
   "Logs from last week",
@@ -136,4 +163,9 @@ const rankNavigationMatch = (term: string, labels: readonly string[]) => {
   );
 };
 
-export { navigationPages, rankNavigationMatch, scoutSuggestions };
+export {
+  getNavigationPages,
+  navigationPages,
+  rankNavigationMatch,
+  scoutSuggestions,
+};

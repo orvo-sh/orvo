@@ -279,16 +279,17 @@
 
         <div class="space-y-2">
           <div class="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              loading={uploadingImage || savingImage}
-              disabled={savingProfile}
-              onclick={() => profileImageInput?.click()}
-            >
-              <IconUpload data-slot="button-icon" />
-              {profileImage ? "Change image" : "Upload image"}
-            </Button>
+            {#if data.capabilities.uploads}
+              <Button
+                type="button"
+                variant="outline"
+                loading={uploadingImage || savingImage}
+                disabled={savingProfile}
+                onclick={() => profileImageInput?.click()}
+              >
+                <IconUpload data-slot="button-icon" />
+                {profileImage ? "Change image" : "Upload image"}
+              </Button>{/if}
 
             {#if profileImage && !uploadingImage && !savingImage}
               <Button
@@ -303,9 +304,12 @@
             {/if}
           </div>
 
-          <p class="text-sm text-muted-foreground">
-            PNG, JPG, GIF, or WebP up to 10 MB.
-          </p>
+          {#if data.capabilities.uploads}
+            <p class="text-sm text-muted-foreground">
+              PNG, JPG, GIF, or WebP up to 10 MB.
+            </p>{:else}<p class="text-sm text-muted-foreground">
+              Uploads are not set up on this Orvo instance.
+            </p>{/if}
         </div>
       </div>
 

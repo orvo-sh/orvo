@@ -1,4 +1,9 @@
-const getDeployment = (value = "cloud", retention = "30", credits = "1000") => {
+const getDeployment = (
+  value = "cloud",
+  retention = "30",
+  credits = "1000",
+  allowSignUp = "false",
+) => {
   if (value !== "cloud" && value !== "self-hosted")
     throw new Error("ORVO_DEPLOYMENT must be cloud or self-hosted.");
   const retentionDays = Number(retention);
@@ -14,8 +19,16 @@ const getDeployment = (value = "cloud", retention = "30", credits = "1000") => {
       throw new Error(
         "SELF_HOSTED_SCOUT_CREDITS must be a nonnegative safe integer.",
       );
+    if (allowSignUp !== "true" && allowSignUp !== "false")
+      throw new Error("ORVO_ALLOW_SIGNUP must be true or false.");
   }
-  return { selfHosted: value === "self-hosted", retentionDays, scoutCredits };
+  return {
+    selfHosted: value === "self-hosted",
+    retentionDays,
+    scoutCredits,
+    /** Self-hosted installs take one open sign-up, then need an invitation. */
+    inviteOnly: value === "self-hosted" && allowSignUp !== "true",
+  };
 };
 
 export { getDeployment };

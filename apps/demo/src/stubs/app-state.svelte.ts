@@ -121,6 +121,18 @@ let currentState = $state<Record<string, unknown>>(
 let invalidationVersion = $state(0);
 
 const pageData = {
+  capabilities: {
+    billing: true,
+    email: true,
+    feedback: true,
+    github: true,
+    scout: true,
+    slack: true,
+    statusPages: true,
+    uploads: true,
+    uptime: true,
+  },
+  deployment: { ingestBaseUrl: "https://ingest.orvo.sh", selfHosted: false },
   apps: [{ id: APP_ID, name: "Cartlane", logo: cartlaneLogo }],
   currentApp: { id: APP_ID, name: "Cartlane", logo: cartlaneLogo },
   dashboards: dashboards.map((d) => ({

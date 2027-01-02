@@ -34,12 +34,13 @@ class AgentService {
     clickhouse: ClickHouse,
     logger: Logger,
     ingestionKeyService: IngestionKeyService,
-    config: { ingestBaseUrl: string },
+    config: { appBaseUrl: string; ingestBaseUrl: string; selfHosted: boolean },
   ) {
     const childLogger = logger.child("AgentService");
     this.createEnrollmentMethod = createCreateEnrollment({
       db,
       logger: childLogger,
+      config,
     });
     this.deleteHostMethod = createDeleteHost({ db, logger: childLogger });
     this.getHostMethod = createGetHost({ db, clickhouse, logger: childLogger });

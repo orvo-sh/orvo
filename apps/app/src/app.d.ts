@@ -1,3 +1,4 @@
+import type { Capabilities } from "$lib/server/capabilities";
 import type { createServerContainer } from "$lib/server/container";
 import type { Session, User } from "better-auth";
 
@@ -21,6 +22,10 @@ declare global {
   type Nullable<T> = T | null;
 
   namespace App {
+    interface PageData {
+      capabilities: Capabilities;
+      deployment: { ingestBaseUrl: string; selfHosted: boolean };
+    }
     interface PageState {
       newAlertRule?: boolean;
       dashboardDraftOrigin?: "manual" | "template" | "scout" | "duplicate";

@@ -8,7 +8,7 @@
     resolveScoutNavigation,
   } from "$lib/api/scout-navigation.remote";
   import {
-    navigationPages,
+    getNavigationPages,
     rankNavigationMatch,
     scoutSuggestions,
   } from "$lib/navigation/catalog";
@@ -74,16 +74,18 @@
         items.map((item) => [item.href, item.icon] as const),
       ),
     );
-    const pages = navigationPages.map(({ path, label, aliases }) => ({
-      href: `${base}/${path}`,
-      label,
-      breadcrumb: path.startsWith("settings/") ? "Settings" : "",
-      detail: "",
-      icon: path.startsWith("settings")
-        ? IconSettings
-        : icons.get(`${base}/${path}`),
-      rank: query ? rankNavigationMatch(query, [label, ...aliases]) : 0,
-    }));
+    const pages = getNavigationPages(page.data).map(
+      ({ path, label, aliases }) => ({
+        href: `${base}/${path}`,
+        label,
+        breadcrumb: path.startsWith("settings/") ? "Settings" : "",
+        detail: "",
+        icon: path.startsWith("settings")
+          ? IconSettings
+          : icons.get(`${base}/${path}`),
+        rank: query ? rankNavigationMatch(query, [label, ...aliases]) : 0,
+      }),
+    );
     if (!query) return pages.slice(0, 5);
 
     const candidates = [
@@ -401,22 +403,23 @@
             </Command.LinkItem>
           {/each}
         {/if}
-        <Command.Item
-          value="scout-navigation"
-          class="h-8 cursor-pointer"
-          aria-label={`Run Scout for ${scoutText}`}
-          onSelect={() => void navigateWithScout(scoutText)}
-        >
-          <span
-            class="scout-find-sparkle block size-4 shrink-0"
-            aria-hidden="true"
-          ></span>
-          <span class="min-w-0 truncate"
-            ><span class="text-muted-foreground">“</span>{scoutText}<span
-              class="text-muted-foreground">”</span
-            ></span
+        {#if page.data.capabilities.scout}
+          <Command.Item
+            value="scout-navigation"
+            class="h-8 cursor-pointer"
+            aria-label={`Run Scout for ${scoutText}`}
+            onSelect={() => void navigateWithScout(scoutText)}
           >
-        </Command.Item>
+            <span
+              class="scout-find-sparkle block size-4 shrink-0"
+              aria-hidden="true"
+            ></span>
+            <span class="min-w-0 truncate"
+              ><span class="text-muted-foreground">“</span>{scoutText}<span
+                class="text-muted-foreground">”</span
+              ></span
+            >
+          </Command.Item>{/if}
       </Command.List>
     </Command.Root>
   </Dialog.Content>

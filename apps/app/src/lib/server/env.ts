@@ -123,6 +123,43 @@ const getStatusPagesEnv = (
   };
 };
 
+/** How the app sends email. Self-hosted installs can run without it. */
+const getEmailEnv = (source: EnvSource) => {
+  const resendApiKey = source.RESEND_API_KEY?.trim();
+  const smtpUrl = source.SMTP_URL?.trim();
+  const from = source.EMAIL_FROM?.trim();
+  if (!resendApiKey && !smtpUrl) {
+    if (from) {
+      throw new Error(
+        "EMAIL_FROM is set, so email also needs SMTP_URL or RESEND_API_KEY.",
+      );
+    }
+    return null;
+  }
+  if (resendApiKey && smtpUrl) {
+    throw new Error("Set either SMTP_URL or RESEND_API_KEY, not both.");
+  }
+  if (!from) {
+    throw new Error(
+      `${smtpUrl ? "SMTP_URL" : "RESEND_API_KEY"} is set, so email also needs EMAIL_FROM.`,
+    );
+  }
+  if (smtpUrl && !/^smtps?:\/\/[^/]+/u.test(smtpUrl)) {
+    throw new Error("SMTP_URL must look like smtp://user:password@host:587.");
+  }
+  return { resendApiKey, smtpUrl, from };
+};
+
+/** Fails when only some of an integration's variables are set, naming the rest. */
+const requireTogether = (source: EnvSource, names: string[]) => {
+  const missing = names.filter((name) => !source[name]?.trim());
+  if (missing.length > 0 && missing.length < names.length) {
+    throw new Error(
+      `${names.find((name) => source[name]?.trim())} is set, so also set ${missing.join(", ")}.`,
+    );
+  }
+};
+
 const getStripeEnv = (source: EnvSource = env, selfHosted = false) => {
   const secretKey = source.STRIPE_SECRET_KEY;
   if (selfHosted || !secretKey) {
@@ -165,9 +202,18 @@ const parseServerEnv = (source: EnvSource = env) => {
     source.ORVO_DEPLOYMENT,
     source.SELF_HOSTED_RETENTION_DAYS,
     source.SELF_HOSTED_SCOUT_CREDITS,
+    source.ORVO_ALLOW_SIGNUP || undefined,
   );
-  if (deployment.selfHosted && !source.EMAIL_FROM) {
-    throw new Error("EMAIL_FROM is required for self-hosting.");
+  if (deployment.selfHosted) {
+    requireTogether(source, ["GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"]);
+    requireTogether(source, [
+      "SLACK_CLIENT_ID",
+      "SLACK_CLIENT_SECRET",
+      "SLACK_SIGNING_SECRET",
+    ]);
+    if (getStorageEnv(source)) {
+      requireTogether(source, ["S3_ENDPOINT", "CDN_BASE_URL"]);
+    }
   }
 
   const postgresUrl = requireEnv("POSTGRES_URL", source);
@@ -188,9 +234,15 @@ const parseServerEnv = (source: EnvSource = env) => {
     encryptionSecret,
     authSecret,
     authRateLimit: source.MODE !== "test",
-    resendApiKey: source.RESEND_API_KEY,
-    emailFrom: source.EMAIL_FROM,
-    cdnBaseUrl: optionalUrlEnv("CDN_BASE_URL", source),
+    email: deployment.selfHosted
+      ? getEmailEnv(source)
+      : {
+          resendApiKey: source.RESEND_API_KEY,
+          smtpUrl: undefined,
+          from: source.EMAIL_FROM,
+        },
+    // The slash keeps a bucket path, such as https://s3.example.com/orvo, in file URLs.
+    cdnBaseUrl: optionalUrlEnv("CDN_BASE_URL", source)?.replace(/\/?$/u, "/"),
     storage,
     statusPages,
     stripe,

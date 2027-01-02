@@ -196,62 +196,63 @@
 </script>
 
 <div class="flex w-full max-w-2xl flex-col gap-12">
-  <section>
-    <Field>
-      <FieldLabel>App logo</FieldLabel>
-      <div class="flex items-center gap-4">
-        <Avatar class="size-16 rounded-lg border after:hidden">
-          <AvatarImage
-            src={logoPreviewUrl ?? logo ?? undefined}
-            alt={appName || "App logo"}
-            class="rounded-lg object-cover"
-          />
-          <AvatarFallback class="rounded-lg">
-            <IconBox class="size-5" />
-          </AvatarFallback>
-        </Avatar>
+  {#if data.capabilities.uploads}
+    <section>
+      <Field>
+        <FieldLabel>App logo</FieldLabel>
+        <div class="flex items-center gap-4">
+          <Avatar class="size-16 rounded-lg border after:hidden">
+            <AvatarImage
+              src={logoPreviewUrl ?? logo ?? undefined}
+              alt={appName || "App logo"}
+              class="rounded-lg object-cover"
+            />
+            <AvatarFallback class="rounded-lg">
+              <IconBox class="size-5" />
+            </AvatarFallback>
+          </Avatar>
 
-        <div class="space-y-2">
-          <div class="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              loading={uploadingLogo}
-              disabled={saving}
-              onclick={() => logoInput?.click()}
-            >
-              <IconUpload data-slot="button-icon" />
-              {logo ? "Change logo" : "Upload logo"}
-            </Button>
-
-            {#if logo && !uploadingLogo && !saving}
+          <div class="space-y-2">
+            <div class="flex flex-wrap gap-2">
               <Button
                 type="button"
-                variant="ghost"
-                disabled={uploadingLogo || saving}
-                onclick={clearLogo}
+                variant="outline"
+                loading={uploadingLogo}
+                disabled={saving}
+                onclick={() => logoInput?.click()}
               >
-                <IconX data-slot="button-icon" />
-                Remove
+                <IconUpload data-slot="button-icon" />
+                {logo ? "Change logo" : "Upload logo"}
               </Button>
-            {/if}
+
+              {#if logo && !uploadingLogo && !saving}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={uploadingLogo || saving}
+                  onclick={clearLogo}
+                >
+                  <IconX data-slot="button-icon" />
+                  Remove
+                </Button>
+              {/if}
+            </div>
+
+            <p class="text-sm text-muted-foreground">
+              PNG, JPG, GIF, SVG, or WebP up to 10 MB.
+            </p>
           </div>
-
-          <p class="text-sm text-muted-foreground">
-            PNG, JPG, GIF, SVG, or WebP up to 10 MB.
-          </p>
         </div>
-      </div>
 
-      <input
-        bind:this={logoInput}
-        type="file"
-        accept="image/*"
-        class="hidden"
-        onchange={(event) => void handleLogoInput(event)}
-      />
-    </Field>
-  </section>
+        <input
+          bind:this={logoInput}
+          type="file"
+          accept="image/*"
+          class="hidden"
+          onchange={(event) => void handleLogoInput(event)}
+        />
+      </Field>
+    </section>{/if}
 
   <section>
     <Field>

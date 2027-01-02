@@ -5,8 +5,10 @@ import {
 import { resolveThemeMode, themeModeCookieName } from "$lib/theme/theme";
 import type { LayoutServerLoad } from "./$types";
 
-export const load = (({ cookies }) => {
+export const load = (({ cookies, locals }) => {
   return {
+    capabilities: locals.container.capabilities,
+    deployment: locals.container.deployment,
     showDeploymentMarkers: resolveDeploymentMarkers(
       cookies.get(deploymentMarkersCookieName),
     ),

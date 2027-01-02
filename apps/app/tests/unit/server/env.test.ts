@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { getCapabilities } from "$lib/server/capabilities";
 import { parseServerEnv } from "$lib/server/env";
 
 const validSecret = "a".repeat(32);
@@ -51,7 +52,6 @@ describe("server environment validation", () => {
     const selfHosted = parseServerEnv({
       ...baseEnv,
       ORVO_DEPLOYMENT: "self-hosted",
-      EMAIL_FROM: "Orvo <alerts@example.test>",
       STRIPE_SECRET_KEY: "sk_test_123",
     });
     expect(selfHosted.deployment.selfHosted).toBe(true);
@@ -87,9 +87,92 @@ describe("server environment validation", () => {
     });
   });
 
-  test("requires EMAIL_FROM in self-hosted mode", () => {
-    expect(() =>
-      parseServerEnv({ ...baseEnv, ORVO_DEPLOYMENT: "self-hosted" }),
-    ).toThrow("EMAIL_FROM is required for self-hosting.");
+  describe("self-hosted", () => {
+    const selfHosted = { ...baseEnv, ORVO_DEPLOYMENT: "self-hosted" };
+
+    test("starts with every optional feature off and sign-up by invitation", () => {
+      const config = parseServerEnv(selfHosted);
+      expect(config.deployment.inviteOnly).toBe(true);
+      expect(Object.values(getCapabilities(config))).not.toContain(true);
+      expect(
+        parseServerEnv({ ...selfHosted, ORVO_ALLOW_SIGNUP: "true" }).deployment
+          .inviteOnly,
+      ).toBe(false);
+    });
+
+    test("turns on exactly what is configured", () => {
+      const capabilities = getCapabilities(
+        parseServerEnv({
+          ...selfHosted,
+          SMTP_URL: "smtp://user:pass@mail.example.test:587",
+          EMAIL_FROM: "Orvo <alerts@example.test>",
+          OPENAI_API_KEY: "key",
+          GITHUB_CLIENT_ID: "id",
+          GITHUB_CLIENT_SECRET: "secret",
+        }),
+      );
+      expect(capabilities).toEqual({
+        billing: false,
+        email: true,
+        feedback: false,
+        github: true,
+        scout: true,
+        slack: false,
+        statusPages: false,
+        uploads: false,
+        uptime: false,
+      });
+      expect(
+        getCapabilities(
+          parseServerEnv({
+            ...selfHosted,
+            OPENAI_API_KEY: "key",
+            SELF_HOSTED_SCOUT_CREDITS: "0",
+          }),
+        ).scout,
+      ).toBe(false);
+    });
+
+    test("keeps the bucket path when building file URLs", () => {
+      const urlFor = (CDN_BASE_URL: string) =>
+        new URL(
+          "uploads/logo.png",
+          parseServerEnv({
+            ...baseEnv,
+            CDN_BASE_URL,
+          }).cdnBaseUrl,
+        ).href;
+      expect(urlFor("https://s3.example.test/orvo")).toBe(
+        "https://s3.example.test/orvo/uploads/logo.png",
+      );
+      expect(urlFor("https://cdn.example.test")).toBe(
+        "https://cdn.example.test/uploads/logo.png",
+      );
+    });
+
+    test.each([
+      [{ EMAIL_FROM: "a@example.test" }, "SMTP_URL or RESEND_API_KEY"],
+      [{ RESEND_API_KEY: "key" }, "needs EMAIL_FROM"],
+      [
+        { RESEND_API_KEY: "key", SMTP_URL: "smtp://host", EMAIL_FROM: "a@b.c" },
+        "not both",
+      ],
+      [
+        { SMTP_URL: "mail.example.test", EMAIL_FROM: "a@b.c" },
+        "must look like",
+      ],
+      [{ GITHUB_CLIENT_ID: "id" }, "also set GITHUB_CLIENT_SECRET"],
+      [
+        { SLACK_CLIENT_ID: "id", SLACK_CLIENT_SECRET: "secret" },
+        "also set SLACK_SIGNING_SECRET",
+      ],
+    ])(
+      "names what is missing from half-configured features: %o",
+      (env, message) => {
+        expect(() => parseServerEnv({ ...selfHosted, ...env })).toThrow(
+          message,
+        );
+      },
+    );
   });
 });

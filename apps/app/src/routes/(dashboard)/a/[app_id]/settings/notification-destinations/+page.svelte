@@ -523,8 +523,14 @@
             </Select.Trigger>
             <Select.Content>
               <Select.Item value="webhook" label="Webhook" />
-              <Select.Item value="email" label="Email" />
-              <Select.Item value="slack" label="Slack" />
+              {#if page.data.capabilities.email}<Select.Item
+                  value="email"
+                  label="Email"
+                />{/if}
+              {#if page.data.capabilities.slack}<Select.Item
+                  value="slack"
+                  label="Slack"
+                />{/if}
             </Select.Content>
           </Select.Root>
         </div>

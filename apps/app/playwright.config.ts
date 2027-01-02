@@ -19,6 +19,7 @@ export default defineConfig({
     "tests/integration/**",
     "tests/helpers/**",
     "tests/setup/**",
+    "tests/selfhost/**",
   ],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,

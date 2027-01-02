@@ -8,7 +8,7 @@ import {
 import { getActiveOrganizationId } from "$lib/server/request-context";
 import { err } from "@repo/utils";
 
-export const createAppCommand = command(createAppInputSchema, (input) => {
+export const createAppCommand = command(createAppInputSchema, async (input) => {
   const event = getRequestEvent();
   const organizationId = getActiveOrganizationId(event);
 
@@ -16,18 +16,20 @@ export const createAppCommand = command(createAppInputSchema, (input) => {
     return err("No active organization selected.");
   }
 
-  return event.locals.container
-    .billingService!.getOrganizationAccessState({ organizationId })
-    .then((accessResult) => {
-      if (!accessResult.success || !accessResult.data.hasAccess) {
-        return err("Activate billing before creating apps.");
-      }
-
-      return event.locals.container.appService.createApp(input, {
-        organizationId,
-        userId: event.locals.auth!.user.id,
-      });
+  const { appService, billingService } = event.locals.container;
+  if (billingService) {
+    const access = await billingService.getOrganizationAccessState({
+      organizationId,
     });
+    if (!access.success || !access.data.hasAccess) {
+      return err("Activate billing before creating apps.");
+    }
+  }
+
+  return appService.createApp(input, {
+    organizationId,
+    userId: event.locals.auth!.user.id,
+  });
 });
 
 export const updateAppCommand = command(updateAppInputSchema, (input) => {

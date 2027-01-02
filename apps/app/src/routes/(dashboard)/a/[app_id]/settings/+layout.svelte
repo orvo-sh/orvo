@@ -10,6 +10,7 @@
     IconBrandSlack,
     IconUserCircle,
     IconKey as KeyIcon,
+    IconPuzzle,
     IconPlus as PlusIcon,
     IconUsers as UsersIcon,
   } from "@tabler/icons-svelte";
@@ -66,13 +67,28 @@
           isActive: (pathname: string) =>
             pathname.startsWith(`${settingsBasePath}/organization/members`),
         },
-        {
-          href: `${settingsBasePath}/billing`,
-          label: "Billing & usage",
-          icon: CreditCardIcon,
-          isActive: (pathname: string) =>
-            pathname.startsWith(`${settingsBasePath}/billing`),
-        },
+        ...(page.data.capabilities.billing
+          ? [
+              {
+                href: `${settingsBasePath}/billing`,
+                label: "Billing & usage",
+                icon: CreditCardIcon,
+                isActive: (pathname: string) =>
+                  pathname.startsWith(`${settingsBasePath}/billing`),
+              },
+            ]
+          : []),
+        ...(page.data.deployment.selfHosted
+          ? [
+              {
+                href: `${settingsBasePath}/features`,
+                label: "Features",
+                icon: IconPuzzle,
+                isActive: (pathname: string) =>
+                  pathname.startsWith(`${settingsBasePath}/features`),
+              },
+            ]
+          : []),
       ],
     },
     {
@@ -85,13 +101,17 @@
           isActive: (pathname: string) =>
             pathname.startsWith(`${settingsBasePath}/integrations/mcp`),
         },
-        {
-          href: `${settingsBasePath}/integrations/slack`,
-          label: "Scout for Slack",
-          icon: IconBrandSlack,
-          isActive: (pathname: string) =>
-            pathname.startsWith(`${settingsBasePath}/integrations/slack`),
-        },
+        ...(page.data.capabilities.slack
+          ? [
+              {
+                href: `${settingsBasePath}/integrations/slack`,
+                label: "Scout for Slack",
+                icon: IconBrandSlack,
+                isActive: (pathname: string) =>
+                  pathname.startsWith(`${settingsBasePath}/integrations/slack`),
+              },
+            ]
+          : []),
       ],
     },
     {

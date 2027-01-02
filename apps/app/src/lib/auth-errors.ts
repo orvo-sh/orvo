@@ -15,6 +15,10 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   ACCOUNT_NOT_FOUND: "Account not found.",
   ACCOUNT_NOT_LINKED:
     "This account is linked to a different sign-in method. Try the other sign-in options and use the one you originally signed up with.",
+  INVALID_ORIGIN:
+    "Orvo is set up for a different web address. Open it at that address, or set ORIGIN to this one and restart Orvo.",
+  INVITATION_REQUIRED:
+    "You need an invitation to join this Orvo instance. Ask its owner for an invite link.",
   INVALID_CODE: "Unable to continue with GitHub right now. Please try again.",
   OAUTH_PROVIDER_NOT_FOUND: "GitHub sign-in is not available right now.",
   UNABLE_TO_GET_USER_INFO:

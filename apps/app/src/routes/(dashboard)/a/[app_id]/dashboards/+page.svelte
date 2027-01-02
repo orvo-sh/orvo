@@ -181,13 +181,13 @@
           {/snippet}
         </DropdownMenu.Trigger>
         <DropdownMenu.Content align="end" class="w-max min-w-48">
-          <DropdownMenu.Item
-            class="whitespace-nowrap"
-            disabled={creating !== null}
-            onSelect={() => void create(undefined, true)}
-          >
-            <IconSparkle /> Create with Scout
-          </DropdownMenu.Item>
+          {#if page.data.capabilities.scout}<DropdownMenu.Item
+              class="whitespace-nowrap"
+              disabled={creating !== null}
+              onSelect={() => void create(undefined, true)}
+            >
+              <IconSparkle /> Create with Scout
+            </DropdownMenu.Item>{/if}
           <DropdownMenu.Item
             class="whitespace-nowrap"
             onSelect={() => queueMicrotask(() => (templatesOpen = true))}

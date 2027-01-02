@@ -34,6 +34,7 @@ const createResolveNavigation =
     deployments,
     traces,
     search,
+    pages = scoutPages,
   }: {
     db: DB;
     logger: Logger;
@@ -43,6 +44,8 @@ const createResolveNavigation =
     deployments?: Pick<DeploymentService, "listDeployments">;
     traces?: Pick<TracesService, "getTraces">;
     search?: Pick<AppSearchService, "searchApp">;
+    /** The pages this deployment has; all of them by default. */
+    pages?: readonly (typeof scoutPages)[number][];
   }) =>
   async (
     input: z.input<typeof resolveScoutNavigationSchema>,
@@ -122,7 +125,7 @@ const createResolveNavigation =
           "Use status for log severity (e.g. error), message for log text, service and environment for log labels, service.name and deployment.environment on Traces, and service, environment, status (in_progress, success, failed, rolled_back) with eq on Deployments. For trace.duration use a value with units, e.g. 500ms. For slowest traces, use duration_desc.",
           "Last week is the previous Monday through Sunday; last_7_days is a rolling week. Use yesterday for the previous calendar day and since_yesterday for yesterday at midnight through now. For explicit dates, produce ISO 8601 timestamps with offsets in the user's time zone.",
           `Local time: ${new Intl.DateTimeFormat("en-GB", { timeZone, dateStyle: "full", timeStyle: "long" }).format(now)}. Time zone: ${timeZone}.`,
-          `Destinations: ${scoutPages.map(({ path, label, aliases }) => `${path} (${[label, ...aliases].join(", ")})`).join("; ")}.`,
+          `Destinations: ${pages.map(({ path, label, aliases }) => `${path} (${[label, ...aliases].join(", ")})`).join("; ")}.`,
           `Current page: ${current?.pathname.slice(`/a/${appId}/`.length) ?? "unknown"}.`,
           `Log filter fields: ${logSearchBaseAttributes.map(({ key }) => key).join(", ")}.`,
           `Trace filter fields: ${traceSearchBaseAttributes.map(({ key }) => key).join(", ")}.`,
@@ -131,6 +134,12 @@ const createResolveNavigation =
         prompt: text,
       });
       const output = result.output;
+      if (
+        output.destination &&
+        !pages.some(({ path }) => path === output.destination)
+      ) {
+        return err("That page is not available on this Orvo instance.");
+      }
       const destination = buildDestination(output, {
         appId,
         timeZone,
