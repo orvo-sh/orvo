@@ -375,6 +375,12 @@
 {/if}
 
 {#if tour.status === 'invite'}
+  <div class="tour-glow" transition:dim aria-hidden="true" data-testid="tour-glow">
+    <span class="tour-glow-ring"></span>
+    <span class="tour-glow-ring"></span>
+    <span class="tour-glow-ring"></span>
+    <span class="tour-glow-light"></span>
+  </div>
   <section
     class="tour-card tour-corner"
     aria-labelledby="tour-invite-title"
@@ -484,6 +490,70 @@
     align-items: center;
     padding: 3px;
     border-radius: 10px;
+  }
+
+  /* Lights the corner the invite sits in. Everything is centered on the corner,
+     and the rings leave from where the light fades out. */
+  .tour-glow {
+    --reach: min(34rem, 105vw);
+    position: fixed;
+    z-index: 44;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .tour-glow > span {
+    position: absolute;
+    right: calc(var(--reach) * -1);
+    bottom: calc(var(--reach) * -1);
+    width: calc(var(--reach) * 2);
+    height: calc(var(--reach) * 2);
+    border-radius: 50%;
+  }
+
+  .tour-glow-light {
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklab, var(--primary) 90%, transparent),
+      color-mix(in oklab, var(--primary) 62%, transparent) 45%,
+      color-mix(in oklab, var(--primary) 22%, transparent) 78%,
+      transparent
+    );
+  }
+
+  .tour-glow-ring {
+    border: 2px solid var(--primary);
+    opacity: 0;
+    animation: tour-pulse 3.6s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+  }
+
+  .tour-glow-ring:nth-child(2) {
+    animation-delay: 1.2s;
+  }
+
+  .tour-glow-ring:nth-child(3) {
+    animation-delay: 2.4s;
+  }
+
+  @keyframes tour-pulse {
+    from {
+      transform: scale(0.86);
+      opacity: 0;
+    }
+    18% {
+      opacity: 0.55;
+    }
+    to {
+      transform: scale(1.3);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tour-glow-ring {
+      animation: none;
+    }
   }
 
   .tour-corner {

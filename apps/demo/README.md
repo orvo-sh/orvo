@@ -45,6 +45,7 @@ a sheet.
 - A spotlight dims everything but the target and glides between targets. It
   never blocks: a click elsewhere still lands and pauses the tour, leaving a
   **Continue tour** pill. Escape pauses too.
+- The invite sits in a blue corner glow with pulsing rings, gone once answered.
 - Reduced motion removes the movement. Declined or finished tours don't return
   unless started from the sidebar.
 
