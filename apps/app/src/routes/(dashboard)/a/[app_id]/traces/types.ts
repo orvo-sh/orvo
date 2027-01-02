@@ -15,7 +15,6 @@ export type TraceSortBy =
 
 export type TraceSortOrder = "desc" | "asc";
 
-
 export type TraceFilterOperator = FilterBuilderOperator;
 export type TraceFilterAttribute = FilterBuilderAttribute;
 
@@ -31,4 +30,3 @@ export type TraceFilterValueSuggestion = {
 };
 
 export type { Span };
-

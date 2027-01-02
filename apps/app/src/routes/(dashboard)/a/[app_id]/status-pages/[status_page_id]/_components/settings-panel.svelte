@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settleCommand } from "$lib/utils/settle-command";
   import { goto, invalidateAll } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page as appPage } from "$app/state";
@@ -63,17 +64,19 @@
 
   const save = async () => {
     saving = true;
-    const result = await updateStatusPageCommand({
-      id: statusPage.id,
-      title,
-      slug,
-      description,
-      logoUrl,
-      websiteUrl,
-      theme,
-      accentColor,
-      historyDays: Number(historyDays) as 30 | 60 | 90,
-    });
+    const result = await settleCommand(
+      updateStatusPageCommand({
+        id: statusPage.id,
+        title,
+        slug,
+        description,
+        logoUrl,
+        websiteUrl,
+        theme,
+        accentColor,
+        historyDays: Number(historyDays) as 30 | 60 | 90,
+      }),
+    );
     saving = false;
     if (!result.success) {
       toast.error(result.error);
@@ -84,7 +87,7 @@
   };
 
   const remove = async () => {
-    const result = await deleteStatusPageCommand(statusPage.id);
+    const result = await settleCommand(deleteStatusPageCommand(statusPage.id));
     if (!result.success) {
       toast.error(result.error);
       return;

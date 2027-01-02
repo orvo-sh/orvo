@@ -1,3 +1,4 @@
+import { error } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
 
 export const load = (async ({ locals, params, parent }) => {
@@ -8,7 +9,7 @@ export const load = (async ({ locals, params, parent }) => {
     appId,
   });
 
-  return {
-    alertRulesResult: result,
-  };
+  if (!result.success) error(500, result.error);
+
+  return { rules: result.data.rules };
 }) satisfies PageServerLoad;

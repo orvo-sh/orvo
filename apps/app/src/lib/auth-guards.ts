@@ -1,141 +1,77 @@
 import { getActiveOrganizationId } from "$lib/server/request-context";
-import { redirect, type RequestEvent } from "@sveltejs/kit";
-
-const requireUser = (
-  event: RequestEvent,
-  options: {
-    redirectTo?: string;
-  } = {},
-) => {
-  const auth = event.locals.auth;
-
-  if (!auth) {
-    throw redirect(302, options.redirectTo ?? "/sign-in");
-  }
-
-  return auth;
-};
-
-const requireAnonymous = (
-  event: RequestEvent,
-  options: {
-    redirectTo?: string;
-  } = {},
-) => {
-  if (event.locals.auth) {
-    throw redirect(302, options.redirectTo ?? "/");
-  }
-};
+import { error, redirect, type RequestEvent } from "@sveltejs/kit";
 
 const requireVerifiedUser = (
   event: RequestEvent,
-  options: {
-    signInRedirectTo?: string;
-    verifyRedirectTo?: string;
-  } = {},
+  { signInRedirectTo = "/sign-in" } = {},
 ) => {
-  const auth = requireUser(event, {
-    redirectTo: options.signInRedirectTo,
-  });
-
+  const auth = event.locals.auth;
+  if (!auth) redirect(302, signInRedirectTo);
   if (!auth.user.emailVerified) {
-    throw redirect(
-      302,
-      `${options.verifyRedirectTo ?? "/verify-email"}?email=${encodeURIComponent(auth.user.email)}`,
-    );
+    redirect(302, `/verify-email?email=${encodeURIComponent(auth.user.email)}`);
   }
-
   return auth;
 };
 
 const requireOrganization = async (
   event: RequestEvent,
-  options: {
-    signInRedirectTo?: string;
-    verifyRedirectTo?: string;
-    noOrganizationsRedirectTo?: string;
-    invalidOrganizationRedirectTo?: string;
-  } = {},
+  { noOrganizationsRedirectTo = "/organizations/setup" } = {},
 ) => {
-  const auth = requireVerifiedUser(event, {
-    signInRedirectTo: options.signInRedirectTo,
-    verifyRedirectTo: options.verifyRedirectTo,
-  });
-
+  const auth = requireVerifiedUser(event);
   const organizations =
     await event.locals.container.authService.api.listOrganizations({
       headers: event.request.headers,
     });
-
-  if (organizations.length === 0) {
-    throw redirect(
-      302,
-      options.noOrganizationsRedirectTo ?? "/organizations/setup",
-    );
-  }
+  if (organizations.length === 0) redirect(302, noOrganizationsRedirectTo);
 
   const activeOrganizationId = getActiveOrganizationId(event);
-  if (
-    !activeOrganizationId ||
-    !organizations.some(
-      (organization) => organization.id === activeOrganizationId,
-    )
-  ) {
-    throw redirect(
-      302,
-      options.invalidOrganizationRedirectTo ?? "/organizations",
-    );
-  }
+  const activeOrganization = organizations.find(
+    (organization) => organization.id === activeOrganizationId,
+  );
+  if (!activeOrganization) redirect(302, "/organizations");
 
   return {
     auth,
     organizations,
-    activeOrganizationId,
+    activeOrganization,
+    activeOrganizationId: activeOrganization.id,
   };
 };
 
-const ensureOrganizationHasBillingPlan = async (
+/** Also requires a plan. Organizations that are past due keep access to resolve payment. */
+const requireBilledOrganization = async (
   event: RequestEvent,
-  options: {
-    signInRedirectTo?: string;
-    verifyRedirectTo?: string;
-    noOrganizationsRedirectTo?: string;
-    invalidOrganizationRedirectTo?: string;
-    missingBillingServiceRedirectTo?: string;
-    missingPlanRedirectTo?: string;
-  } = {},
+  options?: Parameters<typeof requireOrganization>[1],
 ) => {
-  const organizationContext = await requireOrganization(event, {
-    signInRedirectTo: options.signInRedirectTo,
-    verifyRedirectTo: options.verifyRedirectTo,
-    noOrganizationsRedirectTo: options.noOrganizationsRedirectTo,
-    invalidOrganizationRedirectTo: options.invalidOrganizationRedirectTo,
-  });
-
-  if (!event.locals.container.billingService) {
-    throw redirect(302, options.missingBillingServiceRedirectTo ?? "/");
-  }
-
-  const billingState =
-    await event.locals.container.billingService.getBillingState({
-      organizationId: organizationContext.activeOrganizationId,
+  const context = await requireOrganization(event, options);
+  const access =
+    await event.locals.container.billingService?.getOrganizationAccessState({
+      organizationId: context.activeOrganizationId,
     });
-
-  if (!billingState.success || !billingState.data.billingPlan) {
-    throw redirect(302, options.missingPlanRedirectTo ?? "/organizations/plan");
+  if (access) {
+    if (!access.success) error(500, access.error);
+    if (!access.data.hasAccess && access.data.billingStatus !== "past_due") {
+      redirect(302, "/organizations/plan");
+    }
   }
+  return context;
+};
 
-  return {
-    ...organizationContext,
-    billingPlan: billingState.data.billingPlan,
-    billingStatus: billingState.data.billingStatus,
-  };
+const redirectToFirstApp = async (event: RequestEvent) => {
+  const { auth, activeOrganizationId } = await requireBilledOrganization(event);
+  const apps = await event.locals.container.appService.listApps({
+    organizationId: activeOrganizationId,
+    userId: auth.user.id,
+  });
+  if (!apps.success) error(500, apps.error);
+
+  const firstApp = apps.data.apps[0];
+  redirect(302, firstApp ? `/a/${firstApp.id}` : "/apps/new");
 };
 
 export {
-  ensureOrganizationHasBillingPlan,
-  requireAnonymous,
+  redirectToFirstApp,
+  requireBilledOrganization,
   requireOrganization,
-  requireUser,
   requireVerifiedUser,
 };

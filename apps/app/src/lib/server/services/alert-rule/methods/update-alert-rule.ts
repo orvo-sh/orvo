@@ -168,7 +168,10 @@ const createUpdateAlertRule =
       return ok(undefined);
     } catch (error) {
       recordError(error);
-      logger.error("Failed to update alert rule", error as Error);
+      logger.error(
+        "updateAlertRule: failed to update alert rule",
+        error as Error,
+      );
       return err("Failed to update alert rule.");
     }
   };

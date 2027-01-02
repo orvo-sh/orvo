@@ -60,7 +60,10 @@ const createGetRecentDeployments =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to load recent deployments", error as Error);
+      logger.error(
+        "getRecentDeployments: failed to load recent deployments",
+        error as Error,
+      );
       return err("Failed to load recent deployments.");
     }
   };

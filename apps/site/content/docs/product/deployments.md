@@ -1,6 +1,8 @@
 ---
 title: Deployments
+seoTitle: Deployment tracking and release comparison
 description: Record releases from CI/CD, inspect before/after performance comparisons, and overlay pins on charts.
+updated: 2026-12-31
 order: 11
 previous: product/incidents
 next: product/scout
@@ -106,15 +108,15 @@ Open any deployment to inspect:
 
 Orvo renders deployment markers intentionally on **time-series charts where release timing helps diagnose a shift**, instead of cluttering log lists or static tables:
 
-- **Overview:** `⋯ → Deployment markers` across the **Error rate** and **p95 latency** charts
+- **Home:** `⋯ → Deployment markers` across the **Error rate** and **p95 latency** charts
 - **Metrics:** **Deploys (`N`)** toggle button on metric time-series charts
 - **Custom dashboards:** `⋯ → Deployment markers` on time-series panels (`traces`, `metrics`, `logs`, and `ai`), automatically scoped to each panel's **Service** and **Environment** filters when set
 - **Deployment detail:** Always shown on the three before/after comparison charts
 
-Your toggle preference is persisted via browser cookie across **Overview**, **Metrics**, and **Dashboards**. Pins within 20 px cluster together using the highest-priority status color (`failed` > `rolled_back` > `in_progress` > `success`). Hover or focus any pin to inspect the release version, status, service, environment, commit message, author, and timestamp—or click straight through to the deployment detail page.
+Your toggle preference is persisted via browser cookie across **Home**, **Metrics**, and **Dashboards**. Pins within 20 px cluster together using the highest-priority status color (`failed` > `rolled_back` > `in_progress` > `success`). Hover or focus any pin to inspect the release version, status, service, environment, commit message, author, and timestamp—or click straight through to the deployment detail page.
 
 <figure>
-  <img src="/docs/screenshots/product/deployment-marker-hover.webp" alt="Overview Error rate chart with the v2.14.3 deployment marker focused, showing the release popover anchored to the inflection point" loading="lazy" />
+  <img src="/docs/screenshots/product/deployment-marker-hover.webp" alt="Home Error rate chart with the v2.14.3 deployment marker focused, showing the release popover anchored to the inflection point" loading="lazy" />
   <figcaption>Hovering or focusing a deployment marker pin reveals release metadata right where error rate or latency shifted.</figcaption>
 </figure>
 

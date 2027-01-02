@@ -1,6 +1,8 @@
 ---
 title: Incidents
+seoTitle: Incident triage and investigation
 description: Triage alert and missed-heartbeat incidents, inspect timelines and nearby deployments, and jump to telemetry.
+updated: 2026-12-31
 order: 10
 previous: product/hosts
 next: product/deployments
@@ -26,7 +28,7 @@ Both open at `critical` severity. Orvo enforces at most **one open incident per 
 
 ## The incidents list
 
-The list loads up to the **500** most recent incidents (`15` per page, newest first), while **Overview** displays up to **3** open incidents. Filter by status using the **All**, **Open**, **Resolved**, and **Dismissed** tabs.
+The list loads up to the **500** most recent incidents (`15` per page, newest first), while **Home** displays up to **3** open incidents. Filter by status using the **All**, **Open**, **Resolved**, and **Dismissed** tabs.
 
 Each row displays the incident title, severity and status badges, originating Alert or Heartbeat name, affected entity or service, opened/closed timestamps, an outbound link to the source rule or monitor, and inline **Resolve** and **Dismiss** actions for open incidents.
 

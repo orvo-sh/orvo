@@ -1,8 +1,6 @@
-import { createTestIntegration } from "./methods/test-integration";
 import { Instrument } from "$lib/instrumentation";
 import type { IncidentService } from "$lib/server/services/incident";
 import type { ChatService } from "$lib/server/services/chat";
-import type { NotificationDeliveryService } from "$lib/server/services/notification-delivery";
 import type { DB } from "@repo/db";
 import type { Encryption } from "@repo/encryption";
 import type { Logger } from "@repo/logger";
@@ -13,7 +11,8 @@ import { createCreateConnectUrl } from "./methods/create-connect-url";
 import { createDisconnectIntegration } from "./methods/disconnect-integration";
 import { createGetIntegration } from "./methods/get-integration";
 import { createIngestEvent } from "./methods/ingest-event";
-import { createCompleteLink, createCreateLinkUrl } from "./methods/link-user";
+import { createCompleteLink } from "./methods/complete-link";
+import { createCreateLinkUrl } from "./methods/create-link-url";
 import { createListChannels } from "./methods/list-channels";
 import { createProcessAction } from "./methods/process-action";
 import { createProcessScoutRun } from "./methods/process-scout-run";
@@ -22,7 +21,6 @@ import { updateSlackChannelInputSchema } from "./schema";
 
 @Instrument({ prefix: "slackIntegration" })
 class SlackIntegrationService {
-  private testIntegrationMethod: ReturnType<typeof createTestIntegration>;
   private createConnectUrlMethod: ReturnType<typeof createCreateConnectUrl>;
   private completeOauthMethod: ReturnType<typeof createCompleteOauth>;
   private getIntegrationMethod: ReturnType<typeof createGetIntegration>;
@@ -41,7 +39,6 @@ class SlackIntegrationService {
     db,
     logger,
     encryption,
-    notificationDeliveryService,
     incidentService,
     chatService,
     config,
@@ -49,7 +46,6 @@ class SlackIntegrationService {
     db: DB;
     logger: Logger;
     encryption: Encryption;
-    notificationDeliveryService: NotificationDeliveryService;
     incidentService: IncidentService;
     chatService: ChatService;
     config: {
@@ -59,10 +55,6 @@ class SlackIntegrationService {
       origin: string;
     };
   }) {
-    this.testIntegrationMethod = createTestIntegration({
-      db,
-      notificationDeliveryService,
-    });
     const childLogger = logger.child("SlackIntegrationService");
     this.createConnectUrlMethod = createCreateConnectUrl({
       db,
@@ -143,10 +135,6 @@ class SlackIntegrationService {
     context: { appId: string; userId: string },
   ) {
     return this.updateChannelMethod(input, context);
-  }
-
-  async testIntegration(context: { appId: string }) {
-    return this.testIntegrationMethod(context);
   }
 
   async disconnectIntegration(context: { appId: string }) {

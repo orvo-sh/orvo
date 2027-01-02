@@ -12,7 +12,7 @@ export * as Golang from './components/icons/golang/index.js';
 export * as Java from './components/icons/java/index.js';
 export * as Mcp from './components/icons/mcp/index.js';
 export * as Nodejs from './components/icons/nodejs/index.js';
-export * as OpenCode from './components/icons/opencode/index.js';
+export * as Opencode from './components/icons/opencode/index.js';
 export * as OrvoLogo from './components/icons/orvo-logo/index.js';
 export * as Postgresql from './components/icons/postgresql/index.js';
 export * as Python from './components/icons/python/index.js';

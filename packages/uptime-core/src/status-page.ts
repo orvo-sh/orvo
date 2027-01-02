@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 /**
  * Public status pages. The app writes these documents to a private bucket and the status
@@ -7,19 +7,19 @@ import { z } from "zod";
  */
 
 const componentStatuses = [
-  "operational",
-  "degraded",
-  "partial_outage",
-  "major_outage",
-  "maintenance",
-  "unknown",
+  'operational',
+  'degraded',
+  'partial_outage',
+  'major_outage',
+  'maintenance',
+  'unknown'
 ] as const;
 type ComponentStatus = (typeof componentStatuses)[number];
 
-const incidentPostStatuses = ["investigating", "identified", "monitoring", "resolved"] as const;
-const maintenancePostStatuses = ["scheduled", "in_progress", "completed"] as const;
+const incidentPostStatuses = ['investigating', 'identified', 'monitoring', 'resolved'] as const;
+const maintenancePostStatuses = ['scheduled', 'in_progress', 'completed'] as const;
 const postStatuses = [...incidentPostStatuses, ...maintenancePostStatuses] as const;
-const postImpacts = ["none", "minor", "major", "critical", "maintenance"] as const;
+const postImpacts = ['none', 'minor', 'major', 'critical', 'maintenance'] as const;
 
 /** Slugs are DNS labels under the pages domain (acme.orvo.page). */
 const statusPageSlugSchema = z
@@ -28,30 +28,30 @@ const statusPageSlugSchema = z
   .toLowerCase()
   .min(3)
   .max(40)
-  .regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/u, "Use lowercase letters, numbers and dashes.");
+  .regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/u, 'Use lowercase letters, numbers and dashes.');
 
 /** Names that must never become a page subdomain. */
 const reservedStatusPageSlugs = new Set([
-  "www",
-  "api",
-  "app",
-  "admin",
-  "pages",
-  "status",
-  "mail",
-  "smtp",
-  "docs",
-  "help",
-  "support",
-  "blog",
-  "cdn",
-  "static",
-  "assets",
-  "orvo",
-  "login",
-  "auth",
-  "billing",
-  "security",
+  'www',
+  'api',
+  'app',
+  'admin',
+  'pages',
+  'status',
+  'mail',
+  'smtp',
+  'docs',
+  'help',
+  'support',
+  'blog',
+  'cdn',
+  'static',
+  'assets',
+  'orvo',
+  'login',
+  'auth',
+  'billing',
+  'security'
 ]);
 
 const isoDateTime = z.iso.datetime({ offset: true });
@@ -62,7 +62,7 @@ const snapshotDaySchema = z.object({
   /** Share of passing checks, 0–100 with two decimals; null when nothing was measured. */
   uptime: z.number().min(0).max(100).nullable(),
   /** The worst manual or post status recorded that day, if any. */
-  status: z.enum(componentStatuses).nullable(),
+  status: z.enum(componentStatuses).nullable()
 });
 
 const snapshotComponentSchema = z.object({
@@ -75,18 +75,18 @@ const snapshotComponentSchema = z.object({
   /** Whether a monitor drives this component (and so whether freshness applies to it). */
   monitored: z.boolean(),
   uptime: z.number().min(0).max(100).nullable(),
-  days: z.array(snapshotDaySchema).max(90),
+  days: z.array(snapshotDaySchema).max(90)
 });
 
 const snapshotPostUpdateSchema = z.object({
   status: z.enum(postStatuses),
   body: z.string().max(10_000),
-  at: isoDateTime,
+  at: isoDateTime
 });
 
 const snapshotPostSchema = z.object({
   key: z.string().min(1).max(64),
-  kind: z.enum(["incident", "maintenance"]),
+  kind: z.enum(['incident', 'maintenance']),
   title: z.string().min(1).max(200),
   status: z.enum(postStatuses),
   impact: z.enum(postImpacts),
@@ -95,7 +95,7 @@ const snapshotPostSchema = z.object({
   endsAt: isoDateTime.nullable(),
   createdAt: isoDateTime,
   resolvedAt: isoDateTime.nullable(),
-  updates: z.array(snapshotPostUpdateSchema).max(50),
+  updates: z.array(snapshotPostUpdateSchema).max(50)
 });
 
 const statusPageSnapshotSchema = z.object({
@@ -106,13 +106,16 @@ const statusPageSnapshotSchema = z.object({
     description: z.string().max(500).nullable(),
     logoUrl: z.url({ protocol: /^https$/u }).nullable(),
     websiteUrl: z.url({ protocol: /^https?$/u }).nullable(),
-    theme: z.enum(["auto", "light", "dark"]),
-    accentColor: z.string().regex(/^#[0-9a-f]{6}$/iu).nullable(),
-    historyDays: z.number().int().min(7).max(90),
+    theme: z.enum(['auto', 'light', 'dark']),
+    accentColor: z
+      .string()
+      .regex(/^#[0-9a-f]{6}$/iu)
+      .nullable(),
+    historyDays: z.number().int().min(7).max(90)
   }),
   components: z.array(snapshotComponentSchema).max(100),
   /** Unresolved posts, then posts resolved in the last 14 days, newest first. */
-  posts: z.array(snapshotPostSchema).max(50),
+  posts: z.array(snapshotPostSchema).max(50)
 });
 
 /** Written by the publisher on every run, after the pages it published. */
@@ -120,13 +123,13 @@ const statusHeartbeatSchema = z.object({
   /** When the publisher last finished a run. */
   at: isoDateTime,
   /** The newest probe result Orvo had stored at that time; null before the first check. */
-  probesSeenAt: isoDateTime.nullable(),
+  probesSeenAt: isoDateTime.nullable()
 });
 
 /** Which page an address serves, or a tombstone saying it serves none and caches must not answer. */
-const statusRouteSchema = z.discriminatedUnion("state", [
-  z.object({ state: z.literal("active"), pageId: z.string().min(1) }),
-  z.object({ state: z.literal("removed"), at: isoDateTime }),
+const statusRouteSchema = z.discriminatedUnion('state', [
+  z.object({ state: z.literal('active'), pageId: z.string().min(1) }),
+  z.object({ state: z.literal('removed'), at: isoDateTime })
 ]);
 
 type StatusPageSnapshot = z.infer<typeof statusPageSnapshotSchema>;
@@ -135,9 +138,9 @@ type StatusRoute = z.infer<typeof statusRouteSchema>;
 
 const statusKeys = {
   snapshot: (pageId: string) => `pages/${pageId}/snapshot.json`,
-  heartbeat: "heartbeat.json",
+  heartbeat: 'heartbeat.json',
   slug: (slug: string) => `slugs/${slug.toLowerCase()}.json`,
-  host: (hostname: string) => `hosts/${hostname.toLowerCase()}.json`,
+  host: (hostname: string) => `hosts/${hostname.toLowerCase()}.json`
 } as const;
 
 /** The publisher runs every minute; five missed runs means Orvo has stopped publishing. */
@@ -151,19 +154,21 @@ const PROBES_STALE_AFTER_MS = 5 * 60_000;
  */
 const statusFreshness = (input: {
   heartbeat: StatusHeartbeat | null;
-  snapshot: Pick<StatusPageSnapshot, "generatedAt" | "components">;
+  snapshot: Pick<StatusPageSnapshot, 'generatedAt' | 'components'>;
   now: number;
 }): { delayed: boolean; since: string | null } => {
   const hasMonitored = input.snapshot.components.some((component) => component.monitored);
   const publishedAt = Math.max(
     Date.parse(input.snapshot.generatedAt),
-    input.heartbeat ? Date.parse(input.heartbeat.at) : 0,
+    input.heartbeat ? Date.parse(input.heartbeat.at) : 0
   );
   if (input.now - publishedAt > PUBLISHER_STALE_AFTER_MS) {
     return { delayed: true, since: new Date(publishedAt).toISOString() };
   }
   if (hasMonitored) {
-    const probesAt = input.heartbeat?.probesSeenAt ? Date.parse(input.heartbeat.probesSeenAt) : null;
+    const probesAt = input.heartbeat?.probesSeenAt
+      ? Date.parse(input.heartbeat.probesSeenAt)
+      : null;
     // No heartbeat yet means we can't vouch for probes either; trust the fresh snapshot alone.
     if (input.heartbeat && (probesAt === null || input.now - probesAt > PROBES_STALE_AFTER_MS)) {
       return { delayed: true, since: probesAt === null ? null : new Date(probesAt).toISOString() };
@@ -178,24 +183,24 @@ const statusSeverity: Record<ComponentStatus, number> = {
   maintenance: 2,
   degraded: 3,
   partial_outage: 4,
-  major_outage: 5,
+  major_outage: 5
 };
 
 const worstComponentStatus = (statuses: ComponentStatus[]): ComponentStatus =>
   statuses.reduce<ComponentStatus>(
     (worst, status) => (statusSeverity[status] > statusSeverity[worst] ? status : worst),
-    "operational",
+    'operational'
   );
 
 /** Applies freshness to a snapshot's components, as the status page and its API show them. */
 const presentComponents = (
-  snapshot: Pick<StatusPageSnapshot, "components">,
-  delayed: boolean,
-): StatusPageSnapshot["components"] =>
+  snapshot: Pick<StatusPageSnapshot, 'components'>,
+  delayed: boolean
+): StatusPageSnapshot['components'] =>
   snapshot.components.map((component) =>
-    delayed && component.monitored && component.status !== "maintenance"
-      ? { ...component, status: "unknown" }
-      : component,
+    delayed && component.monitored && component.status !== 'maintenance'
+      ? { ...component, status: 'unknown' }
+      : component
   );
 
 export {
@@ -215,6 +220,6 @@ export {
   statusPageSnapshotSchema,
   statusRouteSchema,
   statusSeverity,
-  worstComponentStatus,
+  worstComponentStatus
 };
 export type { ComponentStatus, StatusHeartbeat, StatusPageSnapshot, StatusRoute };

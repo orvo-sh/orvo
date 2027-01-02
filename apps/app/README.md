@@ -21,14 +21,14 @@ explains each one. The app refuses to start without an `ENCRYPTION_SECRET` of at
 least 32 characters, or with `STRIPE_SECRET_KEY` set but the rest of the billing
 configuration missing.
 
-| Command | What it does |
-| --- | --- |
-| `pnpm --filter app dev` | Start the dev server |
-| `pnpm --filter app build` | Build the Node server into `build/` |
-| `pnpm --filter app start` | Run the built server, reading `.env` if present |
-| `pnpm --filter app check` | Type-check with `svelte-check` |
-| `pnpm --filter app lint` | Lint with ESLint |
-| `pnpm --filter app test` | Run unit, integration, and browser tests (needs Docker) |
+| Command                            | What it does                                                 |
+| ---------------------------------- | ------------------------------------------------------------ |
+| `pnpm --filter app dev`            | Start the dev server                                         |
+| `pnpm --filter app build`          | Build the Node server into `build/`                          |
+| `pnpm --filter app start`          | Run the built server, reading `.env` if present              |
+| `pnpm --filter app check`          | Type-check with `svelte-check`                               |
+| `pnpm --filter app lint`           | Lint with ESLint                                             |
+| `pnpm --filter app test`           | Run unit, integration, and browser tests (needs Docker)      |
 | `pnpm --filter app email:generate` | Regenerate email templates after editing the `.html` sources |
 
 See [the test README](tests/README.md) for what each suite proves and
@@ -103,7 +103,6 @@ service is `orvo-app-server`. Build the dashboard in the app associated with tha
 ingestion key. Only newly recorded calls contain usage fields; old traces are not
 backfilled. Totals describe provider-reported usage in retained telemetry, rather
 than the billing credits counter.
-
 
 AI usage spans also carry server-authenticated attribution: `user.id`,
 `orvo.organization.id`, `orvo.app.id`, and `orvo.chat.id`. This applies to each

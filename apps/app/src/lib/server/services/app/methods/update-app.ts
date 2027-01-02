@@ -69,7 +69,7 @@ const createUpdateApp =
       }
 
       recordError(error);
-      logger.error("Failed to update app", error as Error);
+      logger.error("updateApp: failed to update app", error as Error);
       return err("Failed to update app.");
     }
   };

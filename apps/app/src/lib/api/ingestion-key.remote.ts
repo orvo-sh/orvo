@@ -2,7 +2,6 @@ import { command, getRequestEvent, query } from "$app/server";
 import {
   createIngestionKeyInputSchema,
   getIngestionKeyInputSchema,
-  listIngestionKeysInputSchema,
   revokeIngestionKeyInputSchema,
 } from "$lib/server/services/ingestion-key";
 import { resolveRequestAppContext } from "$lib/server/request-context";
@@ -19,22 +18,6 @@ export const getIngestionKeyQuery = query(
     }
 
     return event.locals.container.ingestionKeyService.getIngestionKey(input, {
-      appId: appContext.data.appId,
-    });
-  },
-);
-
-export const listIngestionKeysQuery = query(
-  listIngestionKeysInputSchema,
-  async (input) => {
-    const event = getRequestEvent();
-    const appContext = await resolveRequestAppContext(event);
-
-    if (!appContext.success) {
-      return err(appContext.error);
-    }
-
-    return event.locals.container.ingestionKeyService.listIngestionKeys(input, {
       appId: appContext.data.appId,
     });
   },

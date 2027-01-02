@@ -1,6 +1,7 @@
 ---
 title: Terms of service
 description: Terms governing Orvo Cloud, subscriptions, customer data, and acceptable use.
+updated: 2026-12-31
 order: 1
 ---
 

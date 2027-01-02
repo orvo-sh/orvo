@@ -1,6 +1,8 @@
 ---
 title: Slack
+seoTitle: Slack alerts and Scout AI integration
 description: Connect Slack for alert notifications, interactive Resolve and Ask Scout buttons, and Scout threads in channels or DMs.
+updated: 2026-12-31
 order: 1
 previous: guides/production-best-practices
 next: integrations/email

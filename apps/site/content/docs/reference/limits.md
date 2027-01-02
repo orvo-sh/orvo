@@ -1,6 +1,8 @@
 ---
 title: Limits
+seoTitle: Plan, ingest, and query limits
 description: Plan allowances, ingest payload caps, query bounds, alerting limits, and Scout and MCP quotas.
+updated: 2026-12-31
 order: 3
 previous: reference/environment-variables
 next: reference/error-codes

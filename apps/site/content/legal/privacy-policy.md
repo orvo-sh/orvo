@@ -1,6 +1,7 @@
 ---
 title: Privacy policy
 description: How Sopeasy, LLC handles personal information, telemetry, AI processing, and privacy rights.
+updated: 2026-12-31
 order: 2
 ---
 

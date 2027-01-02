@@ -2,7 +2,10 @@ import {
   isRuleEditorTool,
   ruleEditorDescriptorSchema,
 } from "$lib/alerts/editor-schema";
-import { isDashboardEditorTool, dashboardEditorDescriptorSchema } from "$lib/dashboards/editor-schema";
+import {
+  isDashboardEditorTool,
+  dashboardEditorDescriptorSchema,
+} from "$lib/dashboards/editor-schema";
 import { z } from "zod";
 import type { DB } from "@repo/db";
 import { chat } from "@repo/db/schema";
@@ -93,7 +96,11 @@ const mergeChatEditorOutputs = (stored: UIMessage, incoming: UIMessage) => {
         ? part.toolName
         : part.type.replace(/^tool-/, "");
     if (!isRuleEditorTool(name) && !isDashboardEditorTool(name)) return part;
-    const target = (isDashboardEditorTool(name) ? dashboardEditorDescriptorSchema : ruleEditorDescriptorSchema).safeParse(part.input);
+    const target = (
+      isDashboardEditorTool(name)
+        ? dashboardEditorDescriptorSchema
+        : ruleEditorDescriptorSchema
+    ).safeParse(part.input);
     if (!target.success) return part;
     const response = incoming.parts.find(
       (item) =>
@@ -107,7 +114,9 @@ const mergeChatEditorOutputs = (stored: UIMessage, incoming: UIMessage) => {
       return part;
     if (
       output.data.data &&
-      (("dashboardId" in target.data ? output.data.data.dashboardId !== target.data.dashboardId : output.data.data.ruleId !== target.data.ruleId) ||
+      (("dashboardId" in target.data
+        ? output.data.data.dashboardId !== target.data.dashboardId
+        : output.data.data.ruleId !== target.data.ruleId) ||
         output.data.data.editorId !== target.data.editorId)
     )
       return part;

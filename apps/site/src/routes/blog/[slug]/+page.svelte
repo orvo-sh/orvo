@@ -3,7 +3,7 @@
   import { resolve } from '$app/paths';
   import SocialImage from '$lib/social-image.svelte';
   import DecieAvatar from '$lib/assets/decie-avatar.jpg';
-  import { IconChevronDown, IconChevronLeft } from '@tabler/icons-svelte';
+  import { IconChevronDown } from '@tabler/icons-svelte';
   import CtaSection from '../../(home)/_components/cta-section.svelte';
   import BlogToc from '../_components/blog-toc.svelte';
   import SidebarCta from '../_components/sidebar-cta.svelte';
@@ -95,15 +95,7 @@
     class="mx-auto max-w-[65ch] lg:grid lg:max-w-none lg:grid-cols-[minmax(0,65ch)_14rem] lg:justify-center lg:gap-12 xl:gap-16"
   >
     <div>
-      <a
-        href={resolve('/blog')}
-        class="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm transition-colors"
-      >
-        <IconChevronLeft class="size-4" />
-        Blog
-      </a>
-
-      <header class="mt-8 border-b pb-8">
+      <header class="border-b pb-8">
         <div class="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <a
             href={`${resolve('/blog')}?category=${data.category.toLowerCase()}`}
@@ -178,7 +170,8 @@
     </div>
 
     <aside class="hidden lg:block" aria-label="Article sidebar">
-      <div class="sticky top-28">
+      <!-- Sticks exactly where it starts (the page's md:pt-32), so it never shifts. -->
+      <div class="sticky top-32">
         {#if data.toc.length}
           <BlogToc headings={data.toc} {activeHeading} />
         {/if}
@@ -188,7 +181,7 @@
   </div>
 </main>
 
-<div class="mt-8">
+<div class="mt-16 md:mt-32">
   <CtaSection placement="blog_article_cta" />
 </div>
 

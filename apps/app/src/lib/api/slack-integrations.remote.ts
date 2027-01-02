@@ -28,16 +28,6 @@ export const updateSlackChannelCommand = command(
   },
 );
 
-export const testSlackIntegrationCommand = command(z.object({}), async () => {
-  const event = getRequestEvent();
-  const appContext = await resolveRequestAppContext(event);
-  if (!appContext.success) return err(appContext.error);
-
-  return event.locals.container.slackIntegrationService.testIntegration({
-    appId: appContext.data.appId,
-  });
-});
-
 export const disconnectSlackIntegrationCommand = command(
   z.object({}),
   async () => {

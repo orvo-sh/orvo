@@ -147,8 +147,8 @@
             <a
               id="forgot-password-link"
               href={`${resolve("/forgot-password")}?callback=${encodeURIComponent(data.callback)}`}
-              class="text-sm text-primary hover:underline"
-            >Forgot password?</a>
+              class="text-sm text-primary hover:underline">Forgot password?</a
+            >
             <!-- eslint-enable svelte/no-navigation-without-resolve -->
           </div>
           <Input

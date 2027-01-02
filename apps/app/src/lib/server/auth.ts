@@ -1,5 +1,4 @@
 import { getRequestEvent } from "$app/server";
-import { env } from "$env/dynamic/private";
 import {
   getOAuthProviderState,
   oauthProvider,
@@ -30,6 +29,7 @@ const createAuth = (
   config: {
     secret: string;
     baseUrl: string;
+    rateLimit: boolean;
     deleteSoleOrganization?: OrganizationService["deleteOrganization"];
     github?: {
       clientId: string;
@@ -51,7 +51,7 @@ const createAuth = (
     trustedOrigins: [config.baseUrl],
     secret: config.secret,
     rateLimit: {
-      enabled: env.MODE !== "test",
+      enabled: config.rateLimit,
       customRules: {
         "/request-password-reset": {
           window: 60,

@@ -16,18 +16,41 @@ const escapeXml = (value: string) =>
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&apos;');
 
+// Bump these when the page's content meaningfully changes. Other pages take `updated` from their front matter.
+const homeUpdated = '2026-12-31';
+const pricingUpdated = '2026-12-31';
+const productsUpdated = '2027-01-02';
+
 export const GET: RequestHandler = () => {
-  const paths = [
-    '/',
-    '/pricing',
-    ...products.map(({ slug }) => '/product/' + slug),
-    '/blog',
-    ...posts.filter(({ draft }) => !draft).map(({ slug }) => '/blog/' + slug),
-    ...docs.filter(({ key }) => /^[^/]+\/[^/]+$/.test(key)).map(({ key }) => '/docs/' + key),
-    ...legalDocuments.filter(({ draft }) => !draft).map(({ slug }) => '/legal/' + slug)
+  const publishedPosts = posts
+    .filter(({ draft }) => !draft)
+    .map(({ slug, date, updated }) => ({ path: '/blog/' + slug, updated: updated ?? date }));
+  const pages = [
+    { path: '/', updated: homeUpdated },
+    { path: '/pricing', updated: pricingUpdated },
+    ...products.map(({ slug }) => ({ path: '/product/' + slug, updated: productsUpdated })),
+    {
+      path: '/blog',
+      updated: publishedPosts
+        .map(({ updated }) => updated)
+        .sort()
+        .at(-1)
+    },
+    ...publishedPosts,
+    ...docs.map(({ key, updated }) => ({ path: '/docs/' + key, updated })),
+    ...legalDocuments
+      .filter(({ draft }) => !draft)
+      .map(({ slug, updated }) => ({ path: '/legal/' + slug, updated }))
   ];
-  const entries = [...new Set(paths)]
-    .map((path) => '  <url><loc>' + escapeXml(new URL(path, siteOrigin).href) + '</loc></url>')
+  const entries = pages
+    .map(
+      ({ path, updated }) =>
+        '  <url><loc>' +
+        escapeXml(new URL(path, siteOrigin).href) +
+        '</loc>' +
+        (updated ? '<lastmod>' + escapeXml(updated) + '</lastmod>' : '') +
+        '</url>'
+    )
     .join('\n');
 
   return new Response(

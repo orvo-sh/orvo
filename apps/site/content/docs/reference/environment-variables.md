@@ -1,6 +1,8 @@
 ---
 title: Environment variables
+seoTitle: Environment variables reference
 description: Client SDK, Orvo Agent, and self-hosted app and ingest environment variables.
+updated: 2026-12-31
 order: 2
 previous: reference/api
 next: reference/limits
@@ -82,5 +84,6 @@ Generated `/etc/orvo-agent/credentials.env` and systemd units also populate `ORV
 ## Next steps
 
 - [API](/docs/reference/api): Endpoints and authentication for ingest services.
+- [Self-host Orvo](/docs/getting-started/self-hosting): Run the app and ingest services on your own server.
 - [Send your first telemetry](/docs/getting-started/send-your-first-telemetry): Set client SDK environment variables.
 - [Slack](/docs/integrations/slack): Configure `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, and `SLACK_SIGNING_SECRET`.

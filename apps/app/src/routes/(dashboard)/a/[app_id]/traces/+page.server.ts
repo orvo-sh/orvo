@@ -1,12 +1,29 @@
 import { error } from "@sveltejs/kit";
-import { timeFilterPresets, type TimeFilter, type TimeFilterPreset } from "$lib/core/time-filter";
+import {
+  timeFilterPresets,
+  type TimeFilter,
+  type TimeFilterPreset,
+} from "$lib/core/time-filter";
 import type { PageServerLoad } from "./$types";
-import type { ActiveFilter, TraceFilters, TraceSortBy, TraceSortOrder } from "./types";
+import type {
+  ActiveFilter,
+  TraceFilters,
+  TraceSortBy,
+  TraceSortOrder,
+} from "./types";
 
 const defaultTime: TimeFilter = { kind: "preset", preset: "last_24_hours" };
 const defaultFilters: TraceFilters = { activeFilters: [] };
-const traceSortByOptions = ["start_time", "duration", "span_count", "trace_name"] as const satisfies TraceSortBy[];
-const traceSortOrderOptions = ["desc", "asc"] as const satisfies TraceSortOrder[];
+const traceSortByOptions = [
+  "start_time",
+  "duration",
+  "span_count",
+  "trace_name",
+] as const satisfies TraceSortBy[];
+const traceSortOrderOptions = [
+  "desc",
+  "asc",
+] as const satisfies TraceSortOrder[];
 
 export const load = (async ({ depends, locals, params, url }) => {
   depends(`app:traces:${params.app_id}`);
@@ -51,8 +68,7 @@ export const load = (async ({ depends, locals, params, url }) => {
       !Number.isNaN(new Date(start).getTime()) &&
       !Number.isNaN(new Date(end).getTime())
         ? ({ kind: "range", start, end } as const)
-        : preset &&
-            timeFilterPresets.includes(preset as TimeFilterPreset)
+        : preset && timeFilterPresets.includes(preset as TimeFilterPreset)
           ? ({ kind: "preset", preset: preset as TimeFilterPreset } as const)
           : defaultTime,
     sortBy:
@@ -96,7 +112,8 @@ export const load = (async ({ depends, locals, params, url }) => {
   ]);
 
   if (!result.success) throw error(500, result.error);
-  if (!filterAttributesResult.success) throw error(500, filterAttributesResult.error);
+  if (!filterAttributesResult.success)
+    throw error(500, filterAttributesResult.error);
 
   return {
     live: state.live,

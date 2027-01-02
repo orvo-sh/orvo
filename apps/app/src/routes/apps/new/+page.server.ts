@@ -1,5 +1,5 @@
 import { requireOrganization } from "$lib/auth-guards";
-import { redirect } from "@sveltejs/kit";
+import { error, redirect } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
 
 export const load = (async (event) => {
@@ -20,11 +20,12 @@ export const load = (async (event) => {
     organizationId: g.activeOrganizationId,
     userId: g.auth.user.id,
   });
+  if (!appsResult.success) error(500, appsResult.error);
 
   return {
     user: g.auth.user,
-    apps: appsResult.success ? appsResult.data.apps : [],
-    hasApps: appsResult.success ? appsResult.data.apps.length > 0 : false,
+    apps: appsResult.data.apps,
+    hasApps: appsResult.data.apps.length > 0,
     trialStarted: event.url.searchParams.get("trial") === "started",
   };
 }) satisfies PageServerLoad;

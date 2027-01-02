@@ -55,14 +55,12 @@ const createCreateUptimeMonitor =
           updatedBy: context.userId,
         });
         if (destinationIds.length > 0) {
-          await tx
-            .insert(uptimeMonitorDestination)
-            .values(
-              destinationIds.map((destinationId) => ({
-                uptimeMonitorId: id,
-                destinationId,
-              })),
-            );
+          await tx.insert(uptimeMonitorDestination).values(
+            destinationIds.map((destinationId) => ({
+              uptimeMonitorId: id,
+              destinationId,
+            })),
+          );
         }
       });
 
@@ -74,7 +72,10 @@ const createCreateUptimeMonitor =
       return ok({ id });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to create uptime monitor", error as Error);
+      logger.error(
+        "createUptimeMonitor: failed to create uptime monitor",
+        error as Error,
+      );
       return err("Failed to create uptime monitor.");
     }
   };

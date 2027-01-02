@@ -49,7 +49,6 @@
     {#if state.selectedLog}
       <LogDetailPanel
         log={state.selectedLog}
-        timezone={state.logTimezone}
         onClose={state.closeSelectedLog}
       />
     {/if}

@@ -1,6 +1,8 @@
 ---
 title: Track a deployment
+seoTitle: How to track deployments from CI/CD
 description: Record CI/CD releases in Orvo, match them to service.version telemetry, and inspect before/after impact.
+updated: 2026-12-31
 order: 5
 previous: guides/monitor-a-cron-job
 next: guides/create-useful-alerts
@@ -61,7 +63,7 @@ OTEL_RESOURCE_ATTRIBUTES="deployment.environment.name=production,service.version
 ## 3. Verify release impact in Orvo
 
 1. Open **Monitoring → Deployments** (or press `F` and search by version, service, commit SHA, or `"Open the latest deployment"`).
-2. Confirm release pins appear on **Overview**, **Metrics** (**Deploys (`N`)** toggle), and **Custom dashboards** (`⋯ → Deployment markers`).
+2. Confirm release pins appear on **Home**, **Metrics** (**Deploys (`N`)** toggle), and **Custom dashboards** (`⋯ → Deployment markers`).
 3. Open a deployment detail page to inspect:
    - **Performance comparison** (`15m`, `30m`, `1h`, `6h`, `24h`): before vs. after **Error rate**, **p95 latency**, and **Throughput**.
    - **Explore after deployment:** Pre-filtered **Traces**, **Error traces**, and **Logs** shortcuts.

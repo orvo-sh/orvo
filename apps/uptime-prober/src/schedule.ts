@@ -1,4 +1,4 @@
-import type { UptimeTarget } from "@repo/uptime-core";
+import type { UptimeTarget } from '@repo/uptime-core';
 
 /** How often each prober wakes. Monitor intervals are multiples of 30 s, so 15 s keeps lateness under half a step. */
 const TICK_MS = 15_000;

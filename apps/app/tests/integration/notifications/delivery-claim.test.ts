@@ -66,3 +66,40 @@ test("overlapping delivery runs send each notification once", async () => {
     }),
   ).toMatchObject({ status: "succeeded", attemptNumber: 1 });
 });
+
+test("one run delivers everything that is due", async () => {
+  const app = await createApp(db, {
+    organizationId: (await createOrganization(db)).id,
+  });
+  await db.insert(notificationDestination).values({
+    id: "burst-destination",
+    appId: app.id,
+    kind: "email",
+    name: "On-call",
+    emailRecipients: ["oncall@example.com"],
+  });
+  await db.insert(notificationDelivery).values(
+    Array.from({ length: 120 }, (_, index) => ({
+      id: `burst-${index}`,
+      appId: app.id,
+      destinationId: "burst-destination",
+      sourceKind: "alert" as const,
+      sourceId: "rule",
+      eventType: "alert.opened" as const,
+      payload: {},
+      nextAttemptAt: new Date(Date.now() - 1000),
+    })),
+  );
+  const delivered: string[] = [];
+  const processDueDeliveries = createProcessDueDeliveries({
+    db,
+    logger: createTestLogger() as never,
+    sendToDestination: async (_destination, _payload, _eventType, id) => {
+      delivered.push(id);
+      return { success: true, httpStatus: 200, errorMessage: null };
+    },
+  });
+
+  expect(await processDueDeliveries()).toEqual({ processed: 120 });
+  expect(new Set(delivered).size).toBe(120);
+});

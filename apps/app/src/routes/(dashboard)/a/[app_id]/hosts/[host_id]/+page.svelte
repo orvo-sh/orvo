@@ -23,7 +23,7 @@
   import { onMount } from "svelte";
 
   import PageContainer from "../../_components/page-container/page-container.svelte";
-  import ChartCard from "../../overview/_components/chart-card.svelte";
+  import ChartCard from "../../home/_components/chart-card.svelte";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();

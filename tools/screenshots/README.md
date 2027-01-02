@@ -31,7 +31,7 @@ pnpm --filter @orvo/screenshots exec playwright test -g "deployment-marker-hover
 Example preview URLs while running `pnpm dev:screenshots`:
 
 - `http://127.0.0.1:4180/?dashboard=api-monitoring&docs=1`
-- `http://127.0.0.1:4180/?scene=overview-marker-docs`
+- `http://127.0.0.1:4180/?scene=home-marker-docs`
 - `http://127.0.0.1:4180/?scene=deployments-docs`
 - `http://127.0.0.1:4180/?scene=metrics-docs`
 

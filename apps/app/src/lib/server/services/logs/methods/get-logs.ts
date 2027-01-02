@@ -21,7 +21,7 @@ const createGetLogs =
     const validated = getLogsInputSchema.safeParse(input);
 
     if (!validated.success) {
-      logger.warn("Invalid input", {
+      logger.warn("getLogs: invalid input", {
         appId: context.appId,
         issues: validated.error.issues,
       });
@@ -244,7 +244,7 @@ const createGetLogs =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to fetch logs", error as Error);
+      logger.error("getLogs: failed to fetch logs", error as Error);
       return err("Failed to fetch logs.");
     }
   };

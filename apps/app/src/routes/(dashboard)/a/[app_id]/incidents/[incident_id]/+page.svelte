@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settleCommand } from "$lib/utils/settle-command";
   import { invalidateAll } from "$app/navigation";
   import { page } from "$app/state";
   import { resolve } from "$app/paths";
@@ -176,7 +177,7 @@
 
   const resolveIncident = async () => {
     resolving = true;
-    const result = await resolveIncidentCommand(incident.id);
+    const result = await settleCommand(resolveIncidentCommand(incident.id));
     resolving = false;
 
     if (!result.success) {
@@ -190,11 +191,13 @@
 
   const dismiss = async () => {
     dismissing = true;
-    const result = await dismissIncidentCommand({
-      id: incident.id,
-      reason: dismissReason,
-      reasonText: dismissReason === "other" ? dismissReasonText : undefined,
-    });
+    const result = await settleCommand(
+      dismissIncidentCommand({
+        id: incident.id,
+        reason: dismissReason,
+        reasonText: dismissReason === "other" ? dismissReasonText : undefined,
+      }),
+    );
     dismissing = false;
 
     if (!result.success) {

@@ -33,7 +33,7 @@
     if (await chat.deleteChat(id)) {
       if (mode === "page" && page.url.pathname.endsWith(`/${id}`)) {
         await goto(
-          resolve("/(dashboard)/a/[app_id]/chat", {
+          resolve("/(dashboard)/a/[app_id]/home", {
             app_id: chat.appId,
           }),
         );

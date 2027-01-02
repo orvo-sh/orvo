@@ -36,26 +36,37 @@ type Config struct {
 	IngestBaseURL    string
 	// UptimeProberToken is accepted on /v1/uptime/*; empty disables them.
 	UptimeProberToken string
+	// MaxConcurrentRequests bounds telemetry requests handled at once.
+	MaxConcurrentRequests int
+}
+
+func maxConcurrentRequestsFromEnv() int {
+	value, err := strconv.Atoi(env.GetString("INGEST_MAX_CONCURRENT_REQUESTS", "16"))
+	if err != nil || value < 1 {
+		panic("INGEST_MAX_CONCURRENT_REQUESTS must be a positive integer")
+	}
+	return value
 }
 
 func ConfigFromEnv() Config {
 	retentionDays, _ := strconv.Atoi(env.GetString("SELF_HOSTED_RETENTION_DAYS", "30"))
 	return Config{
-		Deployment:        env.GetString("ORVO_DEPLOYMENT", "cloud"),
-		RetentionDays:     retentionDays,
-		Queue:             queueConfigFromEnv(),
-		PolicyCacheTTL:    env.GetDuration("INGEST_POLICY_CACHE_TTL", 5*time.Second),
-		PostgresURL:       env.MustString("POSTGRES_URL"),
-		PostgresMaxConns:  postgresMaxConnsFromEnv(),
-		Environment:       env.GetString("ENVIRONMENT", "development"),
-		BuildSHA:          env.GetString("ORVO_BUILD_SHA", ""),
-		OTELEndpoint:      env.GetString("OTEL_ENDPOINT", ""),
-		OTELIngestionKey:  env.GetString("OTEL_INGESTION_KEY", ""),
-		HTTPHost:          env.GetString("INGEST_HTTP_HOST", "0.0.0.0"),
-		HTTPPort:          env.GetString("INGEST_HTTP_PORT", "4318"),
-		AppBaseURL:        env.GetString("ORIGIN", "http://localhost:5173"),
-		IngestBaseURL:     env.GetString("INGEST_BASE_URL", "http://localhost:4318"),
-		UptimeProberToken: env.GetString("UPTIME_PROBER_TOKEN", ""),
+		Deployment:            env.GetString("ORVO_DEPLOYMENT", "cloud"),
+		RetentionDays:         retentionDays,
+		Queue:                 queueConfigFromEnv(),
+		PolicyCacheTTL:        env.GetDuration("INGEST_POLICY_CACHE_TTL", 5*time.Second),
+		PostgresURL:           env.MustString("POSTGRES_URL"),
+		PostgresMaxConns:      postgresMaxConnsFromEnv(),
+		Environment:           env.GetString("ENVIRONMENT", "development"),
+		BuildSHA:              env.GetString("ORVO_BUILD_SHA", ""),
+		OTELEndpoint:          env.GetString("OTEL_ENDPOINT", ""),
+		OTELIngestionKey:      env.GetString("OTEL_INGESTION_KEY", ""),
+		HTTPHost:              env.GetString("INGEST_HTTP_HOST", "0.0.0.0"),
+		HTTPPort:              env.GetString("INGEST_HTTP_PORT", "4318"),
+		AppBaseURL:            env.GetString("ORIGIN", "http://localhost:5173"),
+		IngestBaseURL:         env.GetString("INGEST_BASE_URL", "http://localhost:4318"),
+		UptimeProberToken:     env.GetString("UPTIME_PROBER_TOKEN", ""),
+		MaxConcurrentRequests: maxConcurrentRequestsFromEnv(),
 	}
 }
 
@@ -128,9 +139,10 @@ func Run(ctx context.Context, config Config) error {
 			}
 			return postgresClient.Ping(ctx)
 		},
-		Host:              config.HTTPHost,
-		Port:              config.HTTPPort,
-		UptimeProberToken: config.UptimeProberToken,
+		Host:                  config.HTTPHost,
+		Port:                  config.HTTPPort,
+		UptimeProberToken:     config.UptimeProberToken,
+		MaxConcurrentRequests: config.MaxConcurrentRequests,
 	})
 	if err != nil {
 		return fmt.Errorf("ingest runtime: initialize HTTP server: %w", err)

@@ -277,7 +277,7 @@ describe("billing grace and service notices", () => {
     });
     expect(
       await complete(
-        { appId: "app_billing", returnPath: "/a/app_billing/overview" },
+        { appId: "app_billing", returnPath: "/a/app_billing/home" },
         {
           organizationId: "org_billing",
           userId: "usr_owner",
@@ -286,7 +286,7 @@ describe("billing grace and service notices", () => {
       ),
     ).toEqual({
       success: true,
-      data: { url: "https://orvo.test/a/app_billing/overview" },
+      data: { url: "https://orvo.test/a/app_billing/home" },
     });
     expect((await getCurrentSubscription("org_billing"))?.status).toBe(
       "active",

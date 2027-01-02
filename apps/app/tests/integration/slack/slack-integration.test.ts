@@ -3,11 +3,9 @@ import { eq } from "drizzle-orm";
 import { createCompleteOauth } from "$lib/server/services/slack-integration/methods/complete-oauth";
 import { createProcessAction } from "$lib/server/services/slack-integration/methods/process-action";
 import { createIngestEvent } from "$lib/server/services/slack-integration/methods/ingest-event";
-import {
-  createCompleteLink,
-  createCreateLinkUrl,
-  hashLinkState,
-} from "$lib/server/services/slack-integration/methods/link-user";
+import { createCompleteLink } from "$lib/server/services/slack-integration/methods/complete-link";
+import { createCreateLinkUrl } from "$lib/server/services/slack-integration/methods/create-link-url";
+import { hashLinkState } from "$lib/server/services/slack-integration/methods/shared";
 import { hashSlackOauthState } from "$lib/server/services/slack-integration/shared";
 import { type DB } from "@repo/db";
 import {

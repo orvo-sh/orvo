@@ -1,6 +1,8 @@
 ---
 title: Investigate a production incident
+seoTitle: How to investigate a production incident
 description: Move from an open Orvo incident through recent deployments, logs, traces, service maps, metrics, and Scout.
+updated: 2026-12-31
 order: 1
 previous: opentelemetry/collector
 next: guides/debug-a-slow-request

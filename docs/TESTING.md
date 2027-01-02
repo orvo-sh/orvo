@@ -71,7 +71,7 @@ CI gates the app suite (`pnpm --filter app test`), analytics (`pnpm --filter @re
 
 App type checking is also a release gate (`pnpm --filter app check-types`).
 
-## Experimental self-hosting
+## Self-hosting
 
 Self-hosted telemetry and heartbeat admission without billing have a Go HTTP/store
 regression in `apps/ingest/test/ingest/selfhosted_test.go`. App heartbeat check-in
@@ -82,7 +82,5 @@ creation, exhaustion, and renewal have a case in
 sender behavior is tested at the provider boundary in
 `apps/app/tests/unit/server/email.test.ts`.
 
-The full Compose fresh-install, email verification, telemetry write/read, alert,
-restart, and upgrade acceptance run remains missing. These new container-backed
-regressions also need execution before release; a compile check does not prove
-their behavior. See [Self-hosting](SELF_HOSTING.md) for the experimental scope.
+See the
+[self-hosting guide](https://orvo.sh/docs/getting-started/self-hosting) for setup.

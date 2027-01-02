@@ -50,7 +50,10 @@ const createSeedDefaultAlertRules =
       return ok(undefined);
     } catch (error) {
       recordError(error);
-      logger.error("Failed to seed default alert rules", error as Error);
+      logger.error(
+        "seedDefaultAlertRules: failed to seed default alert rules",
+        error as Error,
+      );
       return err("Failed to seed default alert rules.");
     }
   };

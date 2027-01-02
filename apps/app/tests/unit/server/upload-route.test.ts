@@ -50,7 +50,10 @@ describe("profile uploads", () => {
   });
 
   test("checks actual body bytes before calling storage", async () => {
-    const result = await upload(verified, new Uint8Array(MAX_UPLOAD_FILE_SIZE_BYTES + 1));
+    const result = await upload(
+      verified,
+      new Uint8Array(MAX_UPLOAD_FILE_SIZE_BYTES + 1),
+    );
     expect(result.response.status).toBe(413);
     expect(result.uploadFile).not.toHaveBeenCalled();
   });
@@ -67,8 +70,15 @@ describe("profile uploads", () => {
   });
 
   test("retains the separate chat attachment purpose", async () => {
-    const result = await upload(verified, Uint8Array.of(1), "application/pdf", "?purpose=chat_attachment");
+    const result = await upload(
+      verified,
+      Uint8Array.of(1),
+      "application/pdf",
+      "?purpose=chat_attachment",
+    );
     expect(result.response.status).toBe(200);
-    expect(result.uploadFile).toHaveBeenCalledWith(expect.objectContaining({ purpose: "chat_attachment" }));
+    expect(result.uploadFile).toHaveBeenCalledWith(
+      expect.objectContaining({ purpose: "chat_attachment" }),
+    );
   });
 });

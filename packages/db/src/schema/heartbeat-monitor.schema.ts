@@ -36,15 +36,12 @@ const heartbeatMonitor = pgTable(
   },
   (table) => [
     index('heartbeat_monitor_app_id_idx').on(table.appId),
-    index('heartbeat_monitor_app_status_idx').on(table.appId, table.status),
+    index('heartbeat_monitor_app_status_idx').on(table.appId, table.status)
   ]
 );
 
-const heartbeatMonitorRelations = relations(
-  heartbeatMonitor,
-  ({ many }) => ({
-    destinations: many(heartbeatMonitorDestination),
-  }),
-);
+const heartbeatMonitorRelations = relations(heartbeatMonitor, ({ many }) => ({
+  destinations: many(heartbeatMonitorDestination)
+}));
 
 export { heartbeatMonitor, heartbeatMonitorRelations, heartbeatMonitorStatus };

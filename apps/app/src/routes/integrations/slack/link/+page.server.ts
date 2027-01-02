@@ -7,7 +7,6 @@ export const load = (async (event) => {
   const callback = `${event.url.pathname}${event.url.search}`;
   const auth = requireVerifiedUser(event, {
     signInRedirectTo: `/sign-in?callback=${encodeURIComponent(callback)}`,
-    verifyRedirectTo: "/verify-email",
   });
   return {
     token: event.url.searchParams.get("token") ?? "",

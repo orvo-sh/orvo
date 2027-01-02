@@ -26,8 +26,11 @@
     onStop,
     centered = false,
     compact = false,
+    inline = false,
     suggestions = [],
   }: {
+    /** Sits in page content instead of docking to the bottom of a chat. */
+    inline?: boolean;
     status: string;
     onSend: (text: string, files: File[]) => Promise<boolean>;
     onStop: () => Promise<void> | void;
@@ -118,7 +121,8 @@
       aria-label="Suggested prompts"
       data-testid="chat-suggested-prompts"
       class={[
-        "z-10 flex flex-wrap gap-2 bg-background py-2 transition-opacity duration-200 motion-reduce:transition-none",
+        "z-10 flex flex-wrap gap-2 transition-opacity duration-200 motion-reduce:transition-none",
+        inline ? "mt-4" : "bg-background py-2",
         centered ? "absolute inset-x-0 top-full mt-1" : "relative",
       ]}
       transition:fadeSuggestions
@@ -131,7 +135,10 @@
           type="button"
           variant="outline"
           size="xs"
-          class="h-auto min-h-7 max-w-full rounded-lg px-3 py-1.5 text-left leading-snug whitespace-normal text-secondary-foreground shadow-none not-disabled:inset-shadow-none"
+          class={[
+            "h-auto min-h-7 max-w-full rounded-lg px-3 py-1.5 text-left leading-snug whitespace-normal text-secondary-foreground shadow-none not-disabled:inset-shadow-none",
+            inline && "text-sm",
+          ]}
           disabled={busy}
           onclick={() => {
             chat.composerDraft = suggestion.prompt;
@@ -146,14 +153,17 @@
 {/snippet}
 
 <div
-  class="relative z-10 w-full shrink-0 bg-background px-3 py-3 pt-0! sm:px-4 sm:py-4"
+  class={[
+    "relative z-10 w-full shrink-0",
+    !inline && "bg-background px-3 py-3 pt-0! sm:px-4 sm:py-4",
+  ]}
   class:flex-1={centered}
   class:flex={centered}
   class:flex-col={centered}
   class:items-center={centered}
   class:justify-center={centered}
 >
-  {#if !centered}
+  {#if !centered && !inline}
     <div
       aria-hidden="true"
       data-testid="chat-composer-fade"
@@ -169,8 +179,8 @@
       What can Scout help with today?
     </h2>
   {/if}
-  <div class="relative mx-auto w-full max-w-3xl">
-    {#if !centered}
+  <div class={["relative mx-auto w-full", !inline && "max-w-3xl"]}>
+    {#if !centered && !inline}
       <div
         class="grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none"
         style:grid-template-rows={suggestions.length &&
@@ -186,7 +196,12 @@
     {/if}
     <form
       data-testid="chat-composer"
-      class="mx-auto w-full max-w-3xl rounded-2xl border bg-card p-1.5 shadow-[0_10px_30px_-18px_hsl(var(--foreground)/0.35)] transition-[border-color,box-shadow] focus-within:border-ring/50 focus-within:shadow-[0_14px_38px_-20px_hsl(var(--foreground)/0.4)]"
+      class={[
+        "mx-auto w-full rounded-2xl border bg-card p-1.5 shadow-[0_10px_30px_-18px_hsl(var(--foreground)/0.35)] transition-[border-color,box-shadow] focus-within:border-ring/50 focus-within:shadow-[0_14px_38px_-20px_hsl(var(--foreground)/0.4)]",
+        // Home's outer ring fades out as the composer travels into a chat.
+        inline && "outline outline-offset-4 outline-border",
+      ]}
+      style:view-transition-name={compact ? undefined : "scout-composer"}
       onsubmit={(event) => {
         event.preventDefault();
         void submit();
@@ -218,7 +233,7 @@
         bind:ref={messageInput}
         bind:value={chat.composerDraft}
         rows={1}
-        class="field-sizing-content max-h-40 min-h-10 resize-none border-0 bg-transparent px-2.5 py-2 text-sm leading-5 shadow-none focus-visible:ring-0"
+        class="field-sizing-content max-h-40 min-h-10 resize-none border-0 bg-transparent px-2.5 py-2 text-sm leading-5 shadow-none focus-visible:ring-0 dark:bg-transparent"
         placeholder="Ask Scout about your telemetry"
         aria-label="Message Scout"
         onkeydown={onKeydown}
@@ -276,7 +291,7 @@
         {/if}
       </div>
     </form>
-    {#if centered}
+    {#if centered || inline}
       {@render suggestionChips()}
     {/if}
   </div>

@@ -52,9 +52,7 @@
 
 <SearchValueInput
   {label}
-  placeholder={kind === "metrics"
-    ? "Search metrics…"
-    : "Search attributes…"}
+  placeholder={kind === "metrics" ? "Search metrics…" : "Search attributes…"}
   values={value ? [value] : []}
   multiple={false}
   {disabled}

@@ -6,44 +6,36 @@ import { z } from "zod";
 
 import { resolveTimeFilter } from "../../shared/time-filter";
 import { getTraceMetricsInputSchema } from "../schema";
-import {
-  quote,
-  toDateTime64,
-  type RawTraceMetricSummaryRow,
-} from "../shared";
+import { quote, toDateTime64, type RawTraceMetricSummaryRow } from "../shared";
 
-const createGetTraceMetrics = ({
-  clickhouse,
-  logger,
-}: {
-  clickhouse: ClickHouse;
-  logger: Logger;
-}) => async (
-  input: z.input<typeof getTraceMetricsInputSchema>,
-  context: { appId: string },
-) => {
-  const validated = getTraceMetricsInputSchema.safeParse(input);
-  if (!validated.success) {
-    return err(validated.error.message);
-  }
+const createGetTraceMetrics =
+  ({ clickhouse, logger }: { clickhouse: ClickHouse; logger: Logger }) =>
+  async (
+    input: z.input<typeof getTraceMetricsInputSchema>,
+    context: { appId: string },
+  ) => {
+    const validated = getTraceMetricsInputSchema.safeParse(input);
+    if (!validated.success) {
+      return err(validated.error.message);
+    }
 
-  try {
-    const timeRange = resolveTimeFilter(validated.data.time);
-    const rangeMs = Math.max(
-      timeRange.endAtUtc.getTime() - timeRange.startAtUtc.getTime(),
-      1,
-    );
-    const baselineStart = new Date(timeRange.startAtUtc.getTime() - rangeMs);
-    const baselineEnd = timeRange.startAtUtc;
-    const bucketCount = validated.data.bucketCount;
-    const bucketSizeMs = Math.max(Math.ceil(rangeMs / bucketCount), 1);
+    try {
+      const timeRange = resolveTimeFilter(validated.data.time);
+      const rangeMs = Math.max(
+        timeRange.endAtUtc.getTime() - timeRange.startAtUtc.getTime(),
+        1,
+      );
+      const baselineStart = new Date(timeRange.startAtUtc.getTime() - rangeMs);
+      const baselineEnd = timeRange.startAtUtc;
+      const bucketCount = validated.data.bucketCount;
+      const bucketSizeMs = Math.max(Math.ceil(rangeMs / bucketCount), 1);
 
-    // One scan of the current window yields both the buckets and the window
-    // summary (the empty grouping set); grouping() marks the summary row.
-    const [bucketResult, baselineSummaryResult] = await Promise.all([
-      clickhouse.query({
-        format: "JSONEachRow",
-        query: `
+      // One scan of the current window yields both the buckets and the window
+      // summary (the empty grouping set); grouping() marks the summary row.
+      const [bucketResult, baselineSummaryResult] = await Promise.all([
+        clickhouse.query({
+          format: "JSONEachRow",
+          query: `
           WITH
             ${timeRange.startAtUtc.getTime()} AS start_ms,
             ${bucketSizeMs} AS bucket_ms
@@ -59,10 +51,10 @@ const createGetTraceMetrics = ({
             AND start_time <= ${toDateTime64(timeRange.endAtUtc)}
           GROUP BY GROUPING SETS ((bucket_index), ())
         `,
-      }),
-      clickhouse.query({
-        format: "JSONEachRow",
-        query: `
+        }),
+        clickhouse.query({
+          format: "JSONEachRow",
+          query: `
           SELECT
             count() AS total,
             countIf(status_code = 2) AS errors,
@@ -72,70 +64,73 @@ const createGetTraceMetrics = ({
             AND start_time >= ${toDateTime64(baselineStart)}
             AND start_time <= ${toDateTime64(baselineEnd)}
         `,
-      }),
-    ]);
+        }),
+      ]);
 
-    const resultRows = (await bucketResult.json()) as unknown as {
-      bucket_index: number;
-      is_summary: number;
-      total: number;
-      errors: number;
-      p95_latency_ms: number;
-    }[];
-    const rows = resultRows.filter((row) => Number(row.is_summary) === 0);
-    const currentSummaryRow = resultRows.find(
-      (row) => Number(row.is_summary) === 1,
-    ) as RawTraceMetricSummaryRow | undefined;
-    const rowMap = new Map(rows.map((row) => [row.bucket_index, row]));
-    const buckets = Array.from({ length: bucketCount }, (_, index) => {
-      const bucketStart = new Date(
-        timeRange.startAtUtc.getTime() + index * bucketSizeMs,
-      );
-      const bucketEnd = new Date(
-        Math.min(
-          timeRange.startAtUtc.getTime() + (index + 1) * bucketSizeMs,
-          timeRange.endAtUtc.getTime(),
-        ),
-      );
-      const row = rowMap.get(index);
-      const total = Number(row?.total ?? 0);
-      const errors = Number(row?.errors ?? 0);
+      const resultRows = (await bucketResult.json()) as unknown as {
+        bucket_index: number;
+        is_summary: number;
+        total: number;
+        errors: number;
+        p95_latency_ms: number;
+      }[];
+      const rows = resultRows.filter((row) => Number(row.is_summary) === 0);
+      const currentSummaryRow = resultRows.find(
+        (row) => Number(row.is_summary) === 1,
+      ) as RawTraceMetricSummaryRow | undefined;
+      const rowMap = new Map(rows.map((row) => [row.bucket_index, row]));
+      const buckets = Array.from({ length: bucketCount }, (_, index) => {
+        const bucketStart = new Date(
+          timeRange.startAtUtc.getTime() + index * bucketSizeMs,
+        );
+        const bucketEnd = new Date(
+          Math.min(
+            timeRange.startAtUtc.getTime() + (index + 1) * bucketSizeMs,
+            timeRange.endAtUtc.getTime(),
+          ),
+        );
+        const row = rowMap.get(index);
+        const total = Number(row?.total ?? 0);
+        const errors = Number(row?.errors ?? 0);
 
-      return {
-        startAtUtc: bucketStart.toISOString(),
-        endAtUtc: bucketEnd.toISOString(),
-        total,
-        errors,
-        errorRate: total > 0 ? errors / total : 0,
-        p95LatencyMs: Number(row?.p95_latency_ms ?? 0),
+        return {
+          startAtUtc: bucketStart.toISOString(),
+          endAtUtc: bucketEnd.toISOString(),
+          total,
+          errors,
+          errorRate: total > 0 ? errors / total : 0,
+          p95LatencyMs: Number(row?.p95_latency_ms ?? 0),
+        };
+      });
+
+      const [baselineSummaryRow] =
+        (await baselineSummaryResult.json()) as unknown as RawTraceMetricSummaryRow[];
+
+      const toSummary = (row: RawTraceMetricSummaryRow | undefined) => {
+        const total = Number(row?.total ?? 0);
+        const errors = Number(row?.errors ?? 0);
+
+        return {
+          total,
+          errors,
+          errorRate: total > 0 ? errors / total : 0,
+          p95LatencyMs: Number(row?.p95_latency_ms ?? 0),
+        };
       };
-    });
 
-    const [baselineSummaryRow] =
-      (await baselineSummaryResult.json()) as unknown as RawTraceMetricSummaryRow[];
-
-    const toSummary = (row: RawTraceMetricSummaryRow | undefined) => {
-      const total = Number(row?.total ?? 0);
-      const errors = Number(row?.errors ?? 0);
-
-      return {
-        total,
-        errors,
-        errorRate: total > 0 ? errors / total : 0,
-        p95LatencyMs: Number(row?.p95_latency_ms ?? 0),
-      };
-    };
-
-    return ok({
-      buckets,
-      summary: toSummary(currentSummaryRow),
-      baselineSummary: toSummary(baselineSummaryRow),
-    });
-  } catch (error) {
-    recordError(error);
-    logger.error("Failed to fetch trace metrics", error as Error);
-    return err("Failed to fetch trace metrics.");
-  }
-};
+      return ok({
+        buckets,
+        summary: toSummary(currentSummaryRow),
+        baselineSummary: toSummary(baselineSummaryRow),
+      });
+    } catch (error) {
+      recordError(error);
+      logger.error(
+        "getTraceMetrics: failed to fetch trace metrics",
+        error as Error,
+      );
+      return err("Failed to fetch trace metrics.");
+    }
+  };
 
 export { createGetTraceMetrics };

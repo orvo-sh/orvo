@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settleCommand } from "$lib/utils/settle-command";
   import { invalidateAll } from "$app/navigation";
   import { toggleUptimeMonitorPausedCommand } from "$lib/api/uptime.remote";
   import * as AlertDialog from "@repo/components/ui/alert-dialog";
@@ -20,7 +21,9 @@
   } = $props();
 
   const submit = async () => {
-    const result = await toggleUptimeMonitorPausedCommand(uptimeMonitor.id);
+    const result = await settleCommand(
+      toggleUptimeMonitorPausedCommand(uptimeMonitor.id),
+    );
 
     if (!result.success) {
       toast.error(result.error);

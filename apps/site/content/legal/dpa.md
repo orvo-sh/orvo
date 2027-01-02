@@ -1,6 +1,7 @@
 ---
 title: Data processing addendum
 description: Terms for processing customer personal data through Orvo Cloud.
+updated: 2026-12-31
 order: 3
 ---
 

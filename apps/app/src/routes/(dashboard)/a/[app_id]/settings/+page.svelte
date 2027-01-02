@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settleCommand } from "$lib/utils/settle-command";
   import { goto, invalidateAll } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { deleteAppCommand, updateAppCommand } from "$lib/api/apps.remote";
@@ -84,11 +85,13 @@
     }
 
     saving = true;
-    const result = await updateAppCommand({
-      id: data.currentApp.id,
-      name: data.currentApp.name,
-      logo: nextLogo,
-    });
+    const result = await settleCommand(
+      updateAppCommand({
+        id: data.currentApp.id,
+        name: data.currentApp.name,
+        logo: nextLogo,
+      }),
+    );
 
     if (!result.success) {
       revokeLogoPreviewUrl();
@@ -170,10 +173,12 @@
 
     saving = true;
 
-    const result = await updateAppCommand({
-      id: data.currentApp.id,
-      name: appName.trim(),
-    });
+    const result = await settleCommand(
+      updateAppCommand({
+        id: data.currentApp.id,
+        name: appName.trim(),
+      }),
+    );
 
     if (!result.success) {
       error = result.error;

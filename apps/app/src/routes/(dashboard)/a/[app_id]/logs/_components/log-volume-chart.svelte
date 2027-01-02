@@ -281,7 +281,9 @@
     <div
       class="relative w-full"
       role="img"
-      aria-label={showSkeleton ? "Loading log volume chart" : "Log volume over time"}
+      aria-label={showSkeleton
+        ? "Loading log volume chart"
+        : "Log volume over time"}
     >
       <div class="rounded-md px-2 pt-2 pb-0">
         <div

@@ -1,6 +1,8 @@
 ---
 title: Error codes
+seoTitle: Ingest and API error codes
 description: HTTP status codes and error payloads returned by Orvo ingest and app API endpoints.
+updated: 2026-12-31
 order: 4
 previous: reference/limits
 next: undefined

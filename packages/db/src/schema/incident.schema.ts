@@ -19,7 +19,11 @@ const incidentStatus = pgEnum('incident_status', ['open', 'resolved', 'dismissed
 const incidentSourceType = pgEnum('incident_source_type', ['alert', 'heartbeat', 'uptime']);
 const incidentSeverity = pgEnum('incident_severity', ['critical', 'warning', 'info']);
 const incidentEntityType = pgEnum('incident_entity_type', ['app', 'container']);
-const incidentType = pgEnum('incident_type', ['alert_threshold', 'heartbeat_missed', 'uptime_down']);
+const incidentType = pgEnum('incident_type', [
+  'alert_threshold',
+  'heartbeat_missed',
+  'uptime_down'
+]);
 const incidentDismissReason = pgEnum('incident_dismiss_reason', [
   'expected',
   'false_positive',
@@ -55,15 +59,13 @@ const incident = pgTable(
     dismissedReason: incidentDismissReason('dismissed_reason'),
     dismissedReasonText: text('dismissed_reason_text'),
     dismissedBy: text('dismissed_by').references(() => user.id, {
-      onDelete: 'set null',
+      onDelete: 'set null'
     }),
     lastObservedAt: timestamp('last_observed_at').defaultNow().notNull(),
     lastObservedValue: real('last_observed_value'),
     lastNotifiedAt: timestamp('last_notified_at'),
     renotifyCount: integer('renotify_count').notNull().default(0),
-    suppressedUntilRecovered: boolean('suppressed_until_recovered')
-      .notNull()
-      .default(false),
+    suppressedUntilRecovered: boolean('suppressed_until_recovered').notNull().default(false),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at')
       .defaultNow()
@@ -72,24 +74,14 @@ const incident = pgTable(
   },
   (table) => [
     index('incident_app_id_idx').on(table.appId),
-    index('incident_app_id_status_opened_at_idx').on(
-      table.appId,
-      table.status,
-      table.openedAt,
-    ),
-    index('incident_source_type_source_id_idx').on(
-      table.sourceType,
-      table.sourceId,
-    ),
-    index('incident_entity_type_entity_id_idx').on(
-      table.entityType,
-      table.entityId,
-    ),
+    index('incident_app_id_status_opened_at_idx').on(table.appId, table.status, table.openedAt),
+    index('incident_source_type_source_id_idx').on(table.sourceType, table.sourceId),
+    index('incident_entity_type_entity_id_idx').on(table.entityType, table.entityId),
     index('incident_source_key_idx').on(table.sourceKey),
     uniqueIndex('incident_one_open_per_source_key_uidx')
       .on(table.sourceKey)
       .where(sql`${table.status} = 'open'`)
-  ],
+  ]
 );
 
 export {

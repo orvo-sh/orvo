@@ -1,6 +1,8 @@
 ---
 title: Retention
+seoTitle: Telemetry data retention
 description: How ClickHouse TTL retention, backdated event handling, trial/Pro quotas, and non-TTL operational records work.
+updated: 2026-12-31
 order: 5
 previous: concepts/attributes
 next: concepts/incidents

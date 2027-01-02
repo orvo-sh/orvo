@@ -16,6 +16,8 @@ const posts = Object.entries(blogSources)
       title: string;
       description: string;
       date: string;
+      /** YYYY-MM-DD of the last meaningful edit after publishing. Published in the sitemap. */
+      updated?: string;
       author: string;
       category: (typeof BLOG_CATEGORIES)[number];
       cover?: string;

@@ -218,8 +218,8 @@
             ?.label ?? time.preset.replaceAll("_", " ")}</Select.Trigger
         >
         <Select.Content>
-          {#each timeOptions as option (option.value)}<Select.Item value={option.value}
-              >Last {option.label}</Select.Item
+          {#each timeOptions as option (option.value)}<Select.Item
+              value={option.value}>Last {option.label}</Select.Item
             >{/each}
         </Select.Content>
       </Select.Root>

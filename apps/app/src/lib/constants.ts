@@ -1,6 +1,11 @@
 const MAX_UPLOAD_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 const MAX_CHAT_ATTACHMENTS = 5;
-const PROFILE_IMAGE_MEDIA_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"] as const;
+const PROFILE_IMAGE_MEDIA_TYPES = [
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+] as const;
 const CHAT_ATTACHMENT_MEDIA_TYPES = [
   "image/jpeg",
   "image/png",

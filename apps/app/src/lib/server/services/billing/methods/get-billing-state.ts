@@ -139,7 +139,10 @@ const createGetBillingState =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to get billing state", error as Error);
+      logger.error(
+        "getBillingState: failed to get billing state",
+        error as Error,
+      );
       return err("Failed to get billing state");
     }
   };

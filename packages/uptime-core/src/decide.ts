@@ -1,4 +1,4 @@
-type UptimeStatus = "pending" | "up" | "degraded" | "down";
+type UptimeStatus = 'pending' | 'up' | 'degraded' | 'down';
 
 type RegionState = {
   region: string;
@@ -29,13 +29,13 @@ const decideUptimeStatus = (input: {
   const fresh = input.regions.filter(
     (region) =>
       region.lastCheckedAt !== null &&
-      input.now.getTime() - region.lastCheckedAt.getTime() <= input.staleAfterMs,
+      input.now.getTime() - region.lastCheckedAt.getTime() <= input.staleAfterMs
   );
   if (fresh.length === 0) return input.previous;
 
   const majority = Math.floor(fresh.length / 2) + 1;
   const failing = fresh.filter((region) => region.consecutiveFailures >= input.failuresToDown);
-  if (failing.length >= majority) return "down";
+  if (failing.length >= majority) return 'down';
 
   const passing = fresh.filter((region) => region.consecutiveSuccesses >= input.successesToUp);
   if (passing.length >= majority) {
@@ -44,12 +44,12 @@ const decideUptimeStatus = (input: {
       threshold === null
         ? 0
         : passing.filter((region) => (region.lastDurationMs ?? 0) > threshold).length;
-    return slow >= majority ? "degraded" : "up";
+    return slow >= majority ? 'degraded' : 'up';
   }
 
   // Not enough agreement either way. A new monitor's first successes still count as up.
-  if (input.previous === "pending" && fresh.every((region) => region.consecutiveSuccesses > 0)) {
-    return "up";
+  if (input.previous === 'pending' && fresh.every((region) => region.consecutiveSuccesses > 0)) {
+    return 'up';
   }
   return input.previous;
 };

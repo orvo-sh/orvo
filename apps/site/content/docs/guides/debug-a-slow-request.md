@@ -1,6 +1,8 @@
 ---
 title: Debug a slow request
+seoTitle: How to debug a slow request with traces
 description: Diagnose tail latency using $request.duration, Service map, trace duration filters, waterfalls, and logs.
+updated: 2026-12-31
 order: 2
 previous: guides/investigate-a-production-incident
 next: guides/find-the-root-cause-of-an-error

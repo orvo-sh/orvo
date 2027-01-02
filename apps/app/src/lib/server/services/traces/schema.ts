@@ -58,7 +58,11 @@ const tracesQueryFiltersSchema = z.object({
   statuses: traceStatusFilterSchema.optional().default([]),
   operations: stringArrayFilterSchema.optional().default([]),
   traceIds: stringArrayFilterSchema.optional().default([]),
-  conditions: z.array(traceFilterConditionSchema).max(50).optional().default([]),
+  conditions: z
+    .array(traceFilterConditionSchema)
+    .max(50)
+    .optional()
+    .default([]),
   minDurationNs: z.number().min(0).optional(),
   maxDurationNs: z.number().min(0).optional(),
 });

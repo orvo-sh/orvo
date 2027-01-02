@@ -18,16 +18,16 @@ import { createGetOrganizationAccessState } from "./methods/get-organization-acc
 import { createOnSubscriptionCreated } from "./methods/on-subscription-created";
 import { createReconcileSubscriptions } from "./methods/reconcile-subscriptions";
 import { createSendBillingNotices } from "./methods/send-billing-notices";
+import { createSendUsageThresholdNotice } from "./methods/send-usage-threshold-notice";
 import { createStartFreeTrial } from "./methods/start-free-trial";
 import { createSyncMeterUsage } from "./methods/sync-meter-usage";
 import { createOnSubscriptionDeleted } from "./methods/subscription-lifecycle";
-import { createUpdateBillingEmail } from "./methods/update-billing-email";
 import { createUpdateOverageSettings } from "./methods/update-overage-settings";
 import {
   createBillingPortalInputSchema,
   completeBillingFlowInputSchema,
+  sendUsageThresholdNoticeInputSchema,
   startFreeTrialInputSchema,
-  updateBillingEmailInputSchema,
   updateOverageSettingsInputSchema,
 } from "./schema";
 import {
@@ -40,6 +40,9 @@ import {
 class BillingService {
   private logger: Logger;
   private sendBillingNoticesMethod: ReturnType<typeof createSendBillingNotices>;
+  private sendUsageThresholdNoticeMethod: ReturnType<
+    typeof createSendUsageThresholdNotice
+  >;
   private paymentMethodCache?: MemoryCache<boolean>;
   private completeBillingFlowMethod: ReturnType<
     typeof createCompleteBillingFlow
@@ -54,7 +57,6 @@ class BillingService {
   private createBillingPortalSessionMethod: ReturnType<
     typeof createCreateBillingPortalSession
   >;
-  private updateBillingEmailMethod: ReturnType<typeof createUpdateBillingEmail>;
   private updateOverageSettingsMethod: ReturnType<
     typeof createUpdateOverageSettings
   >;
@@ -89,6 +91,12 @@ class BillingService {
     this.logger = logger.child("BillingService");
     this.paymentMethodCache = config.paymentMethodCache;
     this.sendBillingNoticesMethod = createSendBillingNotices({
+      db,
+      email,
+      logger: this.logger,
+      appBaseUrl: config.appBaseUrl,
+    });
+    this.sendUsageThresholdNoticeMethod = createSendUsageThresholdNotice({
       db,
       email,
       logger: this.logger,
@@ -146,10 +154,6 @@ class BillingService {
       isOrganizationOwner,
       getCurrentSubscription,
       reconcileSubscriptions: this.reconcileSubscriptionsMethod,
-    });
-    this.updateBillingEmailMethod = createUpdateBillingEmail({
-      logger: this.logger,
-      isOrganizationOwner,
     });
     this.updateOverageSettingsMethod = createUpdateOverageSettings({
       db,
@@ -220,13 +224,6 @@ class BillingService {
     return this.createBillingPortalSessionMethod(input, context);
   }
 
-  async updateBillingEmail(
-    input: z.input<typeof updateBillingEmailInputSchema>,
-    context: { organizationId: string; userId: string },
-  ) {
-    return this.updateBillingEmailMethod(input, context);
-  }
-
   async updateOverageSettings(
     input: z.input<typeof updateOverageSettingsInputSchema>,
     context: { organizationId: string; userId: string },
@@ -266,6 +263,12 @@ class BillingService {
 
   async syncMeterUsage() {
     return this.syncMeterUsageMethod();
+  }
+
+  async sendUsageThresholdNotice(
+    input: z.input<typeof sendUsageThresholdNoticeInputSchema>,
+  ) {
+    return this.sendUsageThresholdNoticeMethod(input);
   }
 
   async reconcileSubscriptions(context?: { organizationId: string }) {

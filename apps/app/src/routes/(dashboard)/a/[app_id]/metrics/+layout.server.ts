@@ -2,6 +2,7 @@ import {
   createDefaultMetricsTimeFilter,
   resolveMetricsStateFromSearchParams,
 } from "./state";
+import { error } from "@sveltejs/kit";
 import type { LayoutServerLoad } from "./$types";
 
 export const load = (async ({ locals, params, url }) => {
@@ -18,12 +19,13 @@ export const load = (async ({ locals, params, url }) => {
     { appId: params.app_id },
   );
 
+  if (!result.success) error(500, result.error);
+
   return {
     time: state.time,
     search: state.search,
     live: state.live,
     aggregation: state.aggregation,
-    catalog: result.success ? result.data.catalog : [],
-    error: result.success ? "" : result.error,
+    catalog: result.data.catalog,
   };
 }) satisfies LayoutServerLoad;

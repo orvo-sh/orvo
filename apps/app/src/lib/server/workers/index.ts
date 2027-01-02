@@ -13,6 +13,7 @@ import { BillingMeterWorker } from "./billing-meter-worker";
 import { BillingReconciliationWorker } from "./billing-reconciliation-worker";
 import { HeartbeatWorker } from "./heartbeat-worker";
 import { StatusPageWorker } from "./status-page-worker";
+import { UsageThresholdWorker } from "./usage-threshold-worker";
 import { UptimeWorker } from "./uptime-worker";
 import { NotificationDeliveryWorker } from "./notification-delivery-worker";
 import { ThresholdAlertWorker } from "./threshold-alert-worker";
@@ -79,6 +80,7 @@ const startWorkerManager = async (
             workerLogger,
             container.billingService,
           ),
+          new UsageThresholdWorker(workerLogger, container.billingService),
         ]
       : []),
     new ResourceDeletionWorker(workerLogger, container.organizationService),

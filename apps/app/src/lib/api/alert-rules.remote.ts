@@ -1,6 +1,5 @@
-import { command, getRequestEvent, query } from "$app/server";
+import { command, getRequestEvent } from "$app/server";
 import {
-  createAlertRuleInputSchema,
   deleteAlertRuleInputSchema,
   getAlertRuleInputSchema,
   setAlertRuleEnabledInputSchema,
@@ -8,53 +7,6 @@ import {
 } from "$lib/server/services/alert-rule";
 import { resolveRequestAppContext } from "$lib/server/request-context";
 import { err } from "@repo/utils";
-import { z } from "zod";
-
-export const getAlertRulesQuery = query(z.object({}), async () => {
-  const event = getRequestEvent();
-  const appContext = await resolveRequestAppContext(event);
-
-  if (!appContext.success) {
-    return err(appContext.error);
-  }
-
-  return event.locals.container.alertRuleService.getAlertRules({
-    appId: appContext.data.appId,
-  });
-});
-
-export const getAlertRuleQuery = query(
-  getAlertRuleInputSchema,
-  async (input) => {
-    const event = getRequestEvent();
-    const appContext = await resolveRequestAppContext(event);
-
-    if (!appContext.success) {
-      return err(appContext.error);
-    }
-
-    return event.locals.container.alertRuleService.getAlertRule(input, {
-      appId: appContext.data.appId,
-    });
-  },
-);
-
-export const createAlertRuleCommand = command(
-  createAlertRuleInputSchema,
-  async (input) => {
-    const event = getRequestEvent();
-    const appContext = await resolveRequestAppContext(event);
-
-    if (!appContext.success) {
-      return err(appContext.error);
-    }
-
-    return event.locals.container.alertRuleService.createAlertRule(input, {
-      appId: appContext.data.appId,
-      userId: event.locals.auth!.user.id,
-    });
-  },
-);
 
 export const updateAlertRuleCommand = command(
   updateAlertRuleInputSchema,

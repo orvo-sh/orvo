@@ -88,7 +88,7 @@ const createToggleUptimeMonitorPaused =
     } catch (error) {
       recordError(error);
       logger.error(
-        "Failed to change uptime monitor paused state",
+        "toggleUptimeMonitorPaused: failed to change uptime monitor paused state",
         error as Error,
       );
       return err("Failed to change uptime monitor paused state.");

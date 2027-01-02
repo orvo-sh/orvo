@@ -71,7 +71,6 @@ type usageGroup struct {
 	tracesBytes  int64
 	metricsBytes int64
 	envelopeIdx  []int
-	deltas       []int64
 }
 
 type firstSeenKey struct {
@@ -336,7 +335,6 @@ func (s *service) DeliverBatch(ctx context.Context, envelopes []telemetry.Envelo
 			grp.metricsBytes += e.AcceptedBytes
 		}
 		grp.envelopeIdx = append(grp.envelopeIdx, idx)
-		grp.deltas = append(grp.deltas, e.AcceptedBytes)
 
 		info := apps[e.AppID]
 		needsFirstSeen := (e.Signal == "logs" && !info.logsFirstReceived) ||
@@ -371,7 +369,6 @@ func (s *service) DeliverBatch(ctx context.Context, envelopes []telemetry.Envelo
 				LogsBytes:      grp.logsBytes,
 				TracesBytes:    grp.tracesBytes,
 				MetricsBytes:   grp.metricsBytes,
-				EnvelopeBytes:  grp.deltas,
 			}, s.logger)
 			if err != nil {
 				return nil, err

@@ -4,11 +4,11 @@ const formatDuration = (totalSeconds: number) => {
   }
 
   const units = [
-    { label: "w", seconds: 60 * 60 * 24 * 7 },
-    { label: "d", seconds: 60 * 60 * 24 },
-    { label: "h", seconds: 60 * 60 },
-    { label: "m", seconds: 60 },
-    { label: "s", seconds: 1 },
+    { label: 'w', seconds: 60 * 60 * 24 * 7 },
+    { label: 'd', seconds: 60 * 60 * 24 },
+    { label: 'h', seconds: 60 * 60 },
+    { label: 'm', seconds: 60 },
+    { label: 's', seconds: 1 }
   ];
   const parts: string[] = [];
   let remainingSeconds = Math.max(0, Math.floor(totalSeconds));
@@ -24,18 +24,18 @@ const formatDuration = (totalSeconds: number) => {
   }
 
   if (parts.length <= 1) {
-    return parts[0] ?? "0s";
+    return parts[0] ?? '0s';
   }
 
   if (parts.length === 2) {
     return `${parts[0]} & ${parts[1]}`;
   }
 
-  return `${parts.slice(0, -1).join(", ")} & ${parts.at(-1)}`;
+  return `${parts.slice(0, -1).join(', ')} & ${parts.at(-1)}`;
 };
 
 const formatDurationNs = (durationNs: number) => {
-  if (!Number.isFinite(durationNs)) return "—";
+  if (!Number.isFinite(durationNs)) return '—';
   const ms = durationNs / 1_000_000;
   if (ms < 1) return `${Math.round(durationNs / 1_000)}µs`;
   if (ms < 1000) return `${ms.toFixed(ms < 10 ? 2 : 1)}ms`;
@@ -43,4 +43,3 @@ const formatDurationNs = (durationNs: number) => {
 };
 
 export { formatDuration, formatDurationNs };
-

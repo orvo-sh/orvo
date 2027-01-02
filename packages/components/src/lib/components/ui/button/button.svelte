@@ -73,6 +73,8 @@
 </script>
 
 {#if href}
+  <!-- Callers resolve the href they pass. -->
+  <!-- eslint-disable svelte/no-navigation-without-resolve -->
   <a
     bind:this={ref}
     data-slot="button"
@@ -97,6 +99,7 @@
       <Spinner class="loader size-4" aria-hidden="true" />
     {/if}
   </a>
+  <!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
   <button
     bind:this={ref}

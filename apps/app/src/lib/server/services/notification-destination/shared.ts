@@ -39,7 +39,10 @@ const createGetDefaultEmailRecipients =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to load default email recipients", error as Error);
+      logger.error(
+        "getDefaultEmailRecipients: failed to load default email recipients",
+        error as Error,
+      );
       return err("Failed to load default email recipients.");
     }
   };

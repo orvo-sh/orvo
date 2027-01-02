@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settleCommand } from "$lib/utils/settle-command";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
@@ -37,7 +38,9 @@
 
   const submit = async () => {
     submitting = true;
-    const result = await createStatusPageCommand({ title, slug });
+    const result = await settleCommand(
+      createStatusPageCommand({ title, slug }),
+    );
     submitting = false;
     if (!result.success) {
       toast.error(result.error);

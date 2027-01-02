@@ -50,7 +50,7 @@ const createGetApp =
       return ok({ app: row.app });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to load app", error as Error);
+      logger.error("getApp: failed to load app", error as Error);
       return err("Failed to load app.");
     }
   };

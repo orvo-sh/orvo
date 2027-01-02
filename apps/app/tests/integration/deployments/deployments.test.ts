@@ -285,7 +285,10 @@ test("compares stored environments and scopes telemetry links to the selected re
   expect(comparison.data.explore).toEqual({
     endAtUtc: new Date(nextDeployTime.getTime() - 1).toISOString(),
     logVersionFilter: null,
-    traceVersionFilter: { attribute: "resource.service.version", value: releaseSha },
+    traceVersionFilter: {
+      attribute: "resource.service.version",
+      value: releaseSha,
+    },
   });
   expect(comparison.data.beforePoints).toBe(2);
   expect(comparison.data.afterPoints).toBe(2);
@@ -299,42 +302,64 @@ test("compares stored environments and scopes telemetry links to the selected re
     start: comparison.data.afterStartAtUtc,
     end: comparison.data.explore.endAtUtc,
   };
-  await insertLogs(clickhouse, ["production", "staging"].map((environment) =>
+  await insertLogs(
+    clickhouse,
+    ["production", "staging"].map((environment) =>
+      buildLog({
+        app_id: appId,
+        timestamp: new Date(
+          deployTime.getTime() + 15 * 60 * 1000,
+        ).toISOString(),
+        service_name: "checkout-api",
+        deployment_environment: "",
+        resource_attributes: { "deployment.environment.name": environment },
+      }),
+    ),
+  );
+
+  await insertLogs(
+    clickhouse,
     buildLog({
       app_id: appId,
-      timestamp: new Date(deployTime.getTime() + 15 * 60 * 1000).toISOString(),
+      timestamp: nextDeployTime.toISOString(),
       service_name: "checkout-api",
+      body: "Next release's first log",
       deployment_environment: "",
-      resource_attributes: { "deployment.environment.name": environment },
+      resource_attributes: { "deployment.environment.name": "production" },
     }),
-  ));
-
-  await insertLogs(clickhouse, buildLog({
-    app_id: appId,
-    timestamp: nextDeployTime.toISOString(),
-    service_name: "checkout-api",
-    body: "Next release's first log",
-    deployment_environment: "",
-    resource_attributes: { "deployment.environment.name": "production" },
-  }));
+  );
 
   const logger = createTestLogger() as never;
   const [traces, logs] = await Promise.all([
-    new TracesService(clickhouse, logger).getTraces({
-      time,
-      conditions: [
-        { attribute: "service.name", operator: "eq", value: "checkout-api" },
-        { attribute: "deployment.environment", operator: "eq", value: "production" },
-        { attribute: "resource.service.version", operator: "eq", value: releaseSha },
-      ],
-    }, { appId }),
-    new LogsService(clickhouse, logger).getLogs({
-      time,
-      activeFilters: [
-        { attribute: "service", operator: "eq", value: "checkout-api" },
-        { attribute: "environment", operator: "eq", value: "production" },
-      ],
-    }, { appId }),
+    new TracesService(clickhouse, logger).getTraces(
+      {
+        time,
+        conditions: [
+          { attribute: "service.name", operator: "eq", value: "checkout-api" },
+          {
+            attribute: "deployment.environment",
+            operator: "eq",
+            value: "production",
+          },
+          {
+            attribute: "resource.service.version",
+            operator: "eq",
+            value: releaseSha,
+          },
+        ],
+      },
+      { appId },
+    ),
+    new LogsService(clickhouse, logger).getLogs(
+      {
+        time,
+        activeFilters: [
+          { attribute: "service", operator: "eq", value: "checkout-api" },
+          { attribute: "environment", operator: "eq", value: "production" },
+        ],
+      },
+      { appId },
+    ),
   ]);
   expect(traces).toMatchObject({
     success: true,
@@ -350,16 +375,19 @@ test("compares stored environments and scopes telemetry links to the selected re
     data: { logs: [{ deployment_environment: "production" }] },
   });
 
-  await insertLogs(clickhouse, buildLog({
-    app_id: appId,
-    timestamp: new Date(deployTime.getTime() + 10 * 60 * 1000).toISOString(),
-    service_name: "checkout-api",
-    deployment_environment: "",
-    resource_attributes: {
-      "deployment.environment.name": "production",
-      "deployment.version": "v2.14.3",
-    },
-  }));
+  await insertLogs(
+    clickhouse,
+    buildLog({
+      app_id: appId,
+      timestamp: new Date(deployTime.getTime() + 10 * 60 * 1000).toISOString(),
+      service_name: "checkout-api",
+      deployment_environment: "",
+      resource_attributes: {
+        "deployment.environment.name": "production",
+        "deployment.version": "v2.14.3",
+      },
+    }),
+  );
   const tagged = await service.getDeploymentComparison(
     { id: "dep_target", window: "1h" },
     { appId },
@@ -368,8 +396,14 @@ test("compares stored environments and scopes telemetry links to the selected re
     success: true,
     data: {
       explore: {
-        logVersionFilter: { attribute: "resource.deployment.version", value: "v2.14.3" },
-        traceVersionFilter: { attribute: "resource.service.version", value: releaseSha },
+        logVersionFilter: {
+          attribute: "resource.deployment.version",
+          value: "v2.14.3",
+        },
+        traceVersionFilter: {
+          attribute: "resource.service.version",
+          value: releaseSha,
+        },
       },
     },
   });

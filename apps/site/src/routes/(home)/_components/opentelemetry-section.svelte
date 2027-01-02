@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { through, toPath, wobble } from '$lib/crayon/geometry';
-  import Ink from '$lib/crayon/ink.svelte';
   import DotnetIcon from '$lib/assets/dotnet.svg';
+  import { GitHubIcon } from '@repo/components/icons/github';
   import { GolangIcon } from '@repo/components/icons/golang';
   import { JavaIcon } from '@repo/components/icons/java';
   import { NodejsIcon } from '@repo/components/icons/nodejs';
   import { PythonIcon } from '@repo/components/icons/python';
   import { RustIcon } from '@repo/components/icons/rust';
-  import { IconArrowRight, IconArrowUpRight, IconCheck, IconCopy } from '@tabler/icons-svelte';
+  import { Card } from '@repo/components/ui/card';
+  import { IconArrowRight, IconArrowUpRight } from '@tabler/icons-svelte';
 
   const languages = [
     { label: 'Node.js', slug: 'nodejs', icon: NodejsIcon },
@@ -17,58 +17,11 @@
     { label: '.NET', slug: 'dotnet', icon: null },
     { label: 'Rust', slug: 'rust', icon: RustIcon }
   ];
-
-  // The same four settings for every language, as in the OpenTelemetry overview in the docs.
-  const settings = [
-    ['OTEL_EXPORTER_OTLP_PROTOCOL', 'http/protobuf'],
-    ['OTEL_EXPORTER_OTLP_ENDPOINT', 'https://ingest.orvo.sh'],
-    ['OTEL_EXPORTER_OTLP_HEADERS', 'Authorization=Bearer YOUR_INGESTION_KEY'],
-    ['OTEL_SERVICE_NAME', 'checkout-api']
-  ];
-  let copied = $state(false);
-  async function copy() {
-    const quoted = settings.map(
-      ([key, value]) => `${key}=${value.includes(' ') ? `"${value}"` : value}`
-    );
-    try {
-      await navigator.clipboard.writeText(quoted.join('\n'));
-      copied = true;
-      setTimeout(() => (copied = false), 1600);
-    } catch {
-      copied = false;
-    }
-  }
-
-  // Every language feeds the same line.
-  const ROW = 56;
-  const middle = (languages.length * ROW) / 2;
-  const strands = languages.map((_, i) => {
-    const y = ROW * (i + 0.5);
-    return {
-      color: `var(--color-crayon-${[1, 2, 4][i % 3]})`,
-      d: toPath(
-        wobble(
-          through(
-            [
-              [6, y],
-              [60, y],
-              [120, y + (middle - y) * 0.45],
-              [196, middle + (i - 2.5) * 8],
-              [300, middle + (i - 2.5) * 8]
-            ],
-            10
-          ),
-          5 + i,
-          1
-        )
-      )
-    };
-  });
 </script>
 
 <section id="opentelemetry" aria-labelledby="opentelemetry-heading" class="py-14 md:py-20">
   <div
-    class="mx-auto grid w-full max-w-6xl items-center gap-6 px-3 md:gap-8 md:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14"
+    class="mx-auto grid w-full max-w-6xl items-center gap-6 px-3 md:gap-8 md:px-6 lg:grid-cols-2 lg:gap-16"
   >
     <div class="space-y-4">
       <h2
@@ -95,21 +48,24 @@
           rel="noreferrer"
           class="text-foreground bg-muted hover:bg-muted/80 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-base font-medium transition-colors"
         >
+          <GitHubIcon alt="" class="size-4" />
           Explore GitHub <IconArrowUpRight class="size-4" aria-hidden="true" />
         </a>
       </div>
     </div>
-    <div class="flex items-center max-sm:flex-col max-sm:items-stretch max-sm:gap-5">
-      <nav aria-label="Instrumentation guides" class="shrink-0">
-        <ul class="max-sm:grid max-sm:grid-cols-2">
-          {#each languages as language (language.slug)}
-            <li style="height:{ROW}px" class="flex items-center">
-              <a
-                href={`/docs/opentelemetry/${language.slug}`}
-                aria-label={`${language.label} instrumentation guide`}
-                class="hover:bg-muted focus-visible:outline-ring -ml-2 flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-base font-medium transition-colors focus-visible:outline-2"
+    <nav aria-label="Instrumentation guides">
+      <ul class="grid grid-cols-2 gap-3">
+        {#each languages as language (language.slug)}
+          <li>
+            <a
+              href={`/docs/opentelemetry/${language.slug}`}
+              aria-label={`${language.label} instrumentation guide`}
+              class="focus-visible:outline-ring group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              <Card
+                class="border-foreground/20 flex-row items-center gap-2 px-2 py-3.5 text-base font-medium shadow-none motion-safe:transition-colors sm:gap-3 sm:px-3 border ring-0 group-hover:border-foreground/25"
               >
-                <span class="flex w-9 shrink-0 items-center justify-center">
+                <span class="flex size-9 shrink-0 items-center justify-center">
                   {#if language.icon}
                     <language.icon
                       class={language.slug === 'go'
@@ -118,66 +74,31 @@
                       alt=""
                     />
                   {:else}
-                    <img
-                      src={DotnetIcon}
-                      alt=""
-                      width="36"
-                      height="28"
-                      class="h-7 w-9 object-contain"
-                    />
+                    <span class="grid size-7 place-items-center rounded-md bg-[#512BD4]">
+                      <img
+                        src={DotnetIcon}
+                        alt=""
+                        width="22"
+                        height="22"
+                        class="size-5.5 brightness-0 invert"
+                      />
+                    </span>
                   {/if}
                 </span>
                 {language.label}
-              </a>
-            </li>
-          {/each}
-        </ul>
-      </nav>
-      <div
-        class="relative min-w-0 flex-1 max-sm:hidden"
-        style="height:{languages.length * ROW}px"
-        aria-hidden="true"
-      >
-        <!-- Runs on a little, so it tucks in behind the settings. -->
-        <Ink
-          viewBox="0 0 300 {languages.length * ROW}"
-          stretch
-          class="absolute inset-y-0 left-0 h-full w-[calc(100%+1rem)]"
-        >
-          {#each strands as s, i (i)}
-            <path
-              d={s.d}
-              stroke={s.color}
-              stroke-width="6.5"
-              stroke-linecap="round"
-              vector-effect="non-scaling-stroke"
-            />
-          {/each}
-        </Ink>
-      </div>
-      <div
-        class="border-foreground/20 bg-card relative shrink-0 rounded-xl border shadow-[0_18px_50px_-26px_rgba(16,23,34,0.3)] sm:w-80"
-      >
-        <div class="border-border flex items-center justify-between border-b py-1.5 pr-1.5 pl-4">
-          <span class="text-muted-foreground font-mono text-xs">.env</span>
-          <button
-            type="button"
-            onclick={copy}
-            aria-label={copied ? 'Copied' : 'Copy settings'}
-            class="text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:outline-ring grid size-8 place-items-center rounded-md transition-colors focus-visible:outline-2"
-          >
-            {#if copied}<IconCheck class="size-4" />{:else}<IconCopy class="size-4" />{/if}
-          </button>
-        </div>
-        <dl class="space-y-3 px-4 py-4 font-mono text-xs leading-5">
-          {#each settings as [key, value] (key)}
-            <div>
-              <dt class="text-muted-foreground">{key}</dt>
-              <dd class="text-foreground font-medium break-words">{value}</dd>
-            </div>
-          {/each}
-        </dl>
-      </div>
-    </div>
+                <span
+                  class="bg-secondary *:*flex ml-auto flex size-8 items-center justify-center rounded-full"
+                >
+                  <IconArrowRight
+                    class="text-muted-foreground group-hover:text-foreground size-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                </span>
+              </Card>
+            </a>
+          </li>
+        {/each}
+      </ul>
+    </nav>
   </div>
 </section>

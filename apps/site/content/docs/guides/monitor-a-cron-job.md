@@ -1,6 +1,8 @@
 ---
 title: Monitor a cron job
+seoTitle: How to monitor a cron job with heartbeats
 description: Set up an Orvo Heartbeat monitor, ping it with GET or POST on job success, and verify recovery.
+updated: 2026-12-31
 order: 4
 previous: guides/find-the-root-cause-of-an-error
 next: guides/track-a-deployment

@@ -37,7 +37,10 @@ const createListUptimeMonitors =
       return ok({ monitors: monitors.map(shapeUptimeMonitor) });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to load uptime monitors", error as Error);
+      logger.error(
+        "listUptimeMonitors: failed to load uptime monitors",
+        error as Error,
+      );
       return err("Failed to load uptime monitors.");
     }
   };

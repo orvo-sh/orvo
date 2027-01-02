@@ -1,6 +1,8 @@
 ---
 title: Introduction
+seoTitle: Introduction to Orvo observability
 description: Understand Orvo's workspace model, telemetry surfaces, and how the documentation is organized.
+updated: 2026-12-31
 order: 1
 previous: undefined
 next: getting-started/send-your-first-telemetry
@@ -44,9 +46,9 @@ Orvo is an OpenTelemetry-native observability platform built around how engineer
 
 ## Quick start path
 
-1. Create an app and copy your **Default key** from **Overview → Start sending telemetry** or **Settings → Ingestion keys** (or copy the **Set up with agent** prompt backed by `https://orvo.sh/SKILL.md`).
+1. Create an app and copy your **Default key** from **Home → Start sending telemetry** or **Settings → Ingestion keys** (or copy the **Set up with agent** prompt backed by `https://orvo.sh/SKILL.md`).
 2. Export traces, logs, and metrics over OTLP HTTP (`https://ingest.orvo.sh`).
-3. Verify your signals in **Overview**, **Traces**, **Logs**, **Metrics**, and **Service map**.
+3. Verify your signals in **Home**, **Traces**, **Logs**, **Metrics**, and **Service map**.
 4. Add an email, Slack, or webhook destination under **Settings → Notification destinations** and attach it to the two default alert rules.
 
 ## Next steps

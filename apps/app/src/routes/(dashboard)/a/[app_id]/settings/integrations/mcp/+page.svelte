@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settleCommand } from "$lib/utils/settle-command";
   import { page } from "$app/state";
   import {
     listMcpConnectionsQuery,
@@ -57,9 +58,11 @@
     if (!selectedConnection) return;
 
     revoking = true;
-    const result = await revokeMcpConnectionCommand({
-      id: selectedConnection.id,
-    });
+    const result = await settleCommand(
+      revokeMcpConnectionCommand({
+        id: selectedConnection.id,
+      }),
+    );
     revoking = false;
 
     if (!result.success) {

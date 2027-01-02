@@ -1,6 +1,8 @@
 ---
 title: Hosts
+seoTitle: Linux host and server monitoring
 description: Enroll Linux servers with Orvo Agent and track CPU, memory, disk, load, and reporting status.
+updated: 2026-12-31
 order: 9
 previous: product/heartbeats
 next: product/incidents

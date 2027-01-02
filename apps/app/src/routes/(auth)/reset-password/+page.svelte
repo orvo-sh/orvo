@@ -106,8 +106,7 @@
       >
         This password reset link is invalid or has expired.
       </p>
-      <Button
-        href={`/forgot-password?callback=${encodeURIComponent(callback)}`}
+      <Button href={`/forgot-password?callback=${encodeURIComponent(callback)}`}
         >Request a new link</Button
       >
     {:else}

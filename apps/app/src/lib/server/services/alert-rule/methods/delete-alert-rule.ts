@@ -83,7 +83,10 @@ const createDeleteAlertRule =
       return ok(undefined);
     } catch (error) {
       recordError(error);
-      logger.error("Failed to delete alert rule", error as Error);
+      logger.error(
+        "deleteAlertRule: failed to delete alert rule",
+        error as Error,
+      );
       return err("Failed to delete alert rule.");
     }
   };

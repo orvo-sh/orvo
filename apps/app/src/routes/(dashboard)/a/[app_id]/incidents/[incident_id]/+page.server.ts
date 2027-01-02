@@ -10,7 +10,7 @@ export const load = (async ({ locals, params }) => {
 
   if (!incidentResult.success) {
     error(
-      incidentResult.error === "Incident not found." ? 404 : 500,
+      incidentResult.code === "not_found" ? 404 : 500,
       incidentResult.error,
     );
   }

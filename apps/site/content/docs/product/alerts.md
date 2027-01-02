@@ -1,6 +1,8 @@
 ---
 title: Alerts
+seoTitle: Alerting on metrics and request signals
 description: Create metric threshold alert rules over request and OTLP signals with email, Slack, and webhook notifications.
+updated: 2026-12-31
 order: 7
 previous: product/dashboards
 next: product/heartbeats

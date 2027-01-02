@@ -88,19 +88,11 @@
     }
   };
 
-  let error = $state("");
   let togglingRuleId = $state("");
   let deletingRuleId = $state("");
   let deleteRuleId = $state<string | null>(null);
-  let rules = $state<AlertRule[]>([]);
+  const rules: AlertRule[] = $derived(data.rules);
   let activeTab = $state<"all" | "incident" | "healthy" | "disabled">("all");
-
-  $effect(() => {
-    error = data.alertRulesResult.success ? "" : data.alertRulesResult.error;
-    rules = data.alertRulesResult.success
-      ? data.alertRulesResult.data.rules
-      : [];
-  });
 
   const comparatorSymbols: Record<string, string> = {
     gt: ">",
@@ -236,14 +228,6 @@
   {/snippet}
 
   <div class="flex min-h-0 flex-1 flex-col">
-    {#if error}
-      <div
-        class="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-      >
-        {error}
-      </div>
-    {/if}
-
     <Tabs.Root
       bind:value={activeTab}
       class="flex min-h-0 flex-1 flex-col gap-0"
@@ -298,7 +282,7 @@
             {#snippet children(pagedItems)}
               <Card.Root
                 data-empty={visibleRules.length === 0 ? "true" : undefined}
-                class="shadow-xs min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0 data-empty:bg-transparent data-empty:shadow-none data-empty:ring-0"
+                class="min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0 shadow-xs data-empty:bg-transparent data-empty:shadow-none data-empty:ring-0"
               >
                 {#each pagedItems as rule (rule.id)}
                   <div

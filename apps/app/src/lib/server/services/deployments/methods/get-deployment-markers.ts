@@ -64,7 +64,10 @@ const createGetDeploymentMarkers =
       });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to load deployment markers", error as Error);
+      logger.error(
+        "getDeploymentMarkers: failed to load deployment markers",
+        error as Error,
+      );
       return err("Failed to load deployment markers.");
     }
   };

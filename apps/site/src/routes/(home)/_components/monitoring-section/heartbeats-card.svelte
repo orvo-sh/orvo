@@ -3,10 +3,11 @@
   import { Card } from '@repo/components/ui/card';
   import { IconArrowRight } from '@tabler/icons-svelte';
 
-  const monitors = [
+  const CHECK_INS = 14;
+  const jobs = [
     { name: 'inventory-sync', missed: 3 },
     { name: 'database-backup', missed: 0 },
-    { name: 'stripe-reconciliation', missed: 0 },
+    { name: 'stripe-payouts', missed: 0 },
     { name: 'daily-reports', missed: 0 }
   ];
 </script>
@@ -29,56 +30,47 @@
     </p>
   </div>
 
-  <div class="relative z-10 mt-8 px-5 pb-5">
-    <div class="bg-card border-border divide-y rounded-xl border px-5 select-none">
-      {#each monitors as monitor (monitor.name)}
-        <div class="py-3">
-          <div class="flex items-baseline justify-between gap-3">
-            <span class="text-foreground min-w-0 truncate text-sm font-medium">{monitor.name}</span>
-          </div>
-          <div
-            class="relative mt-2.5 flex gap-1"
-            role="img"
-            aria-label={`${monitor.name}: ${24 - monitor.missed} received and ${monitor.missed} missed recent check-in windows`}
-          >
-            {#each Array.from({ length: 24 }) as _, index (index)}
-              <span
-                class={`relative h-5 min-w-0 flex-1 rounded-xs ${monitor.name === 'stripe-reconciliation' && (index === 4 || index === 5) ? 'bg-linear-to-t from-orange-500/90 to-orange-500/70' : index < 24 - monitor.missed ? 'bg-linear-to-t from-emerald-500/90 to-emerald-500/70' : 'from-destructive/90 to-destructive/70 bg-linear-to-t'}`}
-              >
-                {#if monitor.missed > 0 && index === 22}
-                  <img
-                    src={MacCursor}
-                    alt=""
-                    width="32"
-                    height="32"
-                    class="pointer-events-none absolute top-2 left-1/2 z-30 size-8 max-w-none"
-                    style="transform: translate(-10px, -7px);"
-                  />
-                  <span
-                    class="border-foreground/25 bg-background pointer-events-none absolute top-8 right-0 z-20 grid w-48 gap-2 rounded-lg border px-2.5 py-2 text-xs shadow-xl"
-                  >
-                    <span class="flex items-center gap-2 font-medium"
-                      ><span class="bg-destructive size-2 rounded-xs"></span>Missed check-in</span
-                    >
-                    <span class="text-muted-foreground">inventory-sync · 10:35–10:40</span>
-                    <span class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
-                      <span class="text-muted-foreground">Expected every</span><span
-                        class="text-foreground font-mono tabular-nums">5 min</span
-                      >
-                      <span class="text-muted-foreground">Grace period</span><span
-                        class="text-foreground font-mono tabular-nums">2 min</span
-                      >
-                      <span class="text-muted-foreground">Last received</span><span
-                        class="text-foreground font-mono tabular-nums">10:30</span
-                      >
-                    </span>
-                  </span>
-                {/if}
-              </span>
-            {/each}
-          </div>
-        </div>
-      {/each}
-    </div>
-  </div>
+  <ul class="mt-6 flex flex-1 flex-col divide-y border-t select-none">
+    {#each jobs as job (job.name)}
+      <li class="flex min-h-16 flex-1 items-center justify-between gap-4 px-5">
+        <span class="text-foreground shrink-0 text-base font-medium">{job.name}</span>
+        <span
+          class="flex w-[44%] shrink-0 gap-[3px] sm:w-[56%] sm:gap-1"
+          role="img"
+          aria-label={job.missed
+            ? `Missed the last ${job.missed} check-ins`
+            : 'Every check-in received'}
+        >
+          {#each { length: CHECK_INS } as _, i (i)}
+            <span
+              class={[
+                'relative h-6 min-w-0 flex-1 rounded-[3px] bg-linear-to-t',
+                // Healthy jobs stay in the background; the one that went quiet leads.
+                i >= CHECK_INS - job.missed
+                  ? 'from-destructive to-destructive/70'
+                  : job.missed
+                    ? 'from-emerald-500/90 to-emerald-500/65'
+                    : 'from-emerald-500/45 to-emerald-500/30'
+              ]}
+            >
+              {#if job.missed && i === CHECK_INS - job.missed}
+                <img
+                  src={MacCursor}
+                  alt=""
+                  width="32"
+                  height="32"
+                  class="pointer-events-none absolute top-3 left-1/2 z-20 size-8 max-w-none"
+                  style="transform: translate(-10px, -7px);"
+                />
+                <span
+                  class="border-foreground/25 bg-background absolute top-8 right-0 z-10 rounded-lg border px-3 py-2 text-sm font-medium whitespace-nowrap shadow-xl"
+                  >Missed check-in</span
+                >
+              {/if}
+            </span>
+          {/each}
+        </span>
+      </li>
+    {/each}
+  </ul>
 </Card>

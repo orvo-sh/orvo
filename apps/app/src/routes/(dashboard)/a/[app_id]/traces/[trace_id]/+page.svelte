@@ -83,10 +83,6 @@
     });
   };
 
-  const closeSelectedSpan = () => {
-    updateSelectedSpan(null);
-  };
-
   const syncStateFromLocation = () => {
     asideOpen = Boolean(
       page.url.searchParams.get("span") &&
@@ -108,7 +104,7 @@
 >
   {#snippet aside()}
     {#if selectedSpan}
-      <SpanDetailPanel span={selectedSpan} onClose={closeSelectedSpan} />
+      <SpanDetailPanel span={selectedSpan} />
     {/if}
   {/snippet}
 

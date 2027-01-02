@@ -8,16 +8,12 @@ import { createQueryBindings } from "../../shared/query-builders";
 import { resolveTimeFilter } from "../../shared/time-filter";
 import { getTotalLogsInputSchema } from "../schema";
 
-const createGetTotalLogs = ({
-  clickhouse,
-  logger,
-}: {
-  clickhouse: ClickHouse;
-  logger: Logger;
-}) => async (
-  input: z.input<typeof getTotalLogsInputSchema>,
-  context: { appId: string },
-) => {
+const createGetTotalLogs =
+  ({ clickhouse, logger }: { clickhouse: ClickHouse; logger: Logger }) =>
+  async (
+    input: z.input<typeof getTotalLogsInputSchema>,
+    context: { appId: string },
+  ) => {
     const validated = getTotalLogsInputSchema.safeParse(input);
     if (!validated.success) {
       return err(validated.error.message);
@@ -44,7 +40,7 @@ const createGetTotalLogs = ({
       return ok({ total: Number(rows[0]?.total ?? 0) });
     } catch (error) {
       recordError(error);
-      logger.error("Failed to fetch total logs", error as Error);
+      logger.error("getTotalLogs: failed to fetch total logs", error as Error);
       return err("Failed to fetch total logs.");
     }
   };

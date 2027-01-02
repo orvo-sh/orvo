@@ -7,46 +7,45 @@ import { z } from "zod";
 
 import { deleteNotificationDestinationInputSchema } from "../schema";
 
-const createDeleteNotificationDestination = ({
-  db,
-  logger,
-}: {
-  db: DB;
-  logger: Logger;
-}) => async (
-  input: z.input<typeof deleteNotificationDestinationInputSchema>,
-  context: { appId: string },
-) => {
-  const validated = deleteNotificationDestinationInputSchema.safeParse(input);
-  if (!validated.success) {
-    return err(validated.error.message);
-  }
+const createDeleteNotificationDestination =
+  ({ db, logger }: { db: DB; logger: Logger }) =>
+  async (
+    input: z.input<typeof deleteNotificationDestinationInputSchema>,
+    context: { appId: string },
+  ) => {
+    const validated = deleteNotificationDestinationInputSchema.safeParse(input);
+    if (!validated.success) {
+      return err(validated.error.message);
+    }
 
-  try {
-    const deleted = await db
-      .delete(notificationDestination)
-      .where(
-        and(
-          eq(notificationDestination.id, validated.data),
-          eq(notificationDestination.appId, context.appId),
-        ),
-      )
-      .returning({ id: notificationDestination.id });
+    try {
+      const deleted = await db
+        .delete(notificationDestination)
+        .where(
+          and(
+            eq(notificationDestination.id, validated.data),
+            eq(notificationDestination.appId, context.appId),
+          ),
+        )
+        .returning({ id: notificationDestination.id });
 
-    if (deleted.length > 0)
-      logger.info(
-        "deleteNotificationDestination: notification destination deleted",
-        {
-          appId: context.appId,
-          destinationId: deleted[0].id,
-        },
+      if (deleted.length > 0)
+        logger.info(
+          "deleteNotificationDestination: notification destination deleted",
+          {
+            appId: context.appId,
+            destinationId: deleted[0].id,
+          },
+        );
+      return ok(undefined);
+    } catch (error) {
+      recordError(error);
+      logger.error(
+        "deleteNotificationDestination: failed to delete notification destination",
+        error as Error,
       );
-    return ok(undefined);
-  } catch (error) {
-    recordError(error);
-    logger.error("Failed to delete notification destination", error as Error);
-    return err("Failed to delete notification destination.");
-  }
-};
+      return err("Failed to delete notification destination.");
+    }
+  };
 
 export { createDeleteNotificationDestination };

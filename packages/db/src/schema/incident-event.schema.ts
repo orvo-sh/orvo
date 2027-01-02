@@ -29,7 +29,7 @@ const incidentEvent = pgTable(
     eventType: incidentEventType('event_type').notNull(),
     occurredAt: timestamp('occurred_at').defaultNow().notNull(),
     actorUserId: text('actor_user_id').references(() => user.id, {
-      onDelete: 'set null',
+      onDelete: 'set null'
     }),
     metadata: jsonb('metadata')
       .$type<Record<string, unknown>>()
@@ -39,11 +39,8 @@ const incidentEvent = pgTable(
   },
   (table) => [
     index('incident_event_app_id_idx').on(table.appId),
-    index('incident_event_incident_id_occurred_at_idx').on(
-      table.incidentId,
-      table.occurredAt,
-    )
-  ],
+    index('incident_event_incident_id_occurred_at_idx').on(table.incidentId, table.occurredAt)
+  ]
 );
 
 export { incidentEvent, incidentEventType };

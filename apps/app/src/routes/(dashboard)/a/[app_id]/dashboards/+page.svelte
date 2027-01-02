@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settleCommand } from "$lib/utils/settle-command";
   import { resolve } from "$app/paths";
   import { goto, invalidateAll, replaceState } from "$app/navigation";
   import { page } from "$app/state";
@@ -68,7 +69,11 @@
         {
           invalidateAll: true,
           state: {
-            dashboardDraftOrigin: withScout ? "scout" : template ? "template" : "manual",
+            dashboardDraftOrigin: withScout
+              ? "scout"
+              : template
+                ? "template"
+                : "manual",
             ...(withScout ? { createWithScout: "dashboard" } : {}),
           },
         },
@@ -126,7 +131,9 @@
   const remove = async () => {
     if (!removing) return;
     await action(removing.id, async () => {
-      const result = await deleteDashboardCommand({ id: removing!.id });
+      const result = await settleCommand(
+        deleteDashboardCommand({ id: removing!.id }),
+      );
       if (!result.success) {
         toast.error(result.error);
         return;
@@ -213,7 +220,7 @@
       </p>
     {/if}
     <Card.Root
-      class="shadow-xs max-h-full min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0"
+      class="max-h-full min-h-0 gap-0 divide-y overflow-y-auto rounded-xl p-0 shadow-xs"
       role="list"
       aria-label="Dashboards"
     >
