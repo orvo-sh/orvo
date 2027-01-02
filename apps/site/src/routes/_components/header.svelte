@@ -1,6 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import ProductDoodle from '$lib/crayon/product-doodle.svelte';
+  import MenuDoodle from '$lib/crayon/menu-doodle.svelte';
   import { products } from '$lib/products';
   import { track } from '@repo/analytics';
   import { GitHubIcon } from '@repo/components/icons/github';
@@ -11,9 +11,9 @@
   import { IconMenu, IconX } from '@tabler/icons-svelte';
 
   const pages = [
-    { href: '/pricing', title: 'Pricing' },
-    { href: '/docs', title: 'Docs' },
-    { href: '/blog', title: 'Blog' }
+    { name: 'pricing', href: '/pricing', title: 'Pricing' },
+    { name: 'docs', href: '/docs', title: 'Docs' },
+    { name: 'blog', href: '/blog', title: 'Blog' }
   ] as const;
 
   let mobileSheetOpen = $state(false);
@@ -55,7 +55,7 @@
                         href={resolve(`/product/${slug}`)}
                         class="hover:bg-accent focus-visible:bg-accent flex h-full gap-3 rounded-lg p-3 leading-snug transition-colors outline-none select-none"
                       >
-                        <ProductDoodle {slug} class="size-5 shrink-0" />
+                        <MenuDoodle name={slug} class="size-5 shrink-0" />
                         <span class="min-w-0 space-y-1">
                           <span class="text-foreground block text-sm font-medium">{title}</span>
                           <span class="text-muted-foreground block text-sm leading-snug"
@@ -178,20 +178,20 @@
                   onclick={closeSheet}
                   class="active:bg-accent focus-visible:bg-accent flex h-11 items-center gap-3 rounded-lg px-2 text-base font-medium outline-none"
                 >
-                  <ProductDoodle {slug} class="size-5 shrink-0" />{title}
+                  <MenuDoodle name={slug} class="size-5 shrink-0" />{title}
                 </a>
               </li>
             {/each}
           </ul>
           <ul class="mt-3 border-t pt-3">
-            {#each pages as { href, title } (href)}
+            {#each pages as { name, href, title } (href)}
               <li>
                 <a
                   href={resolve(href)}
                   onclick={closeSheet}
-                  class="active:bg-accent focus-visible:bg-accent flex h-11 items-center rounded-lg px-2 text-base font-medium outline-none"
+                  class="active:bg-accent focus-visible:bg-accent flex h-11 items-center gap-3 rounded-lg px-2 text-base font-medium outline-none"
                 >
-                  {title}
+                  <MenuDoodle {name} class="size-5 shrink-0" />{title}
                 </a>
               </li>
             {/each}

@@ -32,8 +32,10 @@
   const bent = (...knots: Pt[]): Stroke =>
     knots.slice(1).flatMap((to, i) => line(knots[i]!, to, 5).slice(i ? 1 : 0));
 
-  /** One mark for each product on a 100 x 100 square, painted in order. */
-  const marks: Record<ProductSlug, Mark[]> = {
+  type Name = ProductSlug | 'pricing' | 'docs' | 'blog';
+
+  /** One mark for each page in the menu on a 100 x 100 square, painted in order. */
+  const marks: Record<Name, Mark[]> = {
     'distributed-tracing': [
       stroke([14, 22], [64, 21], blue, 19),
       stroke([38, 50], [87, 51], sky, 19),
@@ -148,14 +150,42 @@
         ],
         orange
       )
+    ],
+    pricing: [
+      {
+        p: bent([48, 14], [84, 16], [86, 52], [50, 87], [13, 50], [48, 14]),
+        color: mint,
+        w: 12,
+        fill: true
+      },
+      dot(68, 33, 7, 'white')
+    ],
+    docs: [
+      {
+        p: bent([47, 28], [30, 19], [10, 20], [10, 75], [30, 74], [47, 83], [47, 28]),
+        color: blue,
+        w: 9,
+        fill: true
+      },
+      {
+        p: bent([56, 28], [72, 19], [91, 20], [91, 75], [72, 74], [56, 83], [56, 28]),
+        color: sky,
+        w: 9,
+        fill: true
+      }
+    ],
+    blog: [
+      stroke([34, 66], [70, 30], yellow, 25),
+      stroke([77, 23], [80, 20], pink, 25),
+      { p: bent([14, 86], [21, 62], [38, 79], [14, 86]), color: orange, w: 7, fill: true }
     ]
   };
 
-  let { slug, class: className = '' }: { slug: ProductSlug; class?: string } = $props();
+  let { name, class: className = '' }: { name: Name; class?: string } = $props();
 </script>
 
 <Ink viewBox="0 0 100 100" class="overflow-visible {className}">
-  {#each marks[slug] as { p, color, w, fill }, i (i)}
+  {#each marks[name] as { p, color, w, fill }, i (i)}
     <path
       d={toPath(wobble(p, i + 2, 1.3))}
       stroke={color}
