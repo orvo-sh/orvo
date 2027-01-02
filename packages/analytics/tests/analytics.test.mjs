@@ -47,15 +47,19 @@ test('initializes standard PostHog once and forwards tracked events directly', a
   ]);
 });
 
-test('loads nothing from the PostHog CDN when asked to stay bundled', async (t) => {
+test('keeps ingestion and UI hosts separate in a bundled proxy setup', async (t) => {
   const initMock = t.mock.method(posthog, 'init', () => posthog);
   const { init } = await load('bundled');
 
   init({
     projectToken: 'phc_TestProjectToken0000000000',
-    host: 'https://eu.i.posthog.com',
+    host: 'https://f.orvo.sh',
+    uiHost: 'https://eu.posthog.com',
     bundledOnly: true
   });
 
-  assert.equal(initMock.mock.calls[0].arguments[1].disable_external_dependency_loading, true);
+  const [, config] = initMock.mock.calls[0].arguments;
+  assert.equal(config.api_host, 'https://f.orvo.sh');
+  assert.equal(config.ui_host, 'https://eu.posthog.com');
+  assert.equal(config.disable_external_dependency_loading, true);
 });

@@ -25,6 +25,7 @@
     init({
       projectToken: env.PUBLIC_POSTHOG_PROJECT_TOKEN,
       host: env.PUBLIC_POSTHOG_HOST,
+      uiHost: env.PUBLIC_POSTHOG_UI_HOST,
     });
   }
 </script>

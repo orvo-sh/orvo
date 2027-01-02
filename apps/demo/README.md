@@ -54,7 +54,8 @@ a sheet.
 
 Off unless the build sets `VITE_POSTHOG_ENABLED=true`, `VITE_POSTHOG_PROJECT_TOKEN`
 and `VITE_POSTHOG_HOST`, like the marketing site. The build then lets the CSP reach
-that host, and nothing loads from PostHog's CDN.
+that host, and nothing loads from PostHog's CDN. For a reverse proxy, set
+`VITE_POSTHOG_UI_HOST` to the PostHog dashboard URL.
 
 | Event                                  | Properties                                                            |
 | -------------------------------------- | --------------------------------------------------------------------- |
