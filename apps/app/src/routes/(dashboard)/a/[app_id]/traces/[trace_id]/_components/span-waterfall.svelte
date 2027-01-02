@@ -209,6 +209,7 @@
         {@const parent = spansById.get(item.span.parent_span_id)}
         {@const technology = getWaterfallTechnology(item.span, parent)}
         <div
+          data-span-id={item.span.span_id}
           data-selected={isSelected}
           class={cn(
             "group flex w-full cursor-pointer items-center gap-0 bg-background py-0.5 pr-2 text-left transition-colors",

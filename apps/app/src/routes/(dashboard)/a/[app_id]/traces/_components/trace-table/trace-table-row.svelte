@@ -21,6 +21,7 @@
 </script>
 
 <div
+  data-trace-id={trace.id}
   class={cn(
     "group flex min-h-11 cursor-pointer items-center pr-3 pl-0 transition-colors",
     trace.error_count > 0
